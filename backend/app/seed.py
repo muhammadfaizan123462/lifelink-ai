@@ -37,34 +37,34 @@ DEMO_PASSWORD = "Demo1234!"
 # Authorized transplant institutions — DEMO referral list only (no matching).
 ORGAN_INSTITUTIONS = [
     {"name": "SIUT Karachi (demo referral)", "city": "Karachi",
-     "note": "Demo referral only — contact the institution directly for real organ donation."},
+     "note": "Referral only — contact the institution directly for real organ donation."},
     {"name": "Shaukat Khanum (demo referral)", "city": "Lahore",
-     "note": "Demo referral only — contact the institution directly for real organ donation."},
+     "note": "Referral only — contact the institution directly for real organ donation."},
     {"name": "PKLI Lahore (demo referral)", "city": "Lahore",
-     "note": "Demo referral only — contact the institution directly for real organ donation."},
+     "note": "Referral only — contact the institution directly for real organ donation."},
 ]
 
 DEMO_ACCOUNTS = [
     # (email, name, role, city, phone, is_admin, is_verified)
-    ("admin@lifelink.demo", "Demo Admin", "admin", "Peshawar", "0300-0000001", True, True),
-    ("mod@lifelink.demo", "Demo Moderator", "moderator", "Peshawar", "0300-0000002", False, True),
+    ("admin@lifelink.demo", "Admin", "admin", "Peshawar", "0300-0000001", True, True),
+    ("mod@lifelink.demo", "Moderator", "moderator", "Peshawar", "0300-0000002", False, True),
     ("staff@lrh.demo", "LRH Staff Member", "hospital_staff", "Peshawar", "0300-0000003", False, True),
-    ("staff@kth.demo", "KTH Staff Member (DEMO)", "hospital_staff", "Peshawar", "0300-0000008", False, True),
-    ("staff@hmc.demo", "HMC Staff Member (DEMO)", "hospital_staff", "Peshawar", "0300-0000009", False, True),
-    ("donor1@lifelink.demo", "Ahmed Khan (DEMO)", "donor", "Peshawar", "0300-0000004", False, True),
-    ("donor2@lifelink.demo", "Fatima Bibi (DEMO)", "donor", "Peshawar", "0300-0000005", False, True),
-    ("patient@lifelink.demo", "Bilal Ahmed (DEMO)", "patient", "Peshawar", "0300-0000006", False, False),
-    ("org@lifelink.demo", "Hope Welfare Org (DEMO)", "organization", "Peshawar", "0300-0000007", False, True),
+    ("staff@kth.demo", "KTH Staff Member", "hospital_staff", "Peshawar", "0300-0000008", False, True),
+    ("staff@hmc.demo", "HMC Staff Member", "hospital_staff", "Peshawar", "0300-0000009", False, True),
+    ("donor1@lifelink.demo", "Ahmed Khan", "donor", "Peshawar", "0300-0000004", False, True),
+    ("donor2@lifelink.demo", "Fatima Bibi", "donor", "Peshawar", "0300-0000005", False, True),
+    ("patient@lifelink.demo", "Bilal Ahmed", "patient", "Peshawar", "0300-0000006", False, False),
+    ("org@lifelink.demo", "Hope Welfare Org", "organization", "Peshawar", "0300-0000007", False, True),
 ]
 
 EXTRA_DONORS = [
     # (email, name, blood_group, city, lat, lng, availability)
-    ("donor3@lifelink.demo", "Usman Ali (DEMO)", "B+", "Peshawar", 34.0100, 71.5800, "available"),
-    ("donor4@lifelink.demo", "Ayesha Gul (DEMO)", "AB-", "Mardan", 34.2000, 72.0500, "available"),
-    ("donor5@lifelink.demo", "Khan Muhammad (DEMO)", "O-", "Nowshera", 34.0100, 71.9800, "unavailable"),
-    ("donor6@lifelink.demo", "Sana Jan (DEMO)", "A+", "Peshawar", 34.0200, 71.5400, "available"),
-    ("donor7@lifelink.demo", "Tariq Aziz (DEMO)", "B-", "Peshawar", 34.0050, 71.5600, "available"),
-    ("donor8@lifelink.demo", "Maryam Shah (DEMO)", "AB+", "Mardan", 34.1900, 72.0400, "unavailable"),
+    ("donor3@lifelink.demo", "Usman Ali", "B+", "Peshawar", 34.0100, 71.5800, "available"),
+    ("donor4@lifelink.demo", "Ayesha Gul", "AB-", "Mardan", 34.2000, 72.0500, "available"),
+    ("donor5@lifelink.demo", "Khan Muhammad", "O-", "Nowshera", 34.0100, 71.9800, "unavailable"),
+    ("donor6@lifelink.demo", "Sana Jan", "A+", "Peshawar", 34.0200, 71.5400, "available"),
+    ("donor7@lifelink.demo", "Tariq Aziz", "B-", "Peshawar", 34.0050, 71.5600, "available"),
+    ("donor8@lifelink.demo", "Maryam Shah", "AB+", "Mardan", 34.1900, 72.0400, "unavailable"),
 ]
 
 
@@ -165,7 +165,7 @@ def seed_demo_data(db: Session) -> dict:
         for dept in spec["departments"]:
             db.add(HospitalDepartment(
                 hospital_id=h.id, name=dept,
-                description=f"{dept} department at {spec['name']} (DEMO)."))
+                description=f"{dept} department at {spec['name']}."))
     lrh = hospitals["lady-reading-hospital"]
     kth = hospitals["khyber-teaching-hospital"]
     hmc = hospitals["hayatabad-medical-complex"]
@@ -231,8 +231,8 @@ def seed_demo_data(db: Session) -> dict:
 
     # --- Donors: 8 across all blood groups -------------------------------
     donor_profiles = [
-        (donor1, "Ahmed Khan (DEMO)", "O+", "Peshawar", 34.0085, 71.5790, "available"),
-        (donor2, "Fatima Bibi (DEMO)", "A-", "Peshawar", 34.0120, 71.5600, "available"),
+        (donor1, "Ahmed Khan", "O+", "Peshawar", 34.0085, 71.5790, "available"),
+        (donor2, "Fatima Bibi", "A-", "Peshawar", 34.0120, 71.5600, "available"),
     ]
     for user, name, group, city, lat, lng, avail in donor_profiles:
         db.add(BloodDonorProfile(
@@ -253,40 +253,40 @@ def seed_demo_data(db: Session) -> dict:
 
     # --- Blood requests ----------------------------------------------------
     req1 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref DEMO-001",
+        requester_id=patient.id, patient_ref="Patient ref PAT-001",
         blood_group="O+", units=2, hospital_id=lrh.id,
         hospital_name="Lady Reading Hospital", department="Emergency",
         city="Peshawar", lat=34.0080, lng=71.5780,
         required_at=_now() + timedelta(hours=6), urgency="critical",
-        contact_person="Bilal Ahmed (DEMO)", contact_phone="0300-0000006",
+        contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         status="open", is_demo=True)
     req2 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref DEMO-002",
+        requester_id=patient.id, patient_ref="Patient ref PAT-002",
         blood_group="A-", units=1, hospital_id=kth.id,
         hospital_name="Khyber Teaching Hospital", department="Surgery",
         city="Peshawar", lat=34.0151, lng=71.5249,
         required_at=_now() + timedelta(days=1), urgency="high",
-        contact_person="Bilal Ahmed (DEMO)", contact_phone="0300-0000006",
+        contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         status="open", is_demo=True)
     req3 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref DEMO-003",
+        requester_id=patient.id, patient_ref="Patient ref PAT-003",
         blood_group="B+", units=1, hospital_id=lrh.id,
         hospital_name="Lady Reading Hospital", department="Medicine",
         city="Peshawar", lat=34.0080, lng=71.5780,
         required_at=_days_ago(2), urgency="medium",
-        contact_person="Bilal Ahmed (DEMO)", contact_phone="0300-0000006",
+        contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         status="fulfilled", is_demo=True)
     db.add_all([req1, req2, req3])
     db.flush()
     db.add_all([
         BloodDonorResponse(request_id=req1.id, donor_id=donor1.id,
                            status="accepted", responded_at=_days_ago(0),
-                           notes="Can donate this evening (DEMO)."),
+                           notes="Can donate this evening."),
         BloodDonorResponse(request_id=req2.id, donor_id=donor2.id,
                            status="notified"),
         BloodDonorResponse(request_id=req3.id, donor_id=users["donor3@lifelink.demo"].id,
                            status="completed", responded_at=_days_ago(2),
-                           notes="Donation completed (DEMO)."),
+                           notes="Donation completed."),
     ])
     db.add_all([
         BloodRequestStatusHistory(request_id=req3.id, old_status=None,
@@ -310,31 +310,31 @@ def seed_demo_data(db: Session) -> dict:
     # The completed-handover flow is still covered by Journey C, which
     # creates its own item and drives it to "donated" through the API.
     wheelchair = MarketplaceItem(
-        donor_id=donor1.id, title="Manual Wheelchair (DEMO)",
+        donor_id=donor1.id, title="Manual Wheelchair",
         category="wheelchair",
-        description="Gently used manual wheelchair, good condition. Free donation (DEMO).",
+        description="Gently used manual wheelchair, good condition. Free donation.",
         condition="good", city="Peshawar", lat=34.0085, lng=71.5790,
         status="available", is_demo=True)
     concentrator = MarketplaceItem(
-        donor_id=donor2.id, title="Oxygen Concentrator (DEMO)",
+        donor_id=donor2.id, title="Oxygen Concentrator",
         category="oxygen",
-        description="Working oxygen concentrator, 5L. Free donation (DEMO).",
+        description="Working oxygen concentrator, 5L. Free donation.",
         condition="good", city="Peshawar", lat=34.0120, lng=71.5600,
         status="available", is_demo=True)
     crutches = MarketplaceItem(
-        donor_id=users["donor3@lifelink.demo"].id, title="Crutches — pair (DEMO)",
+        donor_id=users["donor3@lifelink.demo"].id, title="Crutches — pair",
         category="equipment",
-        description="Adjustable crutches, hardly used (DEMO).",
+        description="Adjustable crutches, hardly used.",
         condition="like new", city="Peshawar", lat=34.0100, lng=71.5800,
         status="available", is_demo=True)
     bed = MarketplaceItem(
-        donor_id=org.id, title="Hospital Bed (DEMO)", category="equipment",
-        description="Manual hospital bed with side rails (DEMO).",
+        donor_id=org.id, title="Hospital Bed", category="equipment",
+        description="Manual hospital bed with side rails.",
         condition="good", city="Peshawar", lat=34.0080, lng=71.5780,
         status="available", is_demo=True)
     incubator = MarketplaceItem(
-        donor_id=org.id, title="Baby Incubator (DEMO)", category="equipment",
-        description="Infant incubator, serviced 2026 (DEMO).",
+        donor_id=org.id, title="Baby Incubator", category="equipment",
+        description="Infant incubator, serviced 2026.",
         condition="good", city="Peshawar", lat=34.0080, lng=71.5780,
         status="available", is_demo=True)
     db.add_all([wheelchair, concentrator, crutches, bed, incubator])
@@ -342,78 +342,78 @@ def seed_demo_data(db: Session) -> dict:
     # Pending request example: patient asked for the oxygen concentrator.
     db.add(MarketplaceRequest(
         item_id=concentrator.id, requester_id=patient.id,
-        message="Need an oxygen concentrator for home use (DEMO).",
+        message="Need an oxygen concentrator for home use.",
         status="pending"))
 
     # --- Community ---------------------------------------------------------
     posts = [
         CommunityPost(
             author_id=org.id, category="blood_donation",
-            title="Urgent: O+ blood needed at Lady Reading (DEMO)",
+            title="Urgent: O+ blood needed at Lady Reading",
             body="A patient at Lady Reading Hospital urgently needs O+ blood. "
-                 "If you can donate, please respond to the blood request in the app. (DEMO)",
+                 "If you can donate, please respond to the blood request in the app.",
             status="published", is_verified_campaign=False, is_demo=True),
         CommunityPost(
             author_id=org.id, category="general_donations",
-            title="Winter clothes drive for flood-affected families (DEMO)",
+            title="Winter clothes drive for flood-affected families",
             body="Hope Welfare Org is collecting winter clothes and blankets for "
-                 "flood-affected families in Nowshera. Drop-off at our Peshawar office. (DEMO)",
+                 "flood-affected families in Nowshera. Drop-off at our Peshawar office.",
             status="published", is_verified_campaign=True, is_demo=True),
         CommunityPost(
             author_id=donor1.id, category="healthcare_awareness",
-            title="Why I donate blood every 3 months (DEMO)",
+            title="Why I donate blood every 3 months",
             body="Donating blood is safe, takes about 15 minutes, and can save up to "
-                 "three lives. Here is what the process looks like. (DEMO)",
+                 "three lives. Here is what the process looks like.",
             status="published", is_demo=True),
         CommunityPost(
             author_id=patient.id, category="patient_support",
-            title="Looking for advice after knee surgery (DEMO)",
+            title="Looking for advice after knee surgery",
             body="My father had knee surgery last week. Any tips for home care and "
-                 "physiotherapy in Peshawar? (DEMO)",
+                 "physiotherapy in Peshawar?",
             status="published", is_demo=True),
         CommunityPost(
             author_id=donor2.id, category="medical_assistance",
-            title="Free health camp this weekend in Hayatabad (DEMO)",
+            title="Free health camp this weekend in Hayatabad",
             body="A free health camp with basic check-ups will run this weekend in "
-                 "Hayatabad Phase 2. All welcome. (DEMO)",
+                 "Hayatabad Phase 2. All welcome.",
             status="published", is_demo=True),
         CommunityPost(
             author_id=donor1.id, category="ai_health_education",
-            title="This doctor guarantees a cure for diabetes! (DEMO)",
+            title="This doctor guarantees a cure for diabetes!",
             body="I found a doctor who guarantees a cure for diabetes with his special "
-                 "treatment. Message me for details. (DEMO)",
+                 "treatment. Message me for details.",
             status="under_review", is_demo=True),
     ]
     db.add_all(posts)
     db.flush()
     db.add_all([
         CommunityComment(post_id=posts[0].id, author_id=donor2.id,
-                         body="I am A-, not a match, but sharing this widely. (DEMO)"),
+                         body="I am A-, not a match, but sharing this widely."),
         CommunityComment(post_id=posts[1].id, author_id=patient.id,
-                         body="I will drop off blankets tomorrow. Thank you for organising this. (DEMO)"),
+                         body="I will drop off blankets tomorrow. Thank you for organising this."),
         CommunityComment(post_id=posts[2].id, author_id=org.id,
-                         body="Thank you for sharing your story! (DEMO)"),
+                         body="Thank you for sharing your story!"),
     ])
     # One reported post (moderation demo): the medical-claim post.
     db.add(CommunityReport(
         post_id=posts[5].id, reporter_id=mod.id,
         reason="Medical claim",
-        details="Post claims a guaranteed cure for diabetes. (DEMO)",
+        details="Post claims a guaranteed cure for diabetes.",
         status="open"))
 
     # --- Volunteer campaigns ----------------------------------------------
     camp1 = VolunteerCampaign(
-        org_id=org.id, title="Blood Donation Drive — Peshawar (DEMO)",
+        org_id=org.id, title="Blood Donation Drive — Peshawar",
         description="One-day blood donation drive at Lady Reading Hospital. "
-                    "Volunteers help with registration and donor care. (DEMO)",
+                    "Volunteers help with registration and donor care.",
         category="blood_donation", city="Peshawar",
         start_date=_now() + timedelta(days=7),
         end_date=_now() + timedelta(days=7),
         volunteers_needed=20, status="active", is_demo=True)
     camp2 = VolunteerCampaign(
-        org_id=org.id, title="Hospital Volunteer Day (DEMO)",
+        org_id=org.id, title="Hospital Volunteer Day",
         description="Volunteers guide patients and families at Khyber Teaching "
-                    "Hospital for a day. (DEMO)",
+                    "Hospital for a day.",
         category="volunteer_activities", city="Peshawar",
         start_date=_now() + timedelta(days=14),
         end_date=_now() + timedelta(days=14),
@@ -428,19 +428,19 @@ def seed_demo_data(db: Session) -> dict:
         user_id=patient.id, consent_status="interested",
         consent_recorded_at=_now(),
         referred_institution="SIUT Karachi (demo referral)",
-        notes="Interested in learning more about organ donation (DEMO).",
+        notes="Interested in learning more about organ donation.",
         is_demo=True))
 
     # --- Emergency request --------------------------------------------------
     db.add(EmergencyAssistanceRequest(
         requester_id=patient.id, emergency_type="Road accident — blood needed",
-        patient_location="University Road, Peshawar (DEMO)",
+        patient_location="University Road, Peshawar",
         lat=34.0151, lng=71.5249, hospital_id=kth.id,
         hospital_name="Khyber Teaching Hospital", blood_group="O+", units=2,
         supply_needed="O+ blood, stretcher",
-        contact_person="Bilal Ahmed (DEMO)", contact_phone="0300-0000006",
+        contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         urgency="critical", status="open",
-        instructions="LifeLink AI is not an emergency service — call 1122 for real emergencies. (DEMO)",
+        instructions="LifeLink AI is not an emergency service — call 1122 for real emergencies.",
         is_demo=True))
 
     db.commit()
