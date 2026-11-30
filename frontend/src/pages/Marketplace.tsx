@@ -9,8 +9,10 @@ export default function Marketplace() {
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   const load = async () => {
+    setLoading(true)
     try {
       const params: Record<string, string> = { status: 'available' }
       if (category) params.category = category
@@ -18,6 +20,8 @@ export default function Marketplace() {
       setItems(await marketplaceApi.items(params))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load items')
+    } finally {
+      setLoading(false)
     }
   }
   useEffect(() => { load() }, [])
@@ -36,7 +40,9 @@ export default function Marketplace() {
         <button className="btn btn-primary" onClick={load}>Filter</button>
       </div>
       {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : items.length === 0 ? (
         <EmptyState title="No items available" body="Donated medical items will appear here." action={<Link to="/marketplace/new" className="btn btn-primary">Donate an item</Link>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

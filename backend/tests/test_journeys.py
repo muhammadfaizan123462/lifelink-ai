@@ -21,8 +21,11 @@ Setup notes (read before changing this file):
     (fixed by the coordinator after the first test run; Journey D asserts it).
   * Marketplace complete sets handover_status="completed"; the seeded demo
     row was normalised to "completed" as well.
-  * The seeded wheelchair marketplace item is already status "donated", so
-    Journey C creates a fresh wheelchair item instead of reusing it.
+  * All 5 seeded marketplace items are status "available" (fix round 2):
+    the public listing filters status=available, so a "donated" seeded
+    item was invisible there while admin stats counted all 5. Journey C
+    still creates a fresh wheelchair item for its request flow instead of
+    reusing the seeded one, so the seeded item stays untouched by tests.
 """
 import json
 import os
@@ -319,14 +322,20 @@ def test_journey_c_wheelchair_marketplace(env):
     donor_headers, donor = login(client, DONOR1)
     patient_headers, _patient = login(client, PATIENT)
 
-    # The seeded wheelchair item is already "donated", so the donor lists a
-    # fresh wheelchair item (the contract allows creating one if none open).
+    # The seeded wheelchair item is "available" (fix round 2: all 5 seeded
+    # items must show in the public listing), so the donor still lists a
+    # fresh wheelchair item for this journey (the contract allows creating
+    # one if none open) to keep the seeded item untouched.
     seeded = client.get(
         "/api/marketplace/items",
         params={"category": "wheelchair", "status": "available"},
     )
     assert seeded.status_code == 200, seeded.text
-    assert seeded.json() == [], "expected no available seeded wheelchair item"
+    assert len(seeded.json()) == 1, (
+        "expected exactly the seeded available wheelchair item, "
+        f"got {seeded.json()}"
+    )
+    assert seeded.json()[0]["title"].startswith("Manual Wheelchair"), seeded.json()
 
     resp = client.post(
         "/api/marketplace/items",

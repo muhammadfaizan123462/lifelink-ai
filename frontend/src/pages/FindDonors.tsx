@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { bloodApi, BloodDonor } from '../api'
+import { bloodApi, BloodDonor, formatDate } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
-import MapView from '../components/MapView'
+import MapView, { MapMarker } from '../components/MapView'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
 
@@ -13,6 +13,9 @@ export default function FindDonors() {
   const [group, setGroup] = useState('O+')
   const [city, setCity] = useState('Peshawar')
   const [results, setResults] = useState<BloodDonor[] | null>(null)
+  // City the results actually belong to — captured at search time, so the
+  // heading stays correct even if the user edits the input afterwards.
+  const [searchedCity, setSearchedCity] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -23,6 +26,7 @@ export default function FindDonors() {
     try {
       const res = await bloodApi.listDonors({ blood_group: group, city, lat: String(PESH.lat), lng: String(PESH.lng), radius_km: '50' })
       setResults(res)
+      setSearchedCity(city)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed')
     } finally {
@@ -30,7 +34,17 @@ export default function FindDonors() {
     }
   }
 
-  const markers = (results || []).filter((d) => d.lat && d.lng).map((d) => ({ lat: d.lat!, lng: d.lng!, label: `${d.full_name || d.name || 'Donor'} — ${d.blood_group}` }))
+  // One pin per found donor that has coordinates; donors without lat/lng
+  // still appear in the list below, just with no pin. Plus a teal pin for
+  // the searched location itself (the coordinates this search ran against).
+  const markers: MapMarker[] = [
+    ...(results || [])
+      .filter((d) => d.lat && d.lng)
+      .map((d) => ({ lat: d.lat!, lng: d.lng!, label: `${d.full_name || d.name || 'Donor'} — ${d.blood_group}`, kind: 'donor' as const })),
+    ...(results !== null
+      ? [{ lat: PESH.lat, lng: PESH.lng, label: `Searched location: ${searchedCity || city}`, kind: 'place' as const }]
+      : []),
+  ]
 
   return (
     <div>
@@ -46,9 +60,13 @@ export default function FindDonors() {
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Searching…' : 'Search'}</button>
       </form>
       {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
-      {results !== null && (
+      {busy && <p className="text-sm text-gray-500 mb-4">Searching for donors…</p>}
+      {results !== null && !busy && (
         <>
           <div className="mb-4"><MapView markers={markers} center={[PESH.lat, PESH.lng]} zoom={11} /></div>
+          <h2 className="text-xl font-bold mb-3">
+            Donors near {searchedCity || city}{results.length > 0 ? ` (${results.length})` : ''}
+          </h2>
           {results.length === 0 ? (
             <EmptyState title="No donors found" body="Try another blood group or city." />
           ) : (
@@ -62,7 +80,7 @@ export default function FindDonors() {
                     <div className="text-sm text-gray-500">
                       {d.city}
                       {d.distance_km !== undefined && d.distance_km !== null ? ` · ${Number(d.distance_km).toFixed(1)} km away` : ''}
-                      {d.last_donation_date ? ` · last donation ${d.last_donation_date}` : ''}
+                      {d.last_donation_date ? ` · last donation ${formatDate(d.last_donation_date)}` : ''}
                     </div>
                     <p className="text-xs text-gray-400">Contact details are private — contact donors through a blood request.</p>
                   </div>

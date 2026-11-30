@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { bloodApi, BloodRequest, StatusHistoryItem } from '../api'
+import { bloodApi, formatDateTime, plural, BloodRequest, StatusHistoryItem } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
 import { StatusBadge } from '../components/Badge'
 import { useAuth } from '../auth'
@@ -61,7 +61,7 @@ export default function BloodRequestDetails() {
       <div className="card mb-4">
         <div className="flex gap-2 flex-wrap items-center">
           <span className="font-bold text-red-700 text-xl">{req.blood_group}</span>
-          <span className="font-semibold">{req.units} unit(s)</span>
+          <span className="font-semibold">{plural(req.units, 'unit')}</span>
           <StatusBadge status={req.status} /> <StatusBadge status={req.urgency} />
         </div>
         <dl className="text-sm mt-3 space-y-1">
@@ -69,8 +69,8 @@ export default function BloodRequestDetails() {
           <div><span className="text-gray-500">Hospital: </span>{req.hospital_name || '—'}</div>
           <div><span className="text-gray-500">Department: </span>{req.department || '—'}</div>
           <div><span className="text-gray-500">City: </span>{req.city}</div>
-          <div><span className="text-gray-500">Required by: </span>{req.required_at || '—'}</div>
-          <div><span className="text-gray-500">Created: </span>{req.created_at || '—'}</div>
+          <div><span className="text-gray-500">Required by: </span>{req.required_at ? formatDateTime(req.required_at) : '—'}</div>
+          <div><span className="text-gray-500">Created: </span>{req.created_at ? formatDateTime(req.created_at) : '—'}</div>
         </dl>
       </div>
 
@@ -81,7 +81,7 @@ export default function BloodRequestDetails() {
         ) : (
           <ol className="text-sm space-y-1">
             {history.map((h, i) => (
-              <li key={i}>• {h.old_status ? `${h.old_status} → ` : ''}<strong>{h.new_status}</strong> — {h.changed_at || ''}</li>
+              <li key={i}>• {h.old_status ? `${h.old_status} → ` : ''}<strong>{h.new_status}</strong>{h.changed_at ? ` — ${formatDateTime(h.changed_at)}` : ''}</li>
             ))}
           </ol>
         )}
@@ -94,7 +94,7 @@ export default function BloodRequestDetails() {
         ) : (
           <ul className="text-sm space-y-1">
             {req.responses.map((r) => (
-              <li key={r.id}>{r.donor_name || `Donor ${r.donor_id}`} — <StatusBadge status={r.status} /> {r.notes ? `· ${r.notes}` : ''}</li>
+              <li key={r.id}>{r.donor_name || `Donor ${r.donor_id}`} — <StatusBadge status={r.status} />{r.responded_at ? ` · ${formatDateTime(r.responded_at)}` : ''} {r.notes ? `· ${r.notes}` : ''}</li>
             ))}
           </ul>
         )}

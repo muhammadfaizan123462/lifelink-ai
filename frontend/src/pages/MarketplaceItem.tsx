@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { marketplaceApi, type MarketplaceItem as MarketplaceItemType, MarketplaceRequestItem } from '../api'
+import { marketplaceApi, formatDate, type MarketplaceItem as MarketplaceItemType, MarketplaceRequestItem } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
 
@@ -80,7 +80,7 @@ export default function MarketplaceItem() {
           <h2 className="font-semibold mb-2">Requests for this item</h2>
           {myRequests.map((r) => (
             <div key={r.id} className="border rounded p-2 text-sm mb-2 flex justify-between gap-2 flex-wrap">
-              <span>Request #{r.id} — <StatusBadge status={r.status} /> {r.handover_status ? `· handover: ${r.handover_status}` : ''}{r.message ? ` · “${r.message}”` : ''}</span>
+              <span>Request #{r.id} — <StatusBadge status={r.status} /> {r.handover_status ? `· handover: ${r.handover_status}` : ''}{r.handover_at ? ` · ${formatDate(r.handover_at)}` : ''}{r.message ? ` · “${r.message}”` : ''}</span>
               {isDonor && (
                 <span className="flex gap-1">
                   {r.status === 'pending' && (

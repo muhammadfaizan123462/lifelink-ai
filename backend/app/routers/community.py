@@ -2,8 +2,15 @@
 
 Medical-claim posts are auto-flagged `under_review` when the body contains
 claim keywords (doctor / cure / guarantee / guaranteed / treatment / 100%).
-Like/share counters on the post row are kept in sync with the reaction
-table; comment counts are computed from the comment table.
+
+Counts are a SINGLE SOURCE OF TRUTH: likes / comments / shares are always
+computed from the actual CommunityReaction / CommunityComment rows
+(`_counts()`), never from the stored likes_count / shares_count columns.
+Those columns are still bumped on write as a cache, but no read path uses
+them, so a stale counter can never make the feed and the detail page disagree.
+The detail endpoint also returns the post's comments, which the detail page
+renders (previously it got no `comments` array and always showed
+"No comments yet").
 """
 from datetime import datetime, timedelta, timezone
 
@@ -56,12 +63,63 @@ def _author_name(db: Session, user_id: int | None) -> str | None:
     return user.name if user else None
 
 
-def _post_out(db: Session, post: CommunityPost, review_note: str | None = None) -> PostOut:
-    comments = (
-        db.query(CommunityComment)
-        .filter(CommunityComment.post_id == post.id)
+def _counts(db: Session, post_id: int) -> tuple[int, int, int]:
+    """Single source of truth for a post's counts, from the actual rows.
+
+    Returns (likes, comments, shares). The stored likes_count /
+    shares_count columns on the post row are NOT read anywhere: they are
+    only a write-time cache, so they can never disagree with these counts.
+    """
+    likes = (
+        db.query(CommunityReaction)
+        .filter(
+            CommunityReaction.post_id == post_id,
+            CommunityReaction.reaction_type == "like",
+        )
         .count()
     )
+    shares = (
+        db.query(CommunityReaction)
+        .filter(
+            CommunityReaction.post_id == post_id,
+            CommunityReaction.reaction_type == "share",
+        )
+        .count()
+    )
+    comments = (
+        db.query(CommunityComment)
+        .filter(CommunityComment.post_id == post_id)
+        .count()
+    )
+    return likes, comments, shares
+
+
+def _comments_out(db: Session, post_id: int) -> list[CommentOut]:
+    rows = (
+        db.query(CommunityComment)
+        .filter(CommunityComment.post_id == post_id)
+        .order_by(CommunityComment.created_at.asc(), CommunityComment.id.asc())
+        .all()
+    )
+    return [
+        CommentOut(
+            id=c.id,
+            post_id=c.post_id,
+            author_id=c.author_id,
+            author_name=_author_name(db, c.author_id),
+            parent_id=c.parent_id,
+            body=c.body,
+            created_at=c.created_at,
+        )
+        for c in rows
+    ]
+
+
+def _post_out(
+    db: Session, post: CommunityPost, review_note: str | None = None,
+    include_comments: bool = False,
+) -> PostOut:
+    likes, comments, shares = _counts(db, post.id)
     return PostOut(
         id=post.id,
         author_id=post.author_id,
@@ -73,11 +131,12 @@ def _post_out(db: Session, post: CommunityPost, review_note: str | None = None) 
         campaign_id=post.campaign_id,
         status=post.status,
         is_verified_campaign=bool(post.is_verified_campaign),
-        likes_count=int(post.likes_count or 0),
+        likes_count=likes,
         comments_count=comments,
-        shares_count=int(post.shares_count or 0),
+        shares_count=shares,
         created_at=post.created_at,
         review_note=review_note,
+        comments=_comments_out(db, post.id) if include_comments else None,
     )
 
 
@@ -137,12 +196,8 @@ def list_posts(
         for post in posts:
             if post.created_at and post.created_at < cutoff:
                 continue
-            comments = (
-                db.query(CommunityComment)
-                .filter(CommunityComment.post_id == post.id)
-                .count()
-            )
-            scored.append(((post.likes_count or 0) + comments, post))
+            likes, comments, _shares = _counts(db, post.id)
+            scored.append((likes + comments, post))
         scored.sort(key=lambda pair: pair[0], reverse=True)
         posts = [p for _, p in scored]
     return [_post_out(db, p) for p in posts]
@@ -162,12 +217,8 @@ def trending_posts(db: Session = Depends(get_db)):
     )
     scored = []
     for post in posts:
-        comments = (
-            db.query(CommunityComment)
-            .filter(CommunityComment.post_id == post.id)
-            .count()
-        )
-        scored.append(((post.likes_count or 0) + comments, post))
+        likes, comments, _shares = _counts(db, post.id)
+        scored.append((likes + comments, post))
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [_post_out(db, p) for _, p in scored[:10]]
 
@@ -206,7 +257,9 @@ def get_post(post_id: int, db: Session = Depends(get_db)):
     post = _post_or_404(db, post_id)
     if post.status == "removed":
         raise HTTPException(status_code=404, detail="Post not found")
-    return _post_out(db, post)
+    # Detail page renders post.comments, so include them (the list endpoint
+    # stays light and returns comments=None).
+    return _post_out(db, post, include_comments=True)
 
 
 @router.post("/posts/{post_id}/like", response_model=PostOut)
@@ -283,14 +336,26 @@ def share_post(
     db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
-    db.add(
-        CommunityReaction(
-            post_id=post_id, user_id=current_user.id, reaction_type="share"
+    # Idempotent like `like_post`: a second share by the same user must not
+    # insert a duplicate row (uq_post_reaction would 500) nor double-count.
+    existing = (
+        db.query(CommunityReaction)
+        .filter(
+            CommunityReaction.post_id == post_id,
+            CommunityReaction.user_id == current_user.id,
+            CommunityReaction.reaction_type == "share",
         )
+        .first()
     )
-    post.shares_count = int(post.shares_count or 0) + 1
-    db.commit()
-    db.refresh(post)
+    if existing is None:
+        db.add(
+            CommunityReaction(
+                post_id=post_id, user_id=current_user.id, reaction_type="share"
+            )
+        )
+        post.shares_count = int(post.shares_count or 0) + 1
+        db.commit()
+        db.refresh(post)
     return _post_out(db, post)
 
 

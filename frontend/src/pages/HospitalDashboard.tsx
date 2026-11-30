@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { hospitalApi, Hospital, BloodRequest } from '../api'
+import { hospitalApi, plural, Hospital, BloodRequest } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
@@ -12,12 +12,14 @@ export default function HospitalDashboard() {
   const [staff, setStaff] = useState<unknown[]>([])
   const [requests, setRequests] = useState<BloodRequest[]>([])
   const [error, setError] = useState('')
+  const [loadingRequests, setLoadingRequests] = useState(true)
+  const [loadingStaff, setLoadingStaff] = useState(true)
 
   useEffect(() => {
     if (!id) return
     hospitalApi.get(id).then(setH).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
-    hospitalApi.staff(id).then(setStaff).catch(() => {})
-    hospitalApi.requests(id).then(setRequests).catch(() => {})
+    hospitalApi.staff(id).then(setStaff).catch(() => {}).finally(() => setLoadingStaff(false))
+    hospitalApi.requests(id).then(setRequests).catch(() => {}).finally(() => setLoadingRequests(false))
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
@@ -35,20 +37,24 @@ export default function HospitalDashboard() {
         <Link to={`/hospitals/${h.id}`} className="btn btn-outline">Public page</Link>
       </div>
       <h2 className="text-lg font-bold mb-2">Blood requests naming this hospital</h2>
-      {requests.length === 0 ? (
+      {loadingRequests ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : requests.length === 0 ? (
         <EmptyState title="No requests" body="Blood requests that name this hospital will appear here." />
       ) : (
         <div className="space-y-2 mb-4">
           {requests.map((r) => (
             <Link key={r.id} to={`/blood/requests/${r.id}`} className="card block no-underline text-sm">
-              <span className="font-bold text-red-700">{r.blood_group}</span> {r.units} unit(s) — <StatusBadge status={r.status} /> <StatusBadge status={r.urgency} />
+              <span className="font-bold text-red-700">{r.blood_group}</span> {plural(r.units, 'unit')} — <StatusBadge status={r.status} /> <StatusBadge status={r.urgency} />
             </Link>
           ))}
         </div>
       )}
       <h2 className="text-lg font-bold mb-2">Staff ({staff.length})</h2>
       <div className="card">
-        {staff.length === 0 ? (
+        {loadingStaff ? (
+          <p className="text-sm text-gray-500">Loading...</p>
+        ) : staff.length === 0 ? (
           <p className="text-sm text-gray-500">No staff records returned by the API.</p>
         ) : (
           <pre className="text-xs overflow-auto">{JSON.stringify(staff, null, 2)}</pre>

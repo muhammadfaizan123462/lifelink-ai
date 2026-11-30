@@ -349,6 +349,21 @@ PostCategory = Literal[
 ]
 
 
+class CommentCreate(BaseModel):
+    body: str = Field(min_length=1)
+    parent_id: Optional[int] = None
+
+
+class CommentOut(_Out):
+    id: int
+    post_id: int
+    author_id: int
+    author_name: Optional[str] = None
+    parent_id: Optional[int] = None
+    body: str
+    created_at: Optional[datetime] = None
+
+
 class PostCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     body: str = Field(min_length=1)
@@ -373,21 +388,9 @@ class PostOut(_Out):
     shares_count: int = 0
     created_at: Optional[datetime] = None
     review_note: Optional[str] = None
-
-
-class CommentCreate(BaseModel):
-    body: str = Field(min_length=1)
-    parent_id: Optional[int] = None
-
-
-class CommentOut(_Out):
-    id: int
-    post_id: int
-    author_id: int
-    author_name: Optional[str] = None
-    parent_id: Optional[int] = None
-    body: str
-    created_at: Optional[datetime] = None
+    # Populated only by GET /community/posts/{id} (the detail page renders
+    # this list); the feed list endpoint leaves it None to stay light.
+    comments: Optional[list[CommentOut]] = None
 
 
 class ReportCreate(BaseModel):

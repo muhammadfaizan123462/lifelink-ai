@@ -77,34 +77,34 @@ export default function Layout() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4 flex-wrap">
-          <Link to="/" className="text-xl font-bold text-red-700 no-underline hover:no-underline">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-3 flex-nowrap">
+          <Link to="/" className="shrink-0 whitespace-nowrap text-xl font-bold text-red-700 no-underline hover:no-underline">
             ❤️ LifeLink AI
           </Link>
-          <nav className="hidden lg:flex gap-3 text-sm flex-wrap">
+          <nav className="hidden lg:flex flex-1 min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap text-sm">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} className="text-gray-700 hover:text-red-700 no-underline">
+              <Link key={n.to} to={n.to} className="shrink-0 text-gray-700 hover:text-red-700 no-underline">
                 {n.label}
               </Link>
             ))}
             {user && (user.role === 'admin' || user.is_admin) && (
               <>
-                <Link to="/admin" className="text-gray-700 hover:text-red-700 no-underline">Admin</Link>
-                <Link to="/admin/moderation" className="text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
+                <Link to="/admin" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Admin</Link>
+                <Link to="/admin/moderation" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
               </>
             )}
             {user && user.role === 'moderator' && (
-              <Link to="/admin/moderation" className="text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
+              <Link to="/admin/moderation" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
             )}
           </nav>
-          <button className="lg:hidden btn btn-outline !px-2 !py-1 ml-auto" onClick={() => setMenuOpen(!menuOpen)}>
+          <button className="lg:hidden btn btn-outline !px-2 !py-1 ml-auto shrink-0" onClick={() => setMenuOpen(!menuOpen)}>
             Menu
           </button>
-          <div className="flex items-center gap-2 ml-auto lg:ml-0">
+          <div className="flex items-center gap-2 shrink-0">
             {user ? (
               <>
-                <div className="relative">
-                  <button className="btn btn-outline !px-2 !py-1 relative" onClick={() => setBellOpen(!bellOpen)} aria-label="Notifications">
+                <div className="relative shrink-0">
+                  <button className="btn btn-outline !px-2 !py-1 relative shrink-0" onClick={() => setBellOpen(!bellOpen)} aria-label="Notifications">
                     🔔 {unread > 0 && <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5">{unread}</span>}
                   </button>
                   {bellOpen && (
@@ -127,8 +127,8 @@ export default function Layout() {
                     </div>
                   )}
                 </div>
-                <Link to="/profile" className="text-sm font-semibold text-gray-800 no-underline">{user.name}</Link>
-                <button className="btn btn-outline !py-1" onClick={() => { logout(); navigate('/') }}>Logout</button>
+                <Link to="/profile" className="hidden sm:inline-block max-w-[140px] truncate whitespace-nowrap text-sm font-semibold text-gray-800 no-underline">{user.name}</Link>
+                <button className="btn btn-outline !py-1 shrink-0 whitespace-nowrap" onClick={() => { logout(); navigate('/') }}>Logout</button>
               </>
             ) : (
               <>

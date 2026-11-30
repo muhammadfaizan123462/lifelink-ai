@@ -13,7 +13,15 @@ export default function Organ() {
   const [msg, setMsg] = useState('')
 
   const load = async () => {
-    organApi.institutions().then(setInstitutions).catch(() => {})
+    // GET /api/organ/institutions returns { institutions: [...], note: ... },
+    // NOT a bare array (see backend/app/routers/organ.py). The api client
+    // now types that shape; the Array.isArray guard stays as a runtime
+    // safety net so a shape change can never blank the page again.
+    organApi.institutions()
+      .then((data) => setInstitutions(
+        Array.isArray(data) ? data : data.institutions ?? [],
+      ))
+      .catch(() => {})
     if (user) organApi.myConsent().then(setConsent).catch(() => setConsent(null))
   }
   useEffect(() => { load() }, [user?.id])
@@ -87,6 +95,7 @@ export default function Organ() {
                 <li key={i} className="border rounded p-2">
                   <span className="font-semibold">{inst.name}</span>
                   {inst.city && <span className="text-gray-500"> · {inst.city}</span>}
+                  {inst.note && <span className="text-gray-500 block">{inst.note}</span>}
                   {inst.contact && <span className="text-gray-500 block">{inst.contact}</span>}
                 </li>
               ))}

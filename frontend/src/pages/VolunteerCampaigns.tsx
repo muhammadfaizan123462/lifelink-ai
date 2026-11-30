@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { communityApi, Campaign } from '../api'
+import { communityApi, formatDate, plural, Campaign } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
@@ -9,8 +9,9 @@ export default function VolunteerCampaigns() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const load = () => communityApi.listCampaigns().then(setCampaigns).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load campaigns'))
+  const load = () => { setLoading(true); communityApi.listCampaigns().then(setCampaigns).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load campaigns')).finally(() => setLoading(false)) }
   useEffect(() => { load() }, [])
 
   const register = async (id: number) => {
@@ -27,7 +28,9 @@ export default function VolunteerCampaigns() {
       <h1 className="text-2xl font-bold mb-4">Volunteer Campaigns</h1>
       {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
       {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {campaigns.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : campaigns.length === 0 ? (
         <EmptyState title="No campaigns" body="Volunteer campaigns will appear here." />
       ) : (
         <div className="space-y-3">
@@ -42,7 +45,7 @@ export default function VolunteerCampaigns() {
                 {c.org_name || ''} · {c.city || ''} · {c.category || ''}
               </p>
               <p className="text-xs text-gray-400">
-                {c.start_date || ''} → {c.end_date || ''} · volunteers needed: {c.volunteers_needed ?? '—'}
+                {c.start_date ? formatDate(c.start_date) : '—'} → {c.end_date ? formatDate(c.end_date) : '—'}{c.volunteers_needed == null ? ' · volunteers needed: —' : ` · ${plural(c.volunteers_needed, 'volunteer')} needed`}
               </p>
               {user && c.status !== 'closed' && (
                 <button className="btn btn-primary mt-3" onClick={() => register(c.id)}>Register as volunteer</button>

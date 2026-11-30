@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { communityApi, CommunityPost } from '../api'
+import { communityApi, formatDateTime, plural, CommunityPost } from '../api'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
 
@@ -14,16 +14,21 @@ export default function CommunityFeed() {
   const [trending, setTrending] = useState<CommunityPost[]>([])
   const [category, setCategory] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadingTrending, setLoadingTrending] = useState(true)
 
   const load = async (cat: string) => {
+    setLoading(true)
     try {
       setPosts(await communityApi.listPosts(cat ? { category: cat } : {}))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load posts')
+    } finally {
+      setLoading(false)
     }
   }
   useEffect(() => { load(category) }, [category])
-  useEffect(() => { communityApi.trending().then(setTrending).catch(() => {}) }, [])
+  useEffect(() => { communityApi.trending().then(setTrending).catch(() => {}).finally(() => setLoadingTrending(false)) }, [])
 
   return (
     <div>
@@ -43,7 +48,9 @@ export default function CommunityFeed() {
       {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-3">
-          {posts.length === 0 ? (
+          {loading ? (
+            <p className="text-sm text-gray-500">Loading...</p>
+          ) : posts.length === 0 ? (
             <EmptyState title="No posts yet" body="Be the first to share something helpful." action={<Link to="/community/new" className="btn btn-primary">Create Post</Link>} />
           ) : (
             posts.map((p) => (
@@ -56,7 +63,7 @@ export default function CommunityFeed() {
                 <p className="text-sm text-gray-500 mt-1">{p.category.replace(/_/g, ' ')}</p>
                 <p className="text-sm text-gray-700 mt-1 line-clamp-3">{p.body}</p>
                 <p className="text-xs text-gray-400 mt-2">
-                  {p.likes_count ?? 0} likes · {p.comments_count ?? 0} comments · {p.shares_count ?? 0} shares · {p.created_at || ''}
+                  {plural(p.likes_count ?? 0, 'like')} · {plural(p.comments_count ?? 0, 'comment')} · {plural(p.shares_count ?? 0, 'share')}{p.created_at ? ` · ${formatDateTime(p.created_at)}` : ''}
                 </p>
               </Link>
             ))
@@ -64,14 +71,16 @@ export default function CommunityFeed() {
         </div>
         <div>
           <h2 className="font-bold mb-2">Trending</h2>
-          {trending.length === 0 ? (
+          {loadingTrending ? (
+            <p className="text-sm text-gray-500">Loading...</p>
+          ) : trending.length === 0 ? (
             <p className="text-sm text-gray-500">No trending posts yet.</p>
           ) : (
             <div className="space-y-2">
               {trending.map((p) => (
                 <Link key={p.id} to={`/community/${p.id}`} className="card block no-underline text-sm">
                   <span className="font-semibold text-gray-900">{p.title}</span>
-                  <span className="text-gray-500 block">{p.likes_count ?? 0} likes</span>
+                  <span className="text-gray-500 block">{plural(p.likes_count ?? 0, 'like')}</span>
                 </Link>
               ))}
             </div>

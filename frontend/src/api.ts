@@ -195,9 +195,28 @@ export interface MarketplaceItem {
 export interface MarketplaceRequestItem { id: number; item_id: number; item_title?: string; requester_id?: number; requester_name?: string; message?: string; status: string; handover_status?: string; handover_at?: string | null }
 
 export interface OrganConsent { consent_status: string; consent_recorded_at?: string; referred_institution?: string | null; notes?: string }
-export interface Institution { id?: number; name: string; city?: string; contact?: string; is_demo?: boolean }
+export interface Institution { id?: number; name: string; city?: string; contact?: string; note?: string; is_demo?: boolean }
 export interface AppNotification { id: number; type?: string; title: string; body?: string; link?: string | null; is_read?: boolean; created_at?: string }
 export interface AdminStats { [key: string]: unknown }
+
+// ---------- Shared formatting ----------
+// ONE date formatter for every user-facing date. Never render a raw ISO
+// timestamp (e.g. 2026-12-01T17:28:33.963370) to users.
+export function formatDate(value?: string | null): string {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+export function formatDateTime(value?: string | null): string {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+export function plural(count: number, singular: string, pluralForm?: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm ?? singular + 's'}`
+}
 
 // ---------- Auth ----------
 export const authApi = {
@@ -366,7 +385,7 @@ export const organApi = {
     post<OrganConsent>('/api/organ/register-interest', data),
   myConsent: () => get<OrganConsent>('/api/organ/my-consent'),
   withdraw: () => post<OrganConsent>('/api/organ/withdraw-consent', {}),
-  institutions: () => get<Institution[]>('/api/organ/institutions'),
+  institutions: () => get<{ institutions: Institution[]; note?: string }>('/api/organ/institutions'),
 }
 
 // ---------- Upload / notifications / health ----------

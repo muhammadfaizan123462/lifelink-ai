@@ -3,11 +3,13 @@ import { adminApi } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 
-function JsonList({ title, items }: { title: string; items: unknown[] }) {
+function JsonList({ title, items, loading }: { title: string; items: unknown[]; loading?: boolean }) {
   return (
     <div className="card mb-4">
       <h2 className="font-semibold mb-2">{title} ({items.length})</h2>
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : items.length === 0 ? (
         <p className="text-sm text-gray-500">Nothing here.</p>
       ) : (
         <div className="space-y-2 max-h-96 overflow-auto">
@@ -29,14 +31,19 @@ export default function ModerationDashboard() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [searched, setSearched] = useState(false)
 
   const load = async () => {
+    setLoading(true)
     try {
       setReports(await adminApi.reports())
       setVerifications(await adminApi.verifications({}))
       setAudit(await adminApi.auditLog())
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load moderation data')
+    } finally {
+      setLoading(false)
     }
   }
   useEffect(() => { load() }, [])
@@ -46,6 +53,8 @@ export default function ModerationDashboard() {
       setUsers(await adminApi.users(search ? { search } : {}))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'User search failed')
+    } finally {
+      setSearched(true)
     }
   }
 
@@ -81,7 +90,7 @@ export default function ModerationDashboard() {
 
       <div className="card mb-4">
         <h2 className="font-semibold mb-2">Community reports</h2>
-        {reports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
+        {loading ? <p className="text-sm text-gray-500">Loading...</p> : reports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
           <div className="space-y-2">
             {reports.map((r: unknown, i: number) => {
               const rep = r as { id: number; reason?: string; status?: string; details?: string }
@@ -100,8 +109,8 @@ export default function ModerationDashboard() {
         )}
       </div>
 
-      <JsonList title="Pending verifications" items={verifications} />
-      <JsonList title="Audit log" items={audit} />
+      <JsonList title="Pending verifications" items={verifications} loading={loading} />
+      <JsonList title="Audit log" items={audit} loading={loading} />
 
       <div className="card">
         <h2 className="font-semibold mb-2">Users — suspend</h2>
@@ -110,7 +119,7 @@ export default function ModerationDashboard() {
           <button className="btn btn-outline" onClick={searchUsers}>Search</button>
         </div>
         {users.length === 0 ? (
-          <p className="text-sm text-gray-500">Search for a user to manage them.</p>
+          <p className="text-sm text-gray-500">{searched ? 'No users matched that search.' : 'Search for a user to manage them.'}</p>
         ) : (
           <div className="space-y-2">
             {users.map((u: unknown, i: number) => {

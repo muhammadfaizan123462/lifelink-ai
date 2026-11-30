@@ -11,8 +11,10 @@ export default function HospitalFinder() {
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [bloodBankOnly, setBloodBankOnly] = useState(false)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   const load = async () => {
+    setLoading(true)
     try {
       const params: Record<string, string> = {}
       if (city) params.city = city
@@ -21,6 +23,8 @@ export default function HospitalFinder() {
       setHospitals(await hospitalApi.list(params))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load hospitals')
+    } finally {
+      setLoading(false)
     }
   }
   useEffect(() => { load() }, [])
@@ -38,7 +42,9 @@ export default function HospitalFinder() {
       </div>
       {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
       <div className="mb-4"><MapView markers={markers} center={[34.008, 71.578]} zoom={11} /></div>
-      {hospitals.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : hospitals.length === 0 ? (
         <EmptyState title="No hospitals found" body="Try clearing the filters." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

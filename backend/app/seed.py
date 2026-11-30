@@ -49,6 +49,8 @@ DEMO_ACCOUNTS = [
     ("admin@lifelink.demo", "Demo Admin", "admin", "Peshawar", "0300-0000001", True, True),
     ("mod@lifelink.demo", "Demo Moderator", "moderator", "Peshawar", "0300-0000002", False, True),
     ("staff@lrh.demo", "LRH Staff Member", "hospital_staff", "Peshawar", "0300-0000003", False, True),
+    ("staff@kth.demo", "KTH Staff Member (DEMO)", "hospital_staff", "Peshawar", "0300-0000008", False, True),
+    ("staff@hmc.demo", "HMC Staff Member (DEMO)", "hospital_staff", "Peshawar", "0300-0000009", False, True),
     ("donor1@lifelink.demo", "Ahmed Khan (DEMO)", "donor", "Peshawar", "0300-0000004", False, True),
     ("donor2@lifelink.demo", "Fatima Bibi (DEMO)", "donor", "Peshawar", "0300-0000005", False, True),
     ("patient@lifelink.demo", "Bilal Ahmed (DEMO)", "patient", "Peshawar", "0300-0000006", False, False),
@@ -103,6 +105,8 @@ def seed_demo_data(db: Session) -> dict:
     admin = users["admin@lifelink.demo"]
     mod = users["mod@lifelink.demo"]
     staff_user = users["staff@lrh.demo"]
+    kth_staff_user = users["staff@kth.demo"]
+    hmc_staff_user = users["staff@hmc.demo"]
     donor1 = users["donor1@lifelink.demo"]
     donor2 = users["donor2@lifelink.demo"]
     patient = users["patient@lifelink.demo"]
@@ -166,8 +170,16 @@ def seed_demo_data(db: Session) -> dict:
     kth = hospitals["khyber-teaching-hospital"]
     hmc = hospitals["hayatabad-medical-complex"]
 
+    # At least one staff member per hospital, so no hospital dashboard
+    # shows Staff (0). (Previously only LRH had a staff row.)
     db.add(HospitalStaff(hospital_id=lrh.id, user_id=staff_user.id,
                          role_in_hospital="Blood Bank Coordinator",
+                         is_authorized=True))
+    db.add(HospitalStaff(hospital_id=kth.id, user_id=kth_staff_user.id,
+                         role_in_hospital="Blood Bank Coordinator",
+                         is_authorized=True))
+    db.add(HospitalStaff(hospital_id=hmc.id, user_id=hmc_staff_user.id,
+                         role_in_hospital="Duty Medical Officer",
                          is_authorized=True))
 
     # --- Blood inventory: MIXED states, explicit verified_at -------------
@@ -292,12 +304,17 @@ def seed_demo_data(db: Session) -> dict:
     ])
 
     # --- Marketplace -------------------------------------------------------
+    # All 5 seeded items are "available": the public listing filters
+    # status=available, so a "donated" item here would be invisible in the
+    # listing while the admin stats count (all items) still shows 5.
+    # The completed-handover flow is still covered by Journey C, which
+    # creates its own item and drives it to "donated" through the API.
     wheelchair = MarketplaceItem(
         donor_id=donor1.id, title="Manual Wheelchair (DEMO)",
         category="wheelchair",
         description="Gently used manual wheelchair, good condition. Free donation (DEMO).",
         condition="good", city="Peshawar", lat=34.0085, lng=71.5790,
-        status="donated", is_demo=True)
+        status="available", is_demo=True)
     concentrator = MarketplaceItem(
         donor_id=donor2.id, title="Oxygen Concentrator (DEMO)",
         category="oxygen",
@@ -322,12 +339,7 @@ def seed_demo_data(db: Session) -> dict:
         status="available", is_demo=True)
     db.add_all([wheelchair, concentrator, crutches, bed, incubator])
     db.flush()
-    # Completed handover example (Journey C data): patient received wheelchair.
-    db.add(MarketplaceRequest(
-        item_id=wheelchair.id, requester_id=patient.id,
-        message="My father needs a wheelchair after surgery (DEMO).",
-        status="completed", handover_status="completed",
-        handover_at=_days_ago(1)))
+    # Pending request example: patient asked for the oxygen concentrator.
     db.add(MarketplaceRequest(
         item_id=concentrator.id, requester_id=patient.id,
         message="Need an oxygen concentrator for home use (DEMO).",

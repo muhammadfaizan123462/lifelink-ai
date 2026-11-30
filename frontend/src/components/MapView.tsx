@@ -1,23 +1,49 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 
 export interface MapMarker {
   lat: number
   lng: number
   label: string
+  /** 'donor' (red "+" pin) by default; 'place' (teal pin) for the searched city/location. */
+  kind?: 'donor' | 'place'
+}
+
+function markerIcon(kind: 'donor' | 'place') {
+  if (kind === 'place') {
+    return L.divIcon({
+      className: '',
+      html: `<div style="background:#0d9488;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);"><span style="width:8px;height:8px;border-radius:9999px;background:#fff;display:block;"></span></div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    })
+  }
+  return L.divIcon({
+    className: '',
+    html: `<div style="background:#dc2626;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px;">+</div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  })
 }
 
 export default function MapView({ markers, center, zoom = 12, height = 360 }: { markers: MapMarker[]; center: [number, number]; zoom?: number; height?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
+  const [tilesLoaded, setTilesLoaded] = useState(false)
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return
     const map = L.map(ref.current).setView(center, zoom)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
-    }).addTo(map)
+    })
+    // Hide the "Loading map…" placeholder once tiles arrive. If the tiles
+    // fail outright, hide it too — the markers are still drawn on the map
+    // and a stuck "Loading…" veil would be worse than a bare map.
+    tiles.on('load', () => setTilesLoaded(true))
+    tiles.on('tileerror', () => setTilesLoaded(true))
+    tiles.addTo(map)
     mapRef.current = map
     return () => {
       map.remove()
@@ -33,20 +59,27 @@ export default function MapView({ markers, center, zoom = 12, height = 360 }: { 
       if (layer instanceof L.Marker || layer instanceof L.CircleMarker) map.removeLayer(layer)
     })
     markers.forEach((m) => {
-      const icon = L.divIcon({
-        className: '',
-        html: `<div style="background:#dc2626;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px;">+</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
-      })
-      L.marker([m.lat, m.lng], { icon }).addTo(map).bindPopup(m.label)
+      L.marker([m.lat, m.lng], { icon: markerIcon(m.kind ?? 'donor') }).addTo(map).bindPopup(m.label)
     })
     if (markers.length > 0) {
-      map.setView([markers[0].lat, markers[0].lng], zoom)
+      // Frame every pin (donors + searched place) instead of jumping to the
+      // first donor, so spread-out results stay visible together.
+      const bounds = L.latLngBounds(markers.map((m) => L.latLng(m.lat, m.lng)))
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: zoom })
     } else {
       map.setView(center, zoom)
     }
   }, [markers, center, zoom])
 
-  return <div ref={ref} style={{ height, width: '100%', borderRadius: '0.75rem', zIndex: 0 }} />
+  return (
+    <div className="relative w-full overflow-hidden rounded-xl bg-gray-100" style={{ height, zIndex: 0 }}>
+      <div ref={ref} style={{ height: '100%', width: '100%', zIndex: 0 }} />
+      {!tilesLoaded && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gray-100 text-gray-500">
+          <span className="text-sm font-semibold">Loading map…</span>
+          <span className="text-xs">Map tiles are still arriving — markers appear once the map is ready.</span>
+        </div>
+      )}
+    </div>
+  )
 }

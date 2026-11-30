@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { emergencyApi, hospitalApi, EmergencyRequest, Hospital } from '../api'
+import { emergencyApi, formatDateTime, hospitalApi, EmergencyRequest, Hospital } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
 import EmptyState from '../components/EmptyState'
@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState'
 export default function Emergency() {
   const { user } = useAuth()
   const [list, setList] = useState<EmergencyRequest[]>([])
+  const [loading, setLoading] = useState(true)
   const [hospitals, setHospitals] = useState<Hospital[]>([])
   const [form, setForm] = useState({
     emergency_type: 'blood_needed', patient_location: '', hospital_id: '', hospital_name: '',
@@ -19,7 +20,8 @@ export default function Emergency() {
   const set = (k: string, v: string | number) => setForm((f) => ({ ...f, [k]: v }))
 
   const load = () => {
-    emergencyApi.list({}).then(setList).catch(() => {})
+    setLoading(true)
+    emergencyApi.list({}).then(setList).catch(() => {}).finally(() => setLoading(false))
     hospitalApi.list({}).then(setHospitals).catch(() => {})
   }
   useEffect(load, [])
@@ -99,17 +101,19 @@ export default function Emergency() {
         </form>
         <div>
           <h2 className="font-semibold mb-2">Open emergency requests</h2>
-          {list.length === 0 ? (
+          {loading ? (
+            <p className="text-sm text-gray-500">Loading...</p>
+          ) : list.length === 0 ? (
             <EmptyState title="No emergency requests" />
           ) : (
             <div className="space-y-2">
               {list.map((r) => (
                 <div key={r.id} className="card text-sm">
                   <div className="flex gap-2 flex-wrap items-center">
-                    <span className="font-semibold">{r.emergency_type.replace('_', ' ')}</span>
+                    <span className="font-semibold">{r.emergency_type.replace(/_/g, ' ')}</span>
                     <StatusBadge status={r.status} /> <StatusBadge status={r.urgency || 'critical'} />
                   </div>
-                  <p className="text-gray-500 mt-1">{r.patient_location || ''}{r.hospital_name ? ` · ${r.hospital_name}` : ''}{r.blood_group ? ` · ${r.blood_group}` : ''}</p>
+                  <p className="text-gray-500 mt-1">{r.patient_location || ''}{r.hospital_name ? ` · ${r.hospital_name}` : ''}{r.blood_group ? ` · ${r.blood_group}` : ''}{r.created_at ? ` · ${formatDateTime(r.created_at)}` : ''}</p>
                   {r.instructions && <p className="text-gray-600">{r.instructions}</p>}
                   {(user?.role === 'hospital_staff' || user?.role === 'admin' || user?.is_admin) && r.status === 'open' && (
                     <div className="flex gap-2 mt-2">

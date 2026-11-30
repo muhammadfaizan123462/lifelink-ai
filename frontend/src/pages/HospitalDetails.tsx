@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { hospitalApi, Hospital, InventoryItem } from '../api'
+import { formatDateTime, hospitalApi, plural, Hospital, InventoryItem } from '../api'
 import MapView from '../components/MapView'
 import { StatusBadge } from '../components/Badge'
 
@@ -22,17 +22,24 @@ export default function HospitalDetails() {
   const [h, setH] = useState<Hospital | null>(null)
   const [inv, setInv] = useState<Inv | null>(null)
   const [error, setError] = useState('')
+  const [loadingInv, setLoadingInv] = useState(true)
 
   useEffect(() => {
     if (!id) return
     hospitalApi.get(id).then(setH).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
-    hospitalApi.inventory(id).then(setInv).catch(() => {})
+    hospitalApi.inventory(id).then(setInv).catch(() => {}).finally(() => setLoadingInv(false))
   }, [id])
 
   if (error && !h) return <div className="bg-red-50 text-red-700 text-sm p-3 rounded">{error}</div>
   if (!h) return <p className="text-gray-500">Loading…</p>
 
   const { blood, supplies } = asLists(inv)
+  // Latest verification time across all inventory (blood + supplies); '—' only when there is no inventory at all.
+  const lastVerified = [...blood, ...supplies]
+    .map((i) => i.verified_at)
+    .filter((v): v is string => Boolean(v))
+    .sort()
+    .pop()
   const depts = (h.departments || []).map((d) => (typeof d === 'string' ? d : d.name))
 
   return (
@@ -51,7 +58,7 @@ export default function HospitalDetails() {
             <div><span className="text-gray-500">Phone: </span>{h.phone || '—'}</div>
             <div><span className="text-gray-500">Emergency phone: </span>{h.emergency_phone || '—'}</div>
             <div><span className="text-gray-500">Hours: </span>{h.hours || '—'}</div>
-            <div><span className="text-gray-500">Last updated: </span>{h.last_updated_at || '—'}</div>
+            <div><span className="text-gray-500">Last updated: </span>{lastVerified ? formatDateTime(lastVerified) : '—'}</div>
           </dl>
           {depts.length > 0 && (
             <div className="mt-3">
@@ -75,23 +82,27 @@ export default function HospitalDetails() {
 
       <h2 className="text-xl font-bold mb-2">Blood inventory</h2>
       <p className="text-xs text-gray-500 mb-2">Stock is only shown as reported by hospital staff, with the time it was verified. Unconfirmed means it has not been verified.</p>
-      {blood.length === 0 ? (
+      {loadingInv ? (
+        <p className="text-sm text-gray-500 mb-4">Loading...</p>
+      ) : blood.length === 0 ? (
         <p className="text-sm text-gray-500 mb-4">No blood inventory reported for this hospital.</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           {blood.map((b, i) => (
             <div key={i} className="card">
               <div className="font-bold text-red-700 text-lg">{b.blood_group}</div>
-              <div className="text-sm">{b.units_available ?? '—'} units</div>
+              <div className="text-sm">{b.units_available == null ? '—' : plural(b.units_available, 'unit')}</div>
               <StatusBadge status={b.status} />
-              <div className="text-xs text-gray-500 mt-1">Verified: {b.verified_at || 'not verified'}</div>
+              <div className="text-xs text-gray-500 mt-1">Verified: {b.verified_at ? formatDateTime(b.verified_at) : 'not verified'}</div>
             </div>
           ))}
         </div>
       )}
 
       <h2 className="text-xl font-bold mb-2">Medical supplies</h2>
-      {supplies.length === 0 ? (
+      {loadingInv ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : supplies.length === 0 ? (
         <p className="text-sm text-gray-500">No supplies reported for this hospital.</p>
       ) : (
         <div className="space-y-2">
@@ -100,7 +111,7 @@ export default function HospitalDetails() {
               <span className="font-semibold">{s.item_name}</span>
               <span className="text-gray-500">{s.category || ''} · qty {s.quantity ?? '—'}</span>
               <StatusBadge status={s.status} />
-              <span className="text-xs text-gray-500">Verified: {s.verified_at || 'not verified'}</span>
+              <span className="text-xs text-gray-500">Verified: {s.verified_at ? formatDateTime(s.verified_at) : 'not verified'}</span>
             </div>
           ))}
         </div>

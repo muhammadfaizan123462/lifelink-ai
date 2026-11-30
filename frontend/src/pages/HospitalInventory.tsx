@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { hospitalApi, InventoryItem } from '../api'
+import { formatDateTime, hospitalApi, InventoryItem } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
@@ -15,6 +15,7 @@ export default function HospitalInventory() {
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!id) return
@@ -30,7 +31,7 @@ export default function HospitalInventory() {
         setBlood(b)
         setSupplies(inv.supplies || [])
       }
-    }).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load inventory'))
+    }).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load inventory')).finally(() => setLoading(false))
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
@@ -93,7 +94,9 @@ export default function HospitalInventory() {
       <button className="btn btn-primary mb-6" onClick={saveBlood} disabled={busy}>{busy ? 'Saving…' : 'Save blood inventory'}</button>
 
       <h2 className="text-lg font-bold mb-2">Medical supplies (current)</h2>
-      {supplies.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-500">Loading...</p>
+      ) : supplies.length === 0 ? (
         <p className="text-sm text-gray-500">No supplies recorded for this hospital.</p>
       ) : (
         <div className="space-y-2">
@@ -102,7 +105,7 @@ export default function HospitalInventory() {
               <span className="font-semibold">{s.item_name}</span>
               <span className="text-gray-500">qty {s.quantity ?? '—'}</span>
               <StatusBadge status={s.status} />
-              <span className="text-xs text-gray-500">Verified: {s.verified_at || 'not verified'}</span>
+              <span className="text-xs text-gray-500">Verified: {s.verified_at ? formatDateTime(s.verified_at) : 'not verified'}</span>
             </div>
           ))}
         </div>
