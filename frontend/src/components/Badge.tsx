@@ -11,9 +11,6 @@ export default function Badge({ children, tone = 'gray' }: { children: React.Rea
   )
 }
 
-export function DemoBadge() {
-  return <Badge tone="amber">DEMO</Badge>
-}
 
 export function StatusBadge({ status }: { status?: string }) {
   const s = (status || '').toLowerCase()

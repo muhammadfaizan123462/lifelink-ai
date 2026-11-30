@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { bloodApi, BloodRequest } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 import EmptyState from '../components/EmptyState'
 
 export default function BloodHome() {
@@ -35,7 +35,7 @@ export default function BloodHome() {
             <Link key={r.id} to={`/blood/requests/${r.id}`} className="card block no-underline">
               <span className="font-bold text-red-700">{r.blood_group}</span>{' '}
               <span className="font-semibold text-gray-900">{r.units} unit(s) — {r.hospital_name || r.city}</span>{' '}
-              <StatusBadge status={r.urgency} /> <StatusBadge status={r.status} /> {r.is_demo && <DemoBadge />}
+              <StatusBadge status={r.urgency} /> <StatusBadge status={r.status} />
               <span className="text-sm text-gray-500 block">{r.city} · needed {r.required_at || 'as soon as possible'}</span>
             </Link>
           ))}
@@ -47,7 +47,7 @@ export default function BloodHome() {
           <Link key={r.id} to={`/blood/requests/${r.id}`} className="card block no-underline">
             <span className="font-bold text-red-700">{r.blood_group}</span>{' '}
             <span className="text-gray-900">{r.units} unit(s) — {r.hospital_name || r.city}</span>{' '}
-            <StatusBadge status={r.status} /> {r.is_demo && <DemoBadge />}
+            <StatusBadge status={r.status} />
           </Link>
         ))}
       </div>

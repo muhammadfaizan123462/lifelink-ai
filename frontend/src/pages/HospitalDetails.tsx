@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { hospitalApi, Hospital, InventoryItem } from '../api'
 import MapView from '../components/MapView'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 type Inv = { blood?: InventoryItem[]; supplies?: InventoryItem[] } | InventoryItem[]
 
@@ -41,7 +41,6 @@ export default function HospitalDetails() {
       <div className="flex gap-2 flex-wrap mb-4">
         {h.is_verified ? <StatusBadge status="verified" /> : <StatusBadge status={h.verification_status || 'pending'} />}
         {h.has_blood_bank && <StatusBadge status="Blood bank" />}
-        {h.is_demo && <DemoBadge />}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div className="card">

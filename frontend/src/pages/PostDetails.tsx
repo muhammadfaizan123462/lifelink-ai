@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { communityApi, CommunityPost, CommunityComment } from '../api'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 import { useAuth } from '../auth'
 
 export default function PostDetails() {
@@ -68,7 +68,6 @@ export default function PostDetails() {
         <div className="flex gap-2 items-center flex-wrap">
           <h1 className="text-xl font-bold">{post.title}</h1>
           {post.status && post.status !== 'published' && <StatusBadge status={post.status} />}
-          {post.is_demo && <DemoBadge />}
         </div>
         <p className="text-sm text-gray-500">{post.category.replace(/_/g, ' ')} · {post.created_at || ''}</p>
         {post.author_id && <p className="text-sm mt-1"><Link to={`/org/${post.author_id}`}>Author profile</Link></p>}

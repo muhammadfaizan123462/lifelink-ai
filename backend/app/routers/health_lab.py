@@ -1,4 +1,4 @@
-"""Health Lab (base): the 15 questionnaire/rule-based screeners.
+"""Health Lab (base): the 25 questionnaire/rule-based screeners.
 
 Screeners are NOT ML models and make NO accuracy claims. Every result
 carries the disclaimer "Preliminary result only — not a diagnosis".

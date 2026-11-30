@@ -2,12 +2,12 @@
 
 Private local demo build (from scratch — no prior LifeLink app existed).
 **Nothing here is deployed, published, or connected to a real service.**
-All hospital/donor/patient records are **fictional demo data, labelled DEMO**.
+All hospital/donor/patient records are **fictional sample data shown for demonstration**.
 
 ## What it is
 
 - **Base app:** user profiles + JWT auth + role-based access (donor, patient,
-  hospital_staff, organization, moderator, admin); **AI Health Lab** with 15
+  hospital_staff, organization, moderator, admin); **AI Health Lab** with 25
   questionnaire/rule-based preliminary screeners (each labelled
   "Preliminary result only — not a diagnosis", with a doctor-review request
   flow — these are NOT ML models and claim no accuracy); general donation
@@ -104,7 +104,7 @@ screener → band + disclaimer → doctor review requested.
 Seeded demo data: 3 Peshawar hospitals (Lady Reading, Khyber Teaching,
 Hayatabad Medical Complex), 8 donors across all 8 blood groups, 3 blood
 requests, 5 marketplace items, 6 community posts, 2 volunteer campaigns,
-1 organ consent, 1 emergency request. Everything fictional, labelled DEMO.
+1 organ consent, 1 emergency request. Everything is fictional sample data.
 
 ## Honest limits
 

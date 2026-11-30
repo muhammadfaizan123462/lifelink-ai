@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { organApi, OrganConsent, Institution } from '../api'
 import { useAuth } from '../auth'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 export default function Organ() {
   const { user } = useAuth()
@@ -85,7 +85,7 @@ export default function Organ() {
             <ul className="space-y-2 text-sm">
               {institutions.map((inst, i) => (
                 <li key={i} className="border rounded p-2">
-                  <span className="font-semibold">{inst.name}</span> {inst.is_demo && <DemoBadge />}
+                  <span className="font-semibold">{inst.name}</span>
                   {inst.city && <span className="text-gray-500"> · {inst.city}</span>}
                   {inst.contact && <span className="text-gray-500 block">{inst.contact}</span>}
                 </li>

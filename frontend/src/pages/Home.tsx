@@ -38,7 +38,7 @@ export default function Home() {
           <Link to="/blood/register" className="btn bg-teal-600 text-white font-semibold">Become a Donor</Link>
           <Link to="/emergency" className="btn bg-white text-red-700 font-semibold">Emergency Help</Link>
         </div>
-        <p className="mt-4 text-xs text-red-200">Demo data is fictional and labelled DEMO. LifeLink AI is not an emergency service.</p>
+        <p className="mt-4 text-xs text-red-200">Listed hospitals and donors are sample data shown for demonstration. LifeLink AI is not an emergency service.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
@@ -61,8 +61,7 @@ export default function Home() {
         <div className="card mt-6">
           <p className="text-sm text-gray-600">
             Create an account to request blood, donate, chat, and more.{' '}
-            <Link to="/register">Register</Link> or <Link to="/login">log in</Link> with a demo account
-            (e.g. donor1@lifelink.demo / Demo1234!).
+            <Link to="/register">Register</Link> or <Link to="/login">log in</Link> to continue.
           </p>
         </div>
       )}

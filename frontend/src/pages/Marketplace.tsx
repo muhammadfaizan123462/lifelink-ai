@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { marketplaceApi, MarketplaceItem } from '../api'
 import EmptyState from '../components/EmptyState'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 export default function Marketplace() {
   const [items, setItems] = useState<MarketplaceItem[]>([])
@@ -44,7 +44,7 @@ export default function Marketplace() {
             <Link key={it.id} to={`/marketplace/${it.id}`} className="card block no-underline">
               <div className="flex gap-2 items-center flex-wrap">
                 <span className="font-semibold text-gray-900">{it.title}</span>
-                <StatusBadge status={it.status} /> {it.is_demo && <DemoBadge />}
+                <StatusBadge status={it.status} />
               </div>
               <p className="text-sm text-gray-500 mt-1">{it.category} · {it.condition || ''} · {it.city || ''}</p>
               <p className="text-sm text-gray-700 mt-1 line-clamp-2">{it.description || ''}</p>

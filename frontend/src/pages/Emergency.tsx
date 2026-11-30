@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { emergencyApi, hospitalApi, EmergencyRequest, Hospital } from '../api'
 import { useAuth } from '../auth'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 import EmptyState from '../components/EmptyState'
 
 export default function Emergency() {
@@ -107,7 +107,7 @@ export default function Emergency() {
                 <div key={r.id} className="card text-sm">
                   <div className="flex gap-2 flex-wrap items-center">
                     <span className="font-semibold">{r.emergency_type.replace('_', ' ')}</span>
-                    <StatusBadge status={r.status} /> <StatusBadge status={r.urgency || 'critical'} /> {r.is_demo && <DemoBadge />}
+                    <StatusBadge status={r.status} /> <StatusBadge status={r.urgency || 'critical'} />
                   </div>
                   <p className="text-gray-500 mt-1">{r.patient_location || ''}{r.hospital_name ? ` · ${r.hospital_name}` : ''}{r.blood_group ? ` · ${r.blood_group}` : ''}</p>
                   {r.instructions && <p className="text-gray-600">{r.instructions}</p>}

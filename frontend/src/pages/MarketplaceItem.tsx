@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { marketplaceApi, type MarketplaceItem as MarketplaceItemType, MarketplaceRequestItem } from '../api'
 import { useAuth } from '../auth'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 export default function MarketplaceItem() {
   const { id } = useParams()
@@ -58,7 +58,7 @@ export default function MarketplaceItem() {
       <div className="card mb-4">
         <div className="flex gap-2 items-center flex-wrap">
           <h1 className="text-2xl font-bold">{item.title}</h1>
-          <StatusBadge status={item.status} /> {item.is_demo && <DemoBadge />}
+          <StatusBadge status={item.status} />
         </div>
         <p className="text-sm text-gray-500">{item.category} · {item.condition || ''} · {item.city || ''}</p>
         <p className="text-gray-700 mt-3">{item.description || ''}</p>

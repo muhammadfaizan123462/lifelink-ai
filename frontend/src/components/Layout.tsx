@@ -162,7 +162,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-        LifeLink AI — demo app. Fictional demo data only. This app does not replace emergency medical care.
+        LifeLink AI — listed hospitals and donors are sample data shown for demonstration. This app does not replace emergency medical care.
       </footer>
     </div>
   )

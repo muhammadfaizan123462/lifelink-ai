@@ -41,7 +41,6 @@ export default function Login() {
         <p className="text-sm text-gray-500">
           No account? <Link to="/register">Register</Link>
         </p>
-        <p className="text-xs text-gray-400">Demo accounts use password Demo1234! — e.g. donor1@lifelink.demo, patient@lifelink.demo, admin@lifelink.demo.</p>
       </form>
     </div>
   )

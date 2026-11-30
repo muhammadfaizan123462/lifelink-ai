@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { bloodApi, BloodRequest, StatusHistoryItem } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 import { useAuth } from '../auth'
 
 export default function BloodRequestDetails() {
@@ -62,7 +62,7 @@ export default function BloodRequestDetails() {
         <div className="flex gap-2 flex-wrap items-center">
           <span className="font-bold text-red-700 text-xl">{req.blood_group}</span>
           <span className="font-semibold">{req.units} unit(s)</span>
-          <StatusBadge status={req.status} /> <StatusBadge status={req.urgency} /> {req.is_demo && <DemoBadge />}
+          <StatusBadge status={req.status} /> <StatusBadge status={req.urgency} />
         </div>
         <dl className="text-sm mt-3 space-y-1">
           <div><span className="text-gray-500">Patient ref: </span>{req.patient_ref || '—'}</div>

@@ -599,12 +599,16 @@ def test_journey_f_health_lab_diabetes(env):
     resp = client.get("/api/health-lab/screeners")
     assert resp.status_code == 200, resp.text
     screeners = resp.json()
-    assert len(screeners) == 15, f"expected 15 screeners, got {len(screeners)}"
+    assert len(screeners) == 25, f"expected 25 screeners, got {len(screeners)}"
     ids = {s["id"] for s in screeners}
     assert "diabetes_risk" in ids
     for expected in (
         "hypertension_risk", "heart_disease_risk", "anemia_risk",
         "depression_phq2", "anxiety_gad2", "tb_symptoms",
+        "diabetic_retinopathy_risk", "lung_cancer_risk", "parkinsons_risk",
+        "alzheimers_memory_risk", "breast_cancer_risk", "blood_cancer_risk",
+        "oral_cancer_risk", "brain_tumour_risk", "covid_severity_risk",
+        "pregnancy_complications_risk",
     ):
         assert expected in ids, f"missing screener {expected}"
 
@@ -647,6 +651,73 @@ def test_journey_f_health_lab_diabetes(env):
     assert mine is not None
     assert mine["doctor_review_requested"] is True
     assert mine["result_band"] == "high"
+
+
+# ---------------------------------------------------------------------------
+# Journey F (continued) — the 10 new screeners: all-no -> low band,
+# all-yes -> high band, disclaimer on every result, doctor review works.
+# ---------------------------------------------------------------------------
+
+NEW_SCREENER_IDS = (
+    "diabetic_retinopathy_risk",
+    "lung_cancer_risk",
+    "parkinsons_risk",
+    "alzheimers_memory_risk",
+    "breast_cancer_risk",
+    "blood_cancer_risk",
+    "oral_cancer_risk",
+    "brain_tumour_risk",
+    "covid_severity_risk",
+    "pregnancy_complications_risk",
+)
+
+
+@pytest.mark.parametrize("screener_id", NEW_SCREENER_IDS)
+def test_journey_f_new_screeners_bands_and_disclaimer(env, screener_id):
+    client = env.client
+    patient_headers, _patient = login(client, PATIENT)
+
+    resp = client.get(f"/api/health-lab/screeners/{screener_id}")
+    assert resp.status_code == 200, resp.text
+    questions = resp.json()["questions"]
+    assert questions, f"{screener_id} has no questions"
+    assert resp.json()["disclaimer"] == DISCLAIMER
+
+    # All-no answers -> low band, still carries the disclaimer.
+    resp = client.post(
+        f"/api/health-lab/screen/{screener_id}",
+        json={"answers": {q["id"]: "no" for q in questions}},
+        headers=patient_headers,
+    )
+    assert resp.status_code == 201, resp.text
+    low = resp.json()
+    assert low["band"] == "low", low
+    assert low["disclaimer"] == DISCLAIMER
+    assert low["result_text"] and low["recommendations"]
+    assert low["doctor_review_available"] is True
+
+    # All-yes answers -> high band, disclaimer, and doctor-review flow works.
+    resp = client.post(
+        f"/api/health-lab/screen/{screener_id}",
+        json={"answers": {q["id"]: "yes" for q in questions}},
+        headers=patient_headers,
+    )
+    assert resp.status_code == 201, resp.text
+    high = resp.json()
+    assert high["band"] == "high", high
+    assert high["disclaimer"] == DISCLAIMER
+    assert high["result_text"] and high["recommendations"]
+    assert "doctor" in high["result_text"].lower() or any(
+        "doctor" in r.lower() for r in high["recommendations"]
+    ), f"{screener_id} high band must route to a doctor"
+
+    resp = client.post(
+        f"/api/health-lab/screenings/{high['screening_id']}/request-review",
+        headers=patient_headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["doctor_review_requested"] is True
+    assert resp.json()["doctor_review_status"] == "requested"
 
 
 # ---------------------------------------------------------------------------

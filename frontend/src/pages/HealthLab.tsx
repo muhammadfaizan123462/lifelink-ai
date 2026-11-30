@@ -14,7 +14,7 @@ export default function HealthLab() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-1">AI Health Lab</h1>
-      <p className="text-gray-500 mb-2">15 questionnaire-based health screeners. Rule-based only — these are not ML models and not diagnoses.</p>
+      <p className="text-gray-500 mb-2">25 questionnaire-based health screeners. Rule-based only — these are not ML models and not diagnoses.</p>
       <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3 mb-4">
         Preliminary result only — not a diagnosis. Always consult a doctor for medical decisions.
       </div>

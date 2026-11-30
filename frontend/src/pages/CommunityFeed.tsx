@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { communityApi, CommunityPost } from '../api'
 import EmptyState from '../components/EmptyState'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 const CATEGORIES = [
   '', 'blood_donation', 'general_donations', 'medical_assistance', 'organ_donation_education',
@@ -52,7 +52,6 @@ export default function CommunityFeed() {
                   <span className="font-semibold text-gray-900">{p.title}</span>
                   {p.status && p.status !== 'published' && <StatusBadge status={p.status} />}
                   {p.is_verified_campaign && <StatusBadge status="verified campaign" />}
-                  {p.is_demo && <DemoBadge />}
                 </div>
                 <p className="text-sm text-gray-500 mt-1">{p.category.replace(/_/g, ' ')}</p>
                 <p className="text-sm text-gray-700 mt-1 line-clamp-3">{p.body}</p>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { hospitalApi, Hospital } from '../api'
 import MapView from '../components/MapView'
 import EmptyState from '../components/EmptyState'
-import { DemoBadge, StatusBadge } from '../components/Badge'
+import { StatusBadge } from '../components/Badge'
 
 export default function HospitalFinder() {
   const [hospitals, setHospitals] = useState<Hospital[]>([])
@@ -48,7 +48,6 @@ export default function HospitalFinder() {
                 <span className="font-semibold text-gray-900">{h.name}</span>
                 {h.is_verified && <StatusBadge status="verified" />}
                 {h.verification_status === 'pending' && <StatusBadge status="pending" />}
-                {h.is_demo && <DemoBadge />}
               </div>
               <p className="text-sm text-gray-500 mt-1">{h.address || ''} · {h.city}</p>
               <p className="text-sm text-gray-500">{h.phone || ''}{h.has_blood_bank ? ' · Blood bank available' : ''}</p>
