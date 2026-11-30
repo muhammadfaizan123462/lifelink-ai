@@ -9,7 +9,7 @@ export default function HospitalDashboard() {
   const { id } = useParams()
   const { user } = useAuth()
   const [h, setH] = useState<Hospital | null>(null)
-  const [staff, setStaff] = useState<unknown[]>([])
+  const [staff, setStaff] = useState<{ id: number; user_id: number; user_name?: string | null; role_in_hospital?: string | null; is_authorized?: boolean }[]>([])
   const [requests, setRequests] = useState<BloodRequest[]>([])
   const [error, setError] = useState('')
   const [loadingRequests, setLoadingRequests] = useState(true)
@@ -57,7 +57,14 @@ export default function HospitalDashboard() {
         ) : staff.length === 0 ? (
           <p className="text-sm text-gray-500">No staff records returned by the API.</p>
         ) : (
-          <pre className="text-xs overflow-auto">{JSON.stringify(staff, null, 2)}</pre>
+          <ul className="space-y-2">
+            {staff.map((s) => (
+              <li key={s.id} className="text-sm flex items-center justify-between gap-2">
+                <span className="font-medium">{s.user_name ?? `User #${s.user_id}`}</span>
+                <span className="text-gray-500">{s.role_in_hospital ?? 'Staff'}{s.is_authorized ? '' : ' · not authorized'}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>

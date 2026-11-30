@@ -29,8 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await authApi.me()
       setUser(me)
-    } catch {
-      setToken(null)
+    } catch (e) {
+      // Only an expired/invalid token (401) signs the user out. A transient
+      // network or server error must not wipe the session (it did during a
+      // redeploy, when /auth/me briefly failed).
+      if ((e as { status?: number })?.status === 401) setToken(null)
       setUser(null)
     } finally {
       setLoading(false)

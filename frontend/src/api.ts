@@ -25,7 +25,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     } catch {
       // keep default message
     }
-    throw new Error(msg)
+    const err = new Error(msg) as Error & { status?: number }
+    err.status = res.status
+    throw err
   }
   if (res.status === 204) return undefined as unknown as T
   const text = await res.text()
@@ -260,7 +262,7 @@ export const hospitalApi = {
   inventory: (id: number | string) => get<{ blood?: InventoryItem[]; supplies?: InventoryItem[] } | InventoryItem[]>(`/api/hospitals/${id}/inventory`),
   updateInventory: (id: number | string, data: Record<string, unknown>) =>
     put<unknown>(`/api/hospitals/${id}/inventory`, data),
-  staff: (id: number | string) => get<unknown[]>(`/api/hospitals/${id}/staff`),
+  staff: (id: number | string) => get<{ id: number; user_id: number; user_name?: string | null; role_in_hospital?: string | null; is_authorized?: boolean }[]>(`/api/hospitals/${id}/staff`),
   addStaff: (id: number | string, data: Record<string, unknown>) => post<unknown>(`/api/hospitals/${id}/staff`, data),
   requests: (id: number | string) => get<BloodRequest[]>(`/api/hospitals/${id}/requests`),
 }
