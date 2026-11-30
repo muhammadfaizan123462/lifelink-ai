@@ -58,7 +58,7 @@ export default function HospitalDetails() {
             <div><span className="text-gray-500">Phone: </span>{h.phone || '—'}</div>
             <div><span className="text-gray-500">Emergency phone: </span>{h.emergency_phone || '—'}</div>
             <div><span className="text-gray-500">Hours: </span>{h.hours || '—'}</div>
-            <div><span className="text-gray-500">Last updated: </span>{lastVerified ? formatDateTime(lastVerified) : '—'}</div>
+            <div><span className="text-gray-500">Last updated: </span>{loadingInv ? 'Loading...' : (lastVerified ? formatDateTime(lastVerified) : '—')}</div>
           </dl>
           {depts.length > 0 && (
             <div className="mt-3">

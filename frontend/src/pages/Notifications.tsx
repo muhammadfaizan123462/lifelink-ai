@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 
 export default function Notifications() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [notifs, setNotifs] = useState<AppNotification[]>([])
   const [error, setError] = useState('')
@@ -24,6 +24,7 @@ export default function Notifications() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <EmptyState title="Please log in" body="Notifications are available when logged in." action={<Link to="/login" className="btn btn-primary">Log in</Link>} />
 
   return (

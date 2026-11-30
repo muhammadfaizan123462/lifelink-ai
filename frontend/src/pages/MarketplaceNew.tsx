@@ -4,7 +4,7 @@ import { marketplaceApi } from '../api'
 import { useAuth } from '../auth'
 
 export default function MarketplaceNew() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ title: '', category: 'wheelchair', description: '', condition: 'good', city: 'Peshawar' })
   const [error, setError] = useState('')
@@ -25,6 +25,7 @@ export default function MarketplaceNew() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to donate an item.</p>
 
   return (

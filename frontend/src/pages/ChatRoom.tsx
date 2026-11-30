@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 
 export default function ChatRoom() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [body, setBody] = useState('')
   const [error, setError] = useState('')
@@ -50,6 +50,7 @@ export default function ChatRoom() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to chat.</p>
 
   return (

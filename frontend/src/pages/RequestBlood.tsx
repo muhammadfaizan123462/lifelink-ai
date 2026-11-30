@@ -7,7 +7,7 @@ import { useAuth } from '../auth'
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 export default function RequestBlood() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [hospitals, setHospitals] = useState<Hospital[]>([])
   const [form, setForm] = useState({
@@ -44,6 +44,7 @@ export default function RequestBlood() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to request blood.</p>
 
   return (

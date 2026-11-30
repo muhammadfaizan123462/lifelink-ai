@@ -6,7 +6,7 @@ import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
 
 export default function Admin() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -16,6 +16,7 @@ export default function Admin() {
     adminApi.stats().then(setStats).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load stats')).finally(() => setLoading(false))
   }, [user])
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
   if (!(user.role === 'admin' || user.is_admin)) return <EmptyState title="Admin only" body="This page is for administrators." />
 

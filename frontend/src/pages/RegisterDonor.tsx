@@ -7,7 +7,7 @@ import { useAuth } from '../auth'
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 export default function RegisterDonor() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({
     full_name: user?.name || '',
@@ -45,6 +45,7 @@ export default function RegisterDonor() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to register as a donor.</p>
 
   return (

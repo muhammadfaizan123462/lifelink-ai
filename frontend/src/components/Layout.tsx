@@ -16,14 +16,34 @@ const NAV = [
   { to: '/chat', label: 'Chat' },
 ]
 
+const PRIMARY_TOS = new Set(['/', '/blood', '/hospitals', '/emergency', '/community', '/health-lab'])
+const PRIMARY_NAV = NAV.filter((n) => PRIMARY_TOS.has(n.to))
+const MORE_NAV = NAV.filter((n) => !PRIMARY_TOS.has(n.to))
+
 export default function Layout() {
-  const { user, logout } = useAuth()
+  const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
   const [notifs, setNotifs] = useState<AppNotification[]>([])
   const [bellOpen, setBellOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [toasts, setToasts] = useState<{ id: number; title: string; body?: string }[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
+
+  const isAdmin = !!user && (user.role === 'admin' || user.is_admin)
+  const isModerator = !!user && user.role === 'moderator'
+  // Extra links that live in the "More" dropdown so the desktop bar fits on
+  // one row: the remaining public pages plus Admin/Moderation for staff.
+  const moreLinks = [
+    ...MORE_NAV,
+    ...(isAdmin
+      ? [
+          { to: '/admin', label: 'Admin' },
+          { to: '/admin/moderation', label: 'Moderation' },
+        ]
+      : []),
+    ...(isModerator ? [{ to: '/admin/moderation', label: 'Moderation' }] : []),
+  ]
 
   const unread = notifs.filter((n) => !n.is_read).length
 
@@ -81,30 +101,49 @@ export default function Layout() {
           <Link to="/" className="shrink-0 whitespace-nowrap text-xl font-bold text-red-700 no-underline hover:no-underline">
             ❤️ LifeLink AI
           </Link>
-          <nav className="hidden lg:flex flex-1 min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap text-sm">
-            {NAV.map((n) => (
+          <nav className="hidden lg:flex flex-1 min-w-0 items-center gap-4 whitespace-nowrap text-sm">
+            {PRIMARY_NAV.map((n) => (
               <Link key={n.to} to={n.to} className="shrink-0 text-gray-700 hover:text-red-700 no-underline">
                 {n.label}
               </Link>
             ))}
-            {user && (user.role === 'admin' || user.is_admin) && (
-              <>
-                <Link to="/admin" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Admin</Link>
-                <Link to="/admin/moderation" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
-              </>
-            )}
-            {user && user.role === 'moderator' && (
-              <Link to="/admin/moderation" className="shrink-0 text-gray-700 hover:text-red-700 no-underline">Moderation</Link>
-            )}
+            <div className="relative shrink-0">
+              <button
+                className="text-gray-700 hover:text-red-700 bg-transparent border-0 p-0 cursor-pointer text-sm"
+                onClick={() => { setMoreOpen(!moreOpen); setBellOpen(false) }}
+                aria-expanded={moreOpen}
+                aria-haspopup="true"
+              >
+                More ▾
+              </button>
+              {moreOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-50">
+                  {moreLinks.map((n) => (
+                    <Link
+                      key={n.to}
+                      to={n.to}
+                      className="block px-3 py-2 text-sm text-gray-700 hover:text-red-700 hover:bg-gray-50 rounded no-underline"
+                      onClick={() => setMoreOpen(false)}
+                    >
+                      {n.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
           <button className="lg:hidden btn btn-outline !px-2 !py-1 ml-auto shrink-0" onClick={() => setMenuOpen(!menuOpen)}>
             Menu
           </button>
           <div className="flex items-center gap-2 shrink-0">
-            {user ? (
+            {loading ? (
+              // Auth still resolving: neutral placeholder so a signed-in user
+              // never briefly sees Login/Register on a cold load.
+              <div className="h-8 w-28 rounded-full bg-gray-200 animate-pulse" aria-hidden="true" />
+            ) : user ? (
               <>
                 <div className="relative shrink-0">
-                  <button className="btn btn-outline !px-2 !py-1 relative shrink-0" onClick={() => setBellOpen(!bellOpen)} aria-label="Notifications">
+                  <button className="btn btn-outline !px-2 !py-1 relative shrink-0" onClick={() => { setBellOpen(!bellOpen); setMoreOpen(false) }} aria-label="Notifications">
                     🔔 {unread > 0 && <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1.5">{unread}</span>}
                   </button>
                   {bellOpen && (

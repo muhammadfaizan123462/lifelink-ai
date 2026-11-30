@@ -9,7 +9,7 @@ const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 export default function HospitalInventory() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [blood, setBlood] = useState<Record<string, { units: string; status: string }>>({})
   const [supplies, setSupplies] = useState<InventoryItem[]>([])
   const [msg, setMsg] = useState('')
@@ -35,6 +35,7 @@ export default function HospitalInventory() {
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to update inventory.</p>
   if (!allowed) return <EmptyState title="Staff or admin only" body="Only hospital staff and admins can update inventory." />
 

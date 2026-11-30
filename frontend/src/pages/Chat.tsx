@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 
 export default function Chat() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [convs, setConvs] = useState<Conversation[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -15,6 +15,7 @@ export default function Chat() {
     chatApi.conversations().then(setConvs).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load conversations')).finally(() => setLoading(false))
   }, [user])
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <EmptyState title="Please log in" body="Chat is available when logged in." action={<Link to="/login" className="btn btn-primary">Log in</Link>} />
 
   return (

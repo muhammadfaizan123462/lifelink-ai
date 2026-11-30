@@ -10,17 +10,21 @@ export default function BloodRequestDetails() {
   const { user } = useAuth()
   const [req, setReq] = useState<BloodRequest | null>(null)
   const [history, setHistory] = useState<StatusHistoryItem[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(true)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [notes, setNotes] = useState('')
 
   const load = async () => {
     if (!id) return
+    setLoadingHistory(true)
     try {
       setReq(await bloodApi.getRequest(id))
       setHistory(await bloodApi.history(id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load request')
+    } finally {
+      setLoadingHistory(false)
     }
   }
   useEffect(() => { load() }, [id])
@@ -76,7 +80,9 @@ export default function BloodRequestDetails() {
 
       <h2 className="text-lg font-bold mb-2">Status timeline</h2>
       <div className="card mb-4">
-        {history.length === 0 ? (
+        {loadingHistory ? (
+          <p className="text-sm text-gray-500">Loading...</p>
+        ) : history.length === 0 ? (
           <p className="text-sm text-gray-500">Status: {req.status} (no recorded transitions yet).</p>
         ) : (
           <ol className="text-sm space-y-1">

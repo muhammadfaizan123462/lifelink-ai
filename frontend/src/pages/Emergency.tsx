@@ -5,7 +5,7 @@ import { StatusBadge } from '../components/Badge'
 import EmptyState from '../components/EmptyState'
 
 export default function Emergency() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [list, setList] = useState<EmergencyRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [hospitals, setHospitals] = useState<Hospital[]>([])
@@ -72,7 +72,7 @@ export default function Emergency() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <form onSubmit={submit} className="card flex flex-col gap-3">
           <h2 className="font-semibold">Create an emergency request</h2>
-          {!user && <p className="text-sm text-amber-700">You need to be logged in to create a request.</p>}
+          {!authLoading && !user && <p className="text-sm text-amber-700">You need to be logged in to create a request.</p>}
           <div><label className="label">Emergency type</label>
             <select className="input" value={form.emergency_type} onChange={(e) => set('emergency_type', e.target.value)}>
               <option value="blood_needed">Blood needed</option>

@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
 
 export default function Profile() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [requests, setRequests] = useState<BloodRequest[]>([])
   const [screenings, setScreenings] = useState<Screening[]>([])
   const [consent, setConsent] = useState<OrganConsent | null>(null)
@@ -22,6 +22,9 @@ export default function Profile() {
     ]).catch(() => {}).finally(() => setLoading(false))
   }, [user])
 
+  if (authLoading) {
+    return <p className="text-sm text-gray-500">Loading…</p>
+  }
   if (!user) {
     return <EmptyState title="Please log in" body="Your profile is only available when logged in." action={<Link to="/login" className="btn btn-primary">Log in</Link>} />
   }

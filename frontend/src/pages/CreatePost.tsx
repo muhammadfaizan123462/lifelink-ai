@@ -9,7 +9,7 @@ const CATEGORIES = [
 ]
 
 export default function CreatePost() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -31,6 +31,7 @@ export default function CreatePost() {
     }
   }
 
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to create a post.</p>
 
   return (

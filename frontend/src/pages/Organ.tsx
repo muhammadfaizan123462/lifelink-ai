@@ -4,9 +4,11 @@ import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
 
 export default function Organ() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [consent, setConsent] = useState<OrganConsent | null>(null)
+  const [loadingConsent, setLoadingConsent] = useState(true)
   const [institutions, setInstitutions] = useState<Institution[]>([])
+  const [loadingInstitutions, setLoadingInstitutions] = useState(true)
   const [institution, setInstitution] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
@@ -22,7 +24,11 @@ export default function Organ() {
         Array.isArray(data) ? data : data.institutions ?? [],
       ))
       .catch(() => {})
-    if (user) organApi.myConsent().then(setConsent).catch(() => setConsent(null))
+      .finally(() => setLoadingInstitutions(false))
+    if (user) {
+      setLoadingConsent(true)
+      organApi.myConsent().then(setConsent).catch(() => setConsent(null)).finally(() => setLoadingConsent(false))
+    }
   }
   useEffect(() => { load() }, [user?.id])
 
@@ -68,10 +74,12 @@ export default function Organ() {
                 <button className="btn btn-outline mt-3" onClick={withdraw}>Withdraw consent</button>
               )}
             </div>
+          ) : authLoading || (user && loadingConsent) ? (
+            <p className="text-sm text-gray-500">Loading...</p>
           ) : (
             <p className="text-sm text-gray-500">{user ? 'No consent record yet.' : 'Log in to register your interest.'}</p>
           )}
-          {user && (!consent || consent.consent_status === 'withdrawn') && (
+          {user && !loadingConsent && (!consent || consent.consent_status === 'withdrawn') && (
             <form onSubmit={register} className="mt-4 flex flex-col gap-3">
               <div>
                 <label className="label">Preferred institution (optional)</label>
@@ -87,7 +95,9 @@ export default function Organ() {
         </div>
         <div className="card">
           <h2 className="font-semibold mb-2">Authorized referral institutions</h2>
-          {institutions.length === 0 ? (
+          {loadingInstitutions ? (
+            <p className="text-sm text-gray-500">Loading...</p>
+          ) : institutions.length === 0 ? (
             <p className="text-sm text-gray-500">No institutions listed yet.</p>
           ) : (
             <ul className="space-y-2 text-sm">

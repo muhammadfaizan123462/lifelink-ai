@@ -7,7 +7,7 @@ import { StatusBadge } from '../components/Badge'
 
 export default function HospitalDashboard() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [h, setH] = useState<Hospital | null>(null)
   const [staff, setStaff] = useState<{ id: number; user_id: number; user_name?: string | null; role_in_hospital?: string | null; is_authorized?: boolean }[]>([])
   const [requests, setRequests] = useState<BloodRequest[]>([])
@@ -23,6 +23,7 @@ export default function HospitalDashboard() {
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to view the staff dashboard.</p>
   if (!allowed) return <EmptyState title="Staff or admin only" body="This dashboard is for hospital staff and admins." />
   if (error && !h) return <div className="bg-red-50 text-red-700 text-sm p-3 rounded">{error}</div>
@@ -50,7 +51,7 @@ export default function HospitalDashboard() {
           ))}
         </div>
       )}
-      <h2 className="text-lg font-bold mb-2">Staff ({staff.length})</h2>
+      <h2 className="text-lg font-bold mb-2">Staff{loadingStaff ? '' : ` (${staff.length})`}</h2>
       <div className="card">
         {loadingStaff ? (
           <p className="text-sm text-gray-500">Loading...</p>

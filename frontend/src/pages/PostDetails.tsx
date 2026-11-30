@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 
 export default function PostDetails() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [post, setPost] = useState<(CommunityPost & { comments?: CommunityComment[] }) | null>(null)
   const [comment, setComment] = useState('')
   const [replyTo, setReplyTo] = useState<number | null>(null)
@@ -98,7 +98,9 @@ export default function PostDetails() {
       </div>
 
       <h2 className="font-bold mb-2">Comments</h2>
-      {user ? (
+      {authLoading ? (
+        <p className="text-sm text-gray-500 mb-3">Loading...</p>
+      ) : user ? (
         <form onSubmit={submitComment} className="card mb-3 flex gap-2">
           <input className="input" placeholder={replyTo ? `Replying to comment ${replyTo}…` : 'Write a comment…'} value={comment} onChange={(e) => setComment(e.target.value)} required />
           {replyTo && <button type="button" className="btn btn-outline" onClick={() => setReplyTo(null)}>Cancel reply</button>}

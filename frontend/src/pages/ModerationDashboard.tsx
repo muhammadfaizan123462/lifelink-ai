@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState'
 function JsonList({ title, items, loading }: { title: string; items: unknown[]; loading?: boolean }) {
   return (
     <div className="card mb-4">
-      <h2 className="font-semibold mb-2">{title} ({items.length})</h2>
+      <h2 className="font-semibold mb-2">{title}{loading ? '' : ` (${items.length})`}</h2>
       {loading ? (
         <p className="text-sm text-gray-500">Loading...</p>
       ) : items.length === 0 ? (
@@ -23,7 +23,7 @@ function JsonList({ title, items, loading }: { title: string; items: unknown[]; 
 }
 
 export default function ModerationDashboard() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [reports, setReports] = useState<unknown[]>([])
   const [verifications, setVerifications] = useState<unknown[]>([])
   const [audit, setAudit] = useState<unknown[]>([])
@@ -59,6 +59,7 @@ export default function ModerationDashboard() {
   }
 
   const allowed = user && (user.role === 'admin' || user.role === 'moderator' || user.is_admin)
+  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
   if (!allowed) return <EmptyState title="Admin or moderator only" body="This dashboard is for admins and moderators." />
 

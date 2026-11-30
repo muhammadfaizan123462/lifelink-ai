@@ -188,5 +188,16 @@ if STATIC_DIR.exists():
             return JSONResponse({"detail": "Not found"}, status_code=404)
         index = STATIC_DIR / "index.html"
         if index.exists():
-            return FileResponse(index)
+            # index.html must never be cached: it carries the current
+            # bundle hash, so a stale copy keeps serving the old JS/CSS
+            # (returning visitors saw "15 screeners" after a redeploy).
+            # Hashed /assets/* files keep their own long caching.
+            return FileResponse(
+                index,
+                headers={
+                    "Cache-Control": "no-cache, no-store, must-revalidate",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                },
+            )
         return JSONResponse({"detail": "Not found"}, status_code=404)

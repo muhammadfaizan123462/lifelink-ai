@@ -5,7 +5,7 @@ import { bloodApi, healthLabApi, hospitalApi } from '../api'
 import { useAuth } from '../auth'
 
 export default function Home() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [openRequests, setOpenRequests] = useState<number | null>(null)
   const [hospitals, setHospitals] = useState<number | null>(null)
   const [screeners, setScreeners] = useState<number | null>(null)
@@ -62,7 +62,7 @@ export default function Home() {
         ))}
       </div>
 
-      {!user && (
+      {!authLoading && !user && (
         <div className="card mt-6">
           <p className="text-sm text-gray-600">
             Create an account to request blood, donate, chat, and more.{' '}
