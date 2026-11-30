@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import { adminApi } from '../api'
+import { useAuth } from '../auth'
+import EmptyState from '../components/EmptyState'
+
+function JsonList({ title, items }: { title: string; items: unknown[] }) {
+  return (
+    <div className="card mb-4">
+      <h2 className="font-semibold mb-2">{title} ({items.length})</h2>
+      {items.length === 0 ? (
+        <p className="text-sm text-gray-500">Nothing here.</p>
+      ) : (
+        <div className="space-y-2 max-h-96 overflow-auto">
+          {items.map((it, i) => (
+            <pre key={i} className="text-xs bg-gray-50 p-2 rounded overflow-auto">{JSON.stringify(it, null, 2)}</pre>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function ModerationDashboard() {
+  const { user } = useAuth()
+  const [reports, setReports] = useState<unknown[]>([])
+  const [verifications, setVerifications] = useState<unknown[]>([])
+  const [audit, setAudit] = useState<unknown[]>([])
+  const [users, setUsers] = useState<unknown[]>([])
+  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [search, setSearch] = useState('')
+
+  const load = async () => {
+    try {
+      setReports(await adminApi.reports())
+      setVerifications(await adminApi.verifications({}))
+      setAudit(await adminApi.auditLog())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load moderation data')
+    }
+  }
+  useEffect(() => { load() }, [])
+
+  const searchUsers = async () => {
+    try {
+      setUsers(await adminApi.users(search ? { search } : {}))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'User search failed')
+    }
+  }
+
+  const allowed = user && (user.role === 'admin' || user.role === 'moderator' || user.is_admin)
+  if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
+  if (!allowed) return <EmptyState title="Admin or moderator only" body="This dashboard is for admins and moderators." />
+
+  const resolveReport = async (id: number, action: string) => {
+    try {
+      await adminApi.resolveReport(id, { action })
+      setMsg(`Report resolved: ${action}`)
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to resolve report')
+    }
+  }
+
+  const suspend = async (id: number) => {
+    try {
+      await adminApi.suspendUser(id)
+      setMsg(`User ${id} suspended.`)
+      searchUsers()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to suspend user')
+    }
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold mb-4">Moderation Dashboard</h1>
+      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
+      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
+
+      <div className="card mb-4">
+        <h2 className="font-semibold mb-2">Community reports</h2>
+        {reports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
+          <div className="space-y-2">
+            {reports.map((r: unknown, i: number) => {
+              const rep = r as { id: number; reason?: string; status?: string; details?: string }
+              return (
+                <div key={i} className="border rounded p-2 text-sm flex justify-between gap-2 flex-wrap">
+                  <span>Report #{rep.id} — {rep.reason || ''} ({rep.status || 'open'}) {rep.details ? `· ${rep.details}` : ''}</span>
+                  <span className="flex gap-1">
+                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'dismiss_report')}>Dismiss</button>
+                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'remove_post')}>Remove post</button>
+                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'warn_user')}>Warn user</button>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <JsonList title="Pending verifications" items={verifications} />
+      <JsonList title="Audit log" items={audit} />
+
+      <div className="card">
+        <h2 className="font-semibold mb-2">Users — suspend</h2>
+        <div className="flex gap-2 mb-3">
+          <input className="input" placeholder="Search by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className="btn btn-outline" onClick={searchUsers}>Search</button>
+        </div>
+        {users.length === 0 ? (
+          <p className="text-sm text-gray-500">Search for a user to manage them.</p>
+        ) : (
+          <div className="space-y-2">
+            {users.map((u: unknown, i: number) => {
+              const usr = u as { id: number; name: string; email: string; role: string; is_active?: boolean }
+              return (
+                <div key={i} className="border rounded p-2 text-sm flex justify-between gap-2 flex-wrap">
+                  <span>{usr.name} — {usr.email} ({usr.role}){usr.is_active === false ? ' · suspended' : ''}</span>
+                  <button className="btn btn-outline !py-1" onClick={() => suspend(usr.id)}>Suspend</button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

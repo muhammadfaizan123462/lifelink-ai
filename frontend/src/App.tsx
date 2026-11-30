@@ -1,0 +1,82 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout'
+import { useAuth } from './auth'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Profile from './pages/Profile'
+import BloodHome from './pages/BloodHome'
+import RegisterDonor from './pages/RegisterDonor'
+import RequestBlood from './pages/RequestBlood'
+import FindDonors from './pages/FindDonors'
+import BloodRequestDetails from './pages/BloodRequestDetails'
+import HospitalFinder from './pages/HospitalFinder'
+import HospitalDetails from './pages/HospitalDetails'
+import HospitalDashboard from './pages/HospitalDashboard'
+import HospitalInventory from './pages/HospitalInventory'
+import Emergency from './pages/Emergency'
+import CommunityFeed from './pages/CommunityFeed'
+import CreatePost from './pages/CreatePost'
+import PostDetails from './pages/PostDetails'
+import OrganizationProfile from './pages/OrganizationProfile'
+import VolunteerCampaigns from './pages/VolunteerCampaigns'
+import ModerationDashboard from './pages/ModerationDashboard'
+import HealthLab from './pages/HealthLab'
+import Screener from './pages/Screener'
+import Marketplace from './pages/Marketplace'
+import MarketplaceNew from './pages/MarketplaceNew'
+import MarketplaceItem from './pages/MarketplaceItem'
+import Organ from './pages/Organ'
+import Chat from './pages/Chat'
+import ChatRoom from './pages/ChatRoom'
+import Admin from './pages/Admin'
+import Notifications from './pages/Notifications'
+
+function Protected({ children }: { children: JSX.Element }) {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="text-gray-500">Loading…</p>
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/profile" element={<Protected><Profile /></Protected>} />
+        {/* 16 contract pages */}
+        <Route path="/blood" element={<BloodHome />} />
+        <Route path="/blood/register" element={<Protected><RegisterDonor /></Protected>} />
+        <Route path="/blood/request" element={<Protected><RequestBlood /></Protected>} />
+        <Route path="/blood/find" element={<FindDonors />} />
+        <Route path="/blood/requests/:id" element={<BloodRequestDetails />} />
+        <Route path="/hospitals" element={<HospitalFinder />} />
+        <Route path="/hospitals/:id" element={<HospitalDetails />} />
+        <Route path="/hospitals/:id/dashboard" element={<Protected><HospitalDashboard /></Protected>} />
+        <Route path="/hospitals/:id/inventory" element={<Protected><HospitalInventory /></Protected>} />
+        <Route path="/emergency" element={<Emergency />} />
+        <Route path="/community" element={<CommunityFeed />} />
+        <Route path="/community/new" element={<Protected><CreatePost /></Protected>} />
+        <Route path="/community/:id" element={<PostDetails />} />
+        <Route path="/org/:id" element={<OrganizationProfile />} />
+        <Route path="/campaigns" element={<VolunteerCampaigns />} />
+        <Route path="/admin/moderation" element={<Protected><ModerationDashboard /></Protected>} />
+        {/* Extra routes */}
+        <Route path="/health-lab" element={<HealthLab />} />
+        <Route path="/health-lab/:id" element={<Screener />} />
+        <Route path="/marketplace" element={<Marketplace />} />
+        <Route path="/marketplace/new" element={<Protected><MarketplaceNew /></Protected>} />
+        <Route path="/marketplace/:id" element={<MarketplaceItem />} />
+        <Route path="/organ" element={<Organ />} />
+        <Route path="/chat" element={<Protected><Chat /></Protected>} />
+        <Route path="/chat/:id" element={<Protected><ChatRoom /></Protected>} />
+        <Route path="/admin" element={<Protected><Admin /></Protected>} />
+        <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
+        <Route path="*" element={<div className="card"><h1 className="text-xl font-bold">Page not found</h1><p className="text-sm text-gray-500">The page you asked for does not exist.</p></div>} />
+      </Route>
+    </Routes>
+  )
+}

@@ -1,0 +1,627 @@
+"""Pydantic v2 request/response models for the LifeLink AI API.
+
+Field names follow CONTRACT.md exactly. Response models are deliberately
+tolerant (optional fields default to None) so a missing optional column on
+an ORM object never breaks serialisation.
+"""
+from datetime import datetime
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+ROLES = ("donor", "patient", "hospital_staff", "organization", "moderator", "admin")
+BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+URGENCIES = ("low", "medium", "high", "critical")
+
+Role = Literal["donor", "patient", "hospital_staff", "organization", "moderator", "admin"]
+BloodGroup = Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+Urgency = Literal["low", "medium", "high", "critical"]
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------- auth
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    role: Role
+    city: Optional[str] = None
+    phone: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserOut(_Out):
+    id: int
+    name: str
+    email: Optional[str] = None
+    role: str
+    city: Optional[str] = None
+    phone: Optional[str] = None
+    is_admin: bool = False
+    is_verified: bool = False
+    created_at: Optional[datetime] = None
+
+
+class PublicUserOut(_Out):
+    """Public-safe profile: name / role / city / verified ONLY."""
+
+    id: int
+    name: str
+    role: str
+    city: Optional[str] = None
+    verified: bool = False
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+# ---------------------------------------------------------------- blood
+class DonorProfileCreate(BaseModel):
+    full_name: Optional[str] = None
+    blood_group: BloodGroup
+    city: str = Field(min_length=1)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    contact_preference: Literal["app", "phone", "email"] = "app"
+    availability_status: Literal["available", "unavailable"] = "available"
+    last_donation_date: Optional[datetime] = None
+    consent_to_requests: bool = True
+
+
+class DonorProfileOut(_Out):
+    id: int
+    user_id: int
+    full_name: Optional[str] = None
+    blood_group: str
+    city: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    availability_status: str = "available"
+    last_donation_date: Optional[datetime] = None
+    consent_to_requests: bool = True
+
+
+class PublicDonorOut(BaseModel):
+    """Public donor search result — NO contact info of any kind."""
+
+    id: int
+    name: str
+    blood_group: str
+    city: Optional[str] = None
+    availability_status: str = "available"
+    distance_km: Optional[float] = None
+
+
+class BloodRequestCreate(BaseModel):
+    patient_ref: str = Field(min_length=1, max_length=120)
+    blood_group: BloodGroup
+    units: int = Field(ge=1, le=20)
+    hospital_id: Optional[int] = None
+    hospital_name: Optional[str] = None
+    department: Optional[str] = None
+    city: str = Field(min_length=1)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    required_at: datetime
+    urgency: Urgency = "medium"
+    contact_person: str = Field(min_length=1)
+    contact_phone: str = Field(min_length=1)
+    document_url: Optional[str] = None
+
+
+class BloodRequestOut(_Out):
+    id: int
+    requester_id: int
+    patient_ref: Optional[str] = None
+    blood_group: str
+    units: int
+    hospital_id: Optional[int] = None
+    hospital_name: Optional[str] = None
+    department: Optional[str] = None
+    city: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    required_at: Optional[datetime] = None
+    urgency: str
+    contact_person: Optional[str] = None
+    # Private: populated only for the requester, staff/admin, or a donor
+    # who accepted this request. Otherwise None.
+    contact_phone: Optional[str] = None
+    document_url: Optional[str] = None
+    status: str
+    created_at: Optional[datetime] = None
+
+
+class BloodRespondRequest(BaseModel):
+    status: Literal["accepted", "declined"]
+    notes: Optional[str] = None
+
+
+class BloodDonorResponseOut(_Out):
+    id: int
+    request_id: int
+    donor_id: int
+    status: str
+    responded_at: Optional[datetime] = None
+    notes: Optional[str] = None
+
+
+class BloodCloseRequest(BaseModel):
+    status: Literal["fulfilled", "cancelled"]
+
+
+class BloodHistoryOut(_Out):
+    id: int
+    request_id: int
+    old_status: Optional[str] = None
+    new_status: Optional[str] = None
+    changed_by: Optional[int] = None
+    changed_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- hospitals
+class HospitalCreate(BaseModel):
+    name: str = Field(min_length=1)
+    address: Optional[str] = None
+    city: str = Field(min_length=1)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    phone: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    departments: list[str] = []
+    services: list[str] = []
+    has_blood_bank: bool = False
+    hours: Optional[str] = None
+
+
+class HospitalUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    phone: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    departments: Optional[list[str]] = None
+    services: Optional[list[str]] = None
+    has_blood_bank: Optional[bool] = None
+    hours: Optional[str] = None
+
+
+class HospitalOut(_Out):
+    id: int
+    name: str
+    slug: Optional[str] = None
+    is_verified: bool = False
+    verification_status: str = "pending"
+    address: Optional[str] = None
+    city: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    phone: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    departments: list[Any] = []
+    services: list[Any] = []
+    has_blood_bank: bool = False
+    hours: Optional[str] = None
+    is_demo: bool = False
+
+
+class HospitalVerifyRequest(BaseModel):
+    verification_status: Literal["verified", "rejected"] = "verified"
+    doc_type: Optional[str] = "verification"
+    notes: Optional[str] = None
+
+
+class BloodInventoryItem(BaseModel):
+    blood_group: BloodGroup
+    units_available: int = Field(ge=0)
+    status: Optional[Literal["available", "unavailable", "unconfirmed"]] = None
+
+
+class SupplyInventoryItem(BaseModel):
+    item_name: str = Field(min_length=1)
+    category: Literal["equipment", "wheelchair", "oxygen", "supplies", "medicine"]
+    quantity: int = Field(ge=0)
+    status: Optional[Literal["available", "unavailable", "unconfirmed"]] = None
+
+
+class InventoryUpdateRequest(BaseModel):
+    blood: list[BloodInventoryItem] = []
+    supplies: list[SupplyInventoryItem] = []
+
+
+class BloodInventoryOut(_Out):
+    id: int
+    hospital_id: int
+    blood_group: str
+    units_available: int
+    status: str
+    verified_at: Optional[datetime] = None
+
+
+class SupplyInventoryOut(_Out):
+    id: int
+    hospital_id: int
+    item_name: str
+    category: str
+    quantity: int
+    status: str
+    verified_at: Optional[datetime] = None
+
+
+class InventoryOut(BaseModel):
+    hospital_id: int
+    blood: list[BloodInventoryOut] = []
+    supplies: list[SupplyInventoryOut] = []
+
+
+class HospitalStaffAdd(BaseModel):
+    user_id: int
+    role_in_hospital: str = Field(min_length=1)
+
+
+class HospitalStaffOut(_Out):
+    id: int
+    hospital_id: int
+    user_id: int
+    user_name: Optional[str] = None
+    role_in_hospital: Optional[str] = None
+    is_authorized: bool = False
+
+
+class EmergencyCreate(BaseModel):
+    emergency_type: str = Field(min_length=1)
+    patient_location: str = Field(min_length=1)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    hospital_id: Optional[int] = None
+    hospital_name: Optional[str] = None
+    blood_group: Optional[BloodGroup] = None
+    units: Optional[int] = Field(default=None, ge=1)
+    supply_needed: Optional[str] = None
+    contact_person: str = Field(min_length=1)
+    contact_phone: str = Field(min_length=1)
+    urgency: Urgency = "high"
+    instructions: Optional[str] = None
+
+
+class EmergencyStatusUpdate(BaseModel):
+    status: Literal["open", "dispatched", "resolved", "cancelled"]
+
+
+class EmergencyOut(_Out):
+    id: int
+    requester_id: int
+    emergency_type: str
+    patient_location: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    hospital_id: Optional[int] = None
+    hospital_name: Optional[str] = None
+    blood_group: Optional[str] = None
+    units: Optional[int] = None
+    supply_needed: Optional[str] = None
+    contact_person: Optional[str] = None
+    contact_phone: Optional[str] = None
+    urgency: str
+    status: str
+    instructions: Optional[str] = None
+    created_at: Optional[datetime] = None
+    notice: str = (
+        "LifeLink AI is not an emergency service. For life-threatening "
+        "emergencies call local emergency services (1122 in Pakistan) immediately."
+    )
+
+
+# ---------------------------------------------------------------- community
+POST_CATEGORIES = (
+    "blood_donation",
+    "general_donations",
+    "medical_assistance",
+    "organ_donation_education",
+    "healthcare_awareness",
+    "patient_support",
+    "volunteer_activities",
+    "hospital_announcements",
+    "ai_health_education",
+)
+PostCategory = Literal[
+    "blood_donation",
+    "general_donations",
+    "medical_assistance",
+    "organ_donation_education",
+    "healthcare_awareness",
+    "patient_support",
+    "volunteer_activities",
+    "hospital_announcements",
+    "ai_health_education",
+]
+
+
+class PostCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1)
+    category: PostCategory
+    image_url: Optional[str] = None
+    campaign_id: Optional[int] = None
+
+
+class PostOut(_Out):
+    id: int
+    author_id: int
+    author_name: Optional[str] = None
+    category: str
+    title: str
+    body: str
+    image_url: Optional[str] = None
+    campaign_id: Optional[int] = None
+    status: str
+    is_verified_campaign: bool = False
+    likes_count: int = 0
+    comments_count: int = 0
+    shares_count: int = 0
+    created_at: Optional[datetime] = None
+    review_note: Optional[str] = None
+
+
+class CommentCreate(BaseModel):
+    body: str = Field(min_length=1)
+    parent_id: Optional[int] = None
+
+
+class CommentOut(_Out):
+    id: int
+    post_id: int
+    author_id: int
+    author_name: Optional[str] = None
+    parent_id: Optional[int] = None
+    body: str
+    created_at: Optional[datetime] = None
+
+
+class ReportCreate(BaseModel):
+    reason: str = Field(min_length=1)
+    details: Optional[str] = None
+
+
+class CampaignCreate(BaseModel):
+    title: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    category: str = Field(min_length=1)
+    city: str = Field(min_length=1)
+    start_date: datetime
+    end_date: datetime
+    volunteers_needed: int = Field(ge=1)
+
+
+class CampaignOut(_Out):
+    id: int
+    org_id: int
+    org_name: Optional[str] = None
+    title: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    city: Optional[str] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    volunteers_needed: int = 0
+    volunteers_registered: int = 0
+    status: str = "active"
+    created_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- chat
+class ConversationCreate(BaseModel):
+    participant_id: int
+    context_type: Optional[str] = None
+    context_id: Optional[int] = None
+
+
+class ConversationOut(_Out):
+    id: int
+    participants: list[PublicUserOut] = []
+    context_type: Optional[str] = None
+    context_id: Optional[int] = None
+    last_message: Optional[str] = None
+    unread_count: int = 0
+    created_at: Optional[datetime] = None
+
+
+class MessageCreate(BaseModel):
+    body: str = Field(min_length=1)
+    attachment_url: Optional[str] = None
+    attachment_type: Optional[Literal["image", "pdf"]] = None
+
+    @field_validator("attachment_type", mode="before")
+    @classmethod
+    def _infer_type(cls, v, info):
+        if v:
+            return v
+        url = (info.data or {}).get("attachment_url") or ""
+        low = url.lower()
+        if low.endswith(".pdf"):
+            return "pdf"
+        if any(low.endswith(e) for e in (".jpg", ".jpeg", ".png", ".gif", ".webp")):
+            return "image"
+        return v
+
+
+class MessageOut(_Out):
+    id: int
+    conversation_id: int
+    sender_id: int
+    sender_name: Optional[str] = None
+    body: str
+    attachment_url: Optional[str] = None
+    attachment_type: Optional[str] = None
+    is_read: bool = False
+    created_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- matching
+class MatchItemOut(BaseModel):
+    kind: str
+    id: int
+    title: str
+    city: Optional[str] = None
+    distance_km: Optional[float] = None
+    match_reasons: list[str] = []
+    extra: dict[str, Any] = {}
+
+
+class OrganReferralOut(BaseModel):
+    institutions: list[dict[str, str]]
+    guidance: str
+    note: str = (
+        "LifeLink AI does not match organ donors with recipients. "
+        "Organ donation in Pakistan is arranged only through authorised "
+        "transplant institutions."
+    )
+
+
+# ---------------------------------------------------------------- admin
+class ResolveReportRequest(BaseModel):
+    action: Literal["dismiss", "review", "action"]
+    notes: Optional[str] = None
+
+
+class AdminVerificationOut(BaseModel):
+    kind: Literal["hospital", "organization", "donor"]
+    id: int
+    name: str
+    status: str
+    city: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class AuditLogOut(_Out):
+    id: int
+    actor_id: Optional[int] = None
+    action: str
+    entity_type: Optional[str] = None
+    entity_id: Optional[int] = None
+    details: Optional[dict[str, Any]] = None
+    created_at: Optional[datetime] = None
+
+
+class AdminStatsOut(BaseModel):
+    users: int = 0
+    donors: int = 0
+    hospitals: int = 0
+    open_blood_requests: int = 0
+    posts: int = 0
+    open_reports: int = 0
+    screenings: int = 0
+    marketplace_items: int = 0
+    conversations: int = 0
+    organ_consents: int = 0
+
+
+# ---------------------------------------------------------------- health lab
+class ScreenRequest(BaseModel):
+    answers: dict[str, Any]
+
+
+class ScreenerOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    questions_count: int
+    questions: list[dict[str, Any]] = []
+    disclaimer: str = "Preliminary result only — not a diagnosis"
+
+
+class ScreenResultOut(BaseModel):
+    screening_id: int
+    screener_id: str
+    band: Literal["low", "moderate", "high"]
+    result_text: str
+    recommendations: list[str] = []
+    disclaimer: str = "Preliminary result only — not a diagnosis"
+    doctor_review_available: bool = True
+    doctor_review_requested: bool = False
+
+
+class HealthScreeningOut(_Out):
+    id: int
+    user_id: int
+    screener_id: str
+    answers: Optional[dict[str, Any]] = None
+    result_band: Optional[str] = None
+    result_text: Optional[str] = None
+    doctor_review_requested: bool = False
+    doctor_review_status: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- marketplace
+class MarketplaceItemCreate(BaseModel):
+    title: str = Field(min_length=1)
+    category: str = Field(min_length=1)
+    description: Optional[str] = None
+    condition: Optional[str] = None
+    city: str = Field(min_length=1)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    image_url: Optional[str] = None
+
+
+class MarketplaceItemOut(_Out):
+    id: int
+    donor_id: int
+    donor_name: Optional[str] = None
+    title: str
+    category: Optional[str] = None
+    description: Optional[str] = None
+    condition: Optional[str] = None
+    city: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    status: str
+    image_url: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class MarketplaceRequestCreate(BaseModel):
+    message: Optional[str] = None
+
+
+class MarketplaceRequestOut(_Out):
+    id: int
+    item_id: int
+    item_title: Optional[str] = None
+    requester_id: int
+    requester_name: Optional[str] = None
+    donor_id: Optional[int] = None
+    message: Optional[str] = None
+    status: str
+    handover_status: Optional[str] = None
+    handover_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- organ
+class OrganRegisterRequest(BaseModel):
+    consent_status: Literal["interested", "registered"] = "interested"
+    institution: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class OrganConsentOut(_Out):
+    id: int
+    user_id: int
+    consent_status: str
+    consent_recorded_at: Optional[datetime] = None
+    referred_institution: Optional[str] = None
+    notes: Optional[str] = None
