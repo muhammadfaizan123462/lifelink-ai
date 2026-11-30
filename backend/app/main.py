@@ -175,6 +175,13 @@ app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+    # The Vite build references assets at /assets/*, so serve that dir too —
+    # without this the SPA fallback returns index.html as JS and the page
+    # renders blank (root cause of the blank page on the first Vercel deploy).
+    _assets_dir = STATIC_DIR / "assets"
+    if _assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
+
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str):
         if full_path.startswith("api"):
