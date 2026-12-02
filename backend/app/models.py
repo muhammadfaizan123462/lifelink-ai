@@ -82,6 +82,10 @@ class OrganConsent(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
     consent_status = Column(String(50), nullable=False, default="interested")
     # interested / registered / withdrawn
+    # donation_intent: "free" (free donation) or "sadqa" (charity). The
+    # only lawful forms of organ donation in Pakistan are free / sadqa —
+    # no money is ever involved, and the app never handles any money.
+    donation_intent = Column(String(20), nullable=True)
     consent_recorded_at = Column(DateTime, default=_utcnow)
     referred_institution = Column(String(255), nullable=True)
     notes = Column(Text, nullable=True)
@@ -508,6 +512,77 @@ class EmergencyAssistanceRequest(Base):
     hospital = relationship("Hospital", foreign_keys=[hospital_id])
 
 
+class Community(Base):
+    """A community users join: blood, organ, or a city community (both)."""
+
+    __tablename__ = "communities"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(200), nullable=False, unique=True)
+    slug = Column(String(200), nullable=False, unique=True)
+    kind = Column(String(20), nullable=False, default="both")
+    # blood / organ / both
+    city = Column(String(100), nullable=True)
+    description = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    creator = relationship("User", foreign_keys=[created_by])
+    groups = relationship("CommunityGroup", back_populates="community")
+
+
+class CommunityGroup(Base):
+    """A group inside a community (e.g. "O+ donors Peshawar")."""
+
+    __tablename__ = "community_groups"
+
+    id = Column(Integer, primary_key=True)
+    community_id = Column(Integer, ForeignKey("communities.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    community = relationship("Community", back_populates="groups")
+    creator = relationship("User", foreign_keys=[created_by])
+
+
+class CommunityMembership(Base):
+    __tablename__ = "community_memberships"
+
+    id = Column(Integer, primary_key=True)
+    community_id = Column(Integer, ForeignKey("communities.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=_utcnow)
+
+    community = relationship("Community")
+    user = relationship("User")
+
+    __table_args__ = (
+        UniqueConstraint("community_id", "user_id", name="uq_community_member"),
+    )
+
+
+class GroupMembership(Base):
+    __tablename__ = "group_memberships"
+
+    id = Column(Integer, primary_key=True)
+    group_id = Column(Integer, ForeignKey("community_groups.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=_utcnow)
+
+    group = relationship("CommunityGroup")
+    user = relationship("User")
+
+    __table_args__ = (
+        UniqueConstraint("group_id", "user_id", name="uq_group_member"),
+    )
+
+
 class CommunityPost(Base):
     __tablename__ = "community_posts"
 
@@ -521,6 +596,11 @@ class CommunityPost(Base):
     body = Column(Text, nullable=False)
     image_url = Column(String(500), nullable=True)
     campaign_id = Column(Integer, ForeignKey("volunteer_campaigns.id", ondelete="SET NULL"), nullable=True)
+    # Community restructure (Dec 2026): every post belongs to a community,
+    # and optionally to a group inside it. Nullable so legacy rows stay
+    # valid; the seed backfills them and create_post always assigns one.
+    community_id = Column(Integer, ForeignKey("communities.id", ondelete="SET NULL"), nullable=True)
+    group_id = Column(Integer, ForeignKey("community_groups.id", ondelete="SET NULL"), nullable=True)
     status = Column(String(50), nullable=False, default="published")
     # published / under_review / removed
     is_verified_campaign = Column(Boolean, default=False)
@@ -532,6 +612,8 @@ class CommunityPost(Base):
 
     author = relationship("User", foreign_keys=[author_id])
     comments = relationship("CommunityComment", back_populates="post")
+    community = relationship("Community")
+    group = relationship("CommunityGroup")
 
     __table_args__ = (Index("ix_post_category_created", "category", "created_at"),)
 

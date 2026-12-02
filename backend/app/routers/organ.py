@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import OrganConsent, User
+from app.organ_info import ORGAN_INFO
 from app.schemas import OrganConsentOut, OrganRegisterRequest
 
 router = APIRouter(prefix="/organ", tags=["organ"])
@@ -55,6 +56,7 @@ def register_interest(
         consent = OrganConsent(user_id=current_user.id)
         db.add(consent)
     consent.consent_status = payload.consent_status
+    consent.donation_intent = payload.donation_intent
     consent.referred_institution = payload.institution
     consent.notes = payload.notes
     consent.consent_recorded_at = _now()
@@ -95,6 +97,17 @@ def withdraw_consent(
     db.commit()
     db.refresh(consent)
     return consent
+
+
+@router.get("/info", response_model=dict)
+def organ_info():
+    """Verified organ-donation information for Pakistan (checked 2026-12-03).
+
+    Plain facts with sources — the law, the transplant centres, which
+    organs are abroad-only, free/sadqa donation, and deceased pledging.
+    Referral information only; no money is ever involved.
+    """
+    return ORGAN_INFO
 
 
 @router.get("/institutions", response_model=dict)

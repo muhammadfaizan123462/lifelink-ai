@@ -153,6 +153,37 @@ export interface CommunityPost {
   shares_count?: number
   created_at?: string
   is_demo?: boolean
+  community_id?: number | null
+  community_name?: string | null
+  community_kind?: string | null
+  group_id?: number | null
+  group_name?: string | null
+}
+export interface Community {
+  id: number
+  name: string
+  slug: string
+  kind: string
+  city?: string | null
+  description?: string | null
+  member_count?: number
+  group_count?: number
+  is_member?: boolean
+  is_demo?: boolean
+}
+export interface CommunityGroup {
+  id: number
+  community_id: number
+  community_name?: string | null
+  name: string
+  description?: string | null
+  member_count?: number
+  is_member?: boolean
+  is_demo?: boolean
+}
+export interface CommunityDetail extends Community {
+  groups?: CommunityGroup[]
+  is_member?: boolean
 }
 export interface CommunityComment { id: number; post_id: number; author_id?: number; author_name?: string; parent_id?: number | null; body: string; created_at?: string }
 export interface Campaign {
@@ -196,8 +227,32 @@ export interface MarketplaceItem {
 }
 export interface MarketplaceRequestItem { id: number; item_id: number; item_title?: string; requester_id?: number; requester_name?: string; message?: string; status: string; handover_status?: string; handover_at?: string | null }
 
-export interface OrganConsent { consent_status: string; consent_recorded_at?: string; referred_institution?: string | null; notes?: string }
+export interface OrganConsent { consent_status: string; donation_intent?: string | null; consent_recorded_at?: string; referred_institution?: string | null; notes?: string }
 export interface Institution { id?: number; name: string; city?: string; contact?: string; note?: string; is_demo?: boolean }
+export interface OrganInfoSource { label: string; url: string }
+export interface OrganCentre {
+  name: string
+  city: string
+  organs: string[]
+  note: string
+  sources: OrganInfoSource[]
+}
+export interface OrganInfo {
+  checked_on: string
+  disclaimer: string
+  law: { title: string; summary: string; points: string[]; sources: OrganInfoSource[] }
+  centres: OrganCentre[]
+  abroad: {
+    summary: string
+    organs: { organ: string; status: string; destination: string; note: string }[]
+    available_in_pakistan: string
+    visa_note: string
+    cost_note: string
+    sources: OrganInfoSource[]
+  }
+  free_donation: { title: string; summary: string; points: string[]; sources: OrganInfoSource[] }
+  deceased: { title: string; summary: string; points: string[]; sources: OrganInfoSource[] }
+}
 export interface AppNotification { id: number; type?: string; title: string; body?: string; link?: string | null; is_read?: boolean; created_at?: string }
 export interface AdminStats { [key: string]: unknown }
 
@@ -298,7 +353,25 @@ export const communityApi = {
   createCampaign: (data: Record<string, unknown>) => post<Campaign>('/api/community/campaigns', data),
   getCampaign: (id: number | string) => get<Campaign>(`/api/community/campaigns/${id}`),
   registerCampaign: (id: number | string) => post<unknown>(`/api/community/campaigns/${id}/register`, {}),
-  trending: () => get<CommunityPost[]>('/api/community/trending'),
+  trending: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<CommunityPost[]>(`/api/community/trending${q ? `?${q}` : ''}`)
+  },
+  communities: () => get<Community[]>('/api/community/communities'),
+  createCommunity: (data: { name: string; kind: string; city?: string; description?: string }) =>
+    post<Community>('/api/community/communities', data),
+  getCommunity: (id: number | string) => get<CommunityDetail>(`/api/community/communities/${id}`),
+  joinCommunity: (id: number | string) => post<unknown>(`/api/community/communities/${id}/join`, {}),
+  leaveCommunity: (id: number | string) => post<unknown>(`/api/community/communities/${id}/leave`, {}),
+  groups: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<CommunityGroup[]>(`/api/community/groups${q ? `?${q}` : ''}`)
+  },
+  createGroup: (data: { community_id: number; name: string; description?: string }) =>
+    post<CommunityGroup>('/api/community/groups', data),
+  getGroup: (id: number | string) => get<CommunityGroup>(`/api/community/groups/${id}`),
+  joinGroup: (id: number | string) => post<unknown>(`/api/community/groups/${id}/join`, {}),
+  leaveGroup: (id: number | string) => post<unknown>(`/api/community/groups/${id}/leave`, {}),
 }
 
 // ---------- Chat ----------
@@ -440,11 +513,12 @@ export const marketplaceApi = {
 
 // ---------- Organ ----------
 export const organApi = {
-  registerInterest: (data: { consent_status: string; institution?: string; notes?: string }) =>
+  registerInterest: (data: { consent_status: string; donation_intent?: string; institution?: string; notes?: string }) =>
     post<OrganConsent>('/api/organ/register-interest', data),
   myConsent: () => get<OrganConsent>('/api/organ/my-consent'),
   withdraw: () => post<OrganConsent>('/api/organ/withdraw-consent', {}),
   institutions: () => get<{ institutions: Institution[]; note?: string }>('/api/organ/institutions'),
+  info: () => get<OrganInfo>('/api/organ/info'),
 }
 
 // ---------- Upload / notifications / health ----------

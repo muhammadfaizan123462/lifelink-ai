@@ -370,6 +370,51 @@ class PostCreate(BaseModel):
     category: PostCategory
     image_url: Optional[str] = None
     campaign_id: Optional[int] = None
+    community_id: Optional[int] = None
+    group_id: Optional[int] = None
+
+
+class CommunityCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    kind: Literal["blood", "organ", "both"] = "both"
+    city: Optional[str] = None
+    description: Optional[str] = None
+
+
+class CommunityOut(_Out):
+    id: int
+    name: str
+    slug: str
+    kind: str
+    city: Optional[str] = None
+    description: Optional[str] = None
+    member_count: int = 0
+    group_count: int = 0
+    # Populated only when the caller is signed in; False for anonymous reads.
+    is_member: bool = False
+    is_demo: bool = False
+
+
+class CommunityGroupCreate(BaseModel):
+    community_id: int
+    name: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = None
+
+
+class GroupOut(_Out):
+    id: int
+    community_id: int
+    community_name: Optional[str] = None
+    name: str
+    description: Optional[str] = None
+    member_count: int = 0
+    is_member: bool = False
+    is_demo: bool = False
+
+
+class CommunityDetailOut(CommunityOut):
+    groups: list[GroupOut] = []
+    is_member: bool = False
 
 
 class PostOut(_Out):
@@ -381,6 +426,11 @@ class PostOut(_Out):
     body: str
     image_url: Optional[str] = None
     campaign_id: Optional[int] = None
+    community_id: Optional[int] = None
+    community_name: Optional[str] = None
+    community_kind: Optional[str] = None
+    group_id: Optional[int] = None
+    group_name: Optional[str] = None
     status: str
     is_verified_campaign: bool = False
     likes_count: int = 0
@@ -617,6 +667,9 @@ class MarketplaceRequestOut(_Out):
 # ---------------------------------------------------------------- organ
 class OrganRegisterRequest(BaseModel):
     consent_status: Literal["interested", "registered"] = "interested"
+    # "free" = free donation, "sadqa" = donation as charity. These are the
+    # only lawful forms — no money is ever involved.
+    donation_intent: Optional[Literal["free", "sadqa"]] = None
     institution: Optional[str] = None
     notes: Optional[str] = None
 
@@ -625,6 +678,7 @@ class OrganConsentOut(_Out):
     id: int
     user_id: int
     consent_status: str
+    donation_intent: Optional[str] = None
     consent_recorded_at: Optional[datetime] = None
     referred_institution: Optional[str] = None
     notes: Optional[str] = None

@@ -15,7 +15,9 @@ import HospitalDetails from './pages/HospitalDetails'
 import HospitalDashboard from './pages/HospitalDashboard'
 import HospitalInventory from './pages/HospitalInventory'
 import Emergency from './pages/Emergency'
+import CommunitiesHub from './pages/CommunitiesHub'
 import CommunityFeed from './pages/CommunityFeed'
+import GroupPage from './pages/GroupPage'
 import CreatePost from './pages/CreatePost'
 import PostDetails from './pages/PostDetails'
 import OrganizationProfile from './pages/OrganizationProfile'
@@ -59,7 +61,10 @@ export default function App() {
         <Route path="/hospitals/:id/dashboard" element={<Protected><HospitalDashboard /></Protected>} />
         <Route path="/hospitals/:id/inventory" element={<Protected><HospitalInventory /></Protected>} />
         <Route path="/emergency" element={<Emergency />} />
-        <Route path="/community" element={<CommunityFeed />} />
+        <Route path="/community" element={<CommunitiesHub />} />
+        <Route path="/community/blood" element={<CommunityFeed kind="blood" />} />
+        <Route path="/community/organ" element={<CommunityFeed kind="organ" />} />
+        <Route path="/community/groups/:id" element={<GroupPage />} />
         <Route path="/community/new" element={<Protected><CreatePost /></Protected>} />
         <Route path="/community/:id" element={<PostDetails />} />
         <Route path="/org/:id" element={<OrganizationProfile />} />

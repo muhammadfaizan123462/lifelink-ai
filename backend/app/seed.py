@@ -15,10 +15,14 @@ from app.models import (
     BloodDonorResponse,
     BloodInventory,
     BloodRequestStatusHistory,
+    Community,
     CommunityComment,
+    CommunityGroup,
+    CommunityMembership,
     CommunityPost,
     CommunityReport,
     EmergencyAssistanceRequest,
+    GroupMembership,
     Hospital,
     HospitalDepartment,
     HospitalStaff,
@@ -92,8 +96,210 @@ def _get_or_create_user(db: Session, email, name, role, city, phone,
     return user
 
 
+# ---------------------------------------------------------------------------
+# Communities (Dec 2026 restructure)
+# ---------------------------------------------------------------------------
+# (name, slug, kind, city, description). Two national communities (blood /
+# organ) plus one "both" community per city. kind "both" means the city
+# community carries both blood and organ posts.
+COMMUNITY_SPECS = [
+    ("Blood Donation", "blood-donation", "blood", None,
+     "Blood donation posts, requests and donors from across Pakistan."),
+    ("Organ Donation", "organ-donation", "organ", None,
+     "Organ donation education, support and verified transplant information."),
+    ("Peshawar Community", "peshawar", "both", "Peshawar",
+     "Blood and organ donation posts for Peshawar."),
+    ("Karachi Community", "karachi", "both", "Karachi",
+     "Blood and organ donation posts for Karachi."),
+    ("Lahore Community", "lahore", "both", "Lahore",
+     "Blood and organ donation posts for Lahore."),
+    ("Islamabad Community", "islamabad", "both", "Islamabad",
+     "Blood and organ donation posts for Islamabad."),
+    ("Rawalpindi Community", "rawalpindi", "both", "Rawalpindi",
+     "Blood and organ donation posts for Rawalpindi."),
+    ("Quetta Community", "quetta", "both", "Quetta",
+     "Blood and organ donation posts for Quetta."),
+    ("Multan Community", "multan", "both", "Multan",
+     "Blood and organ donation posts for Multan."),
+    ("Faisalabad Community", "faisalabad", "both", "Faisalabad",
+     "Blood and organ donation posts for Faisalabad."),
+]
+
+
+def _default_community_slug(category: str) -> str:
+    """Default community for a post category (SAME mapping as
+    routers/community.py `_default_community_for_category`):
+    blood_donation -> Blood Donation; organ_donation_education -> Organ
+    Donation; EVERY other category -> Peshawar Community. The general
+    posts are Peshawar-local, so Peshawar is the honest default."""
+    if category == "blood_donation":
+        return "blood-donation"
+    if category == "organ_donation_education":
+        return "organ-donation"
+    return "peshawar"
+
+
+def _community_id(db: Session, slug: str) -> int | None:
+    community = db.query(Community).filter(Community.slug == slug).first()
+    return community.id if community else None
+
+
+def _join_community(db: Session, community_id: int, user_id: int) -> None:
+    existing = (
+        db.query(CommunityMembership)
+        .filter(
+            CommunityMembership.community_id == community_id,
+            CommunityMembership.user_id == user_id,
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(CommunityMembership(community_id=community_id, user_id=user_id))
+
+
+def _join_group(db: Session, group_id: int, user_id: int) -> None:
+    existing = (
+        db.query(GroupMembership)
+        .filter(
+            GroupMembership.group_id == group_id,
+            GroupMembership.user_id == user_id,
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(GroupMembership(group_id=group_id, user_id=user_id))
+
+
+def seed_communities(db: Session) -> dict:
+    """Create the 10 communities, backfill post community_ids, and seed
+    sample groups + sample posts. Idempotent — safe to call on every
+    startup. Called at the TOP of seed_demo_data (before the early return)
+    so databases seeded before this restructure get communities too, and
+    again at the end of the fresh-DB seed so the sample groups/posts (which
+    need the demo users) are created there as well."""
+    # --- Communities ------------------------------------------------------
+    for name, slug, kind, city, description in COMMUNITY_SPECS:
+        if db.query(Community).filter(Community.slug == slug).first() is None:
+            db.add(Community(
+                name=name, slug=slug, kind=kind, city=city,
+                description=description, created_by=None, is_demo=True))
+    db.flush()
+
+    # --- Backfill: posts created before the restructure have NULL
+    # community_id. Map by category (same mapping as post creation).
+    for post in db.query(CommunityPost).filter(
+            CommunityPost.community_id.is_(None)).all():
+        post.community_id = _community_id(db, _default_community_slug(post.category))
+    db.flush()
+
+    # --- Sample groups + posts (need the demo users; skip if they do not
+    # exist yet — the second call at the end of the fresh seed handles it).
+    donor1 = db.query(User).filter(User.email == "donor1@lifelink.demo").first()
+    donor3 = db.query(User).filter(User.email == "donor3@lifelink.demo").first()
+    patient = db.query(User).filter(User.email == "patient@lifelink.demo").first()
+    org = db.query(User).filter(User.email == "org@lifelink.demo").first()
+    if donor1 and donor3 and patient and org:
+        blood_id = _community_id(db, "blood-donation")
+        organ_id = _community_id(db, "organ-donation")
+        karachi_id = _community_id(db, "karachi")
+        group_specs = [
+            # (name, community_id, creator, description)
+            ("O+ donors Peshawar", blood_id, donor1,
+             "O positive blood donors based in Peshawar."),
+            ("Kidney transplant support", organ_id, patient,
+             "Support and shared experience for kidney transplant patients and families."),
+            ("Blood donors Karachi", karachi_id, donor3,
+             "Blood donors based in Karachi."),
+            ("Organ donor families", organ_id, org,
+             "Families of organ donors — support, questions and shared stories."),
+        ]
+        groups = {}
+        for name, community_id, creator, description in group_specs:
+            group = (
+                db.query(CommunityGroup)
+                .filter(
+                    CommunityGroup.community_id == community_id,
+                    CommunityGroup.name == name,
+                )
+                .first()
+            )
+            if group is None:
+                group = CommunityGroup(
+                    community_id=community_id, name=name,
+                    description=description, created_by=creator.id, is_demo=True)
+                db.add(group)
+                db.flush()
+            groups[name] = group
+            # Seed memberships for creators (community + group).
+            _join_community(db, community_id, creator.id)
+            _join_group(db, group.id, creator.id)
+        db.flush()
+
+        # --- 3 new sample posts (clearly sample data) --------------------
+        sample_posts = [
+            {
+                "author": org, "category": "organ_donation_education",
+                "community_slug": "organ-donation", "group": None,
+                "title": "Deceased organ pledging — what the law actually says",
+                "body": (
+                    "Under the Transplantation of Human Organs and Tissues Act "
+                    "2010, any person aged 18 or older may pledge their organs "
+                    "after death, in writing, verified by the Evaluation "
+                    "Committee. The pledge is free — as sadqa — and can be "
+                    "revoked at any time. On death, a close relative must "
+                    "inform the Evaluation Committee. In practice deceased "
+                    "donation almost never happens in Pakistan, because "
+                    "families do not consent. Talk to your family first — a "
+                    "pledge only works if they know and agree. (Sample post)"),
+            },
+            {
+                "author": donor3, "category": "blood_donation",
+                "community_slug": "karachi", "group": None,
+                "title": "Karachi blood donors — O+ available this week",
+                "body": (
+                    "I am an O+ donor based in Karachi and available to donate "
+                    "this week. If a hospital in Karachi needs O+, message me "
+                    "through the app. (Sample post)"),
+            },
+            {
+                "author": donor1, "category": "blood_donation",
+                "community_slug": "blood-donation",
+                "group": groups.get("O+ donors Peshawar"),
+                "title": "O+ donors Peshawar — group check-in",
+                "body": (
+                    "Welcome to the O+ donors Peshawar group. Share here when "
+                    "you are available to donate in Peshawar so hospitals and "
+                    "patients can find you quickly. (Sample post)"),
+            },
+        ]
+        for spec in sample_posts:
+            existing = (
+                db.query(CommunityPost)
+                .filter(CommunityPost.title == spec["title"])
+                .first()
+            )
+            if existing is None:
+                db.add(CommunityPost(
+                    author_id=spec["author"].id,
+                    category=spec["category"],
+                    title=spec["title"],
+                    body=spec["body"],
+                    community_id=_community_id(db, spec["community_slug"]),
+                    group_id=spec["group"].id if spec["group"] else None,
+                    status="published", is_demo=True))
+    db.commit()
+    return {
+        "communities": db.query(Community).count(),
+        "groups": db.query(CommunityGroup).count(),
+    }
+
+
 def seed_demo_data(db: Session) -> dict:
     """Seed all demo data. Idempotent — returns early if users already exist."""
+    # Communities first: an already-seeded database (users exist) still
+    # needs the new community tables, the post backfill and the sample
+    # groups/posts, so this runs before the early return below.
+    seed_communities(db)
     if db.query(User).count() > 0:
         return {"seeded": False, "reason": "users already exist"}
 
@@ -346,42 +552,52 @@ def seed_demo_data(db: Session) -> dict:
         status="pending"))
 
     # --- Community ---------------------------------------------------------
+    # Posts are created with their community_id already assigned, using the
+    # same category mapping as the backfill (blood_donation -> Blood
+    # Donation; organ_donation_education -> Organ Donation; everything else
+    # -> Peshawar Community, because the general posts are Peshawar-local).
     posts = [
         CommunityPost(
             author_id=org.id, category="blood_donation",
             title="Urgent: O+ blood needed at Lady Reading",
             body="A patient at Lady Reading Hospital urgently needs O+ blood. "
                  "If you can donate, please respond to the blood request in the app.",
+            community_id=_community_id(db, "blood-donation"),
             status="published", is_verified_campaign=False, is_demo=True),
         CommunityPost(
             author_id=org.id, category="general_donations",
             title="Winter clothes drive for flood-affected families",
             body="Hope Welfare Org is collecting winter clothes and blankets for "
                  "flood-affected families in Nowshera. Drop-off at our Peshawar office.",
+            community_id=_community_id(db, "peshawar"),
             status="published", is_verified_campaign=True, is_demo=True),
         CommunityPost(
             author_id=donor1.id, category="healthcare_awareness",
             title="Why I donate blood every 3 months",
             body="Donating blood is safe, takes about 15 minutes, and can save up to "
                  "three lives. Here is what the process looks like.",
+            community_id=_community_id(db, "peshawar"),
             status="published", is_demo=True),
         CommunityPost(
             author_id=patient.id, category="patient_support",
             title="Looking for advice after knee surgery",
             body="My father had knee surgery last week. Any tips for home care and "
                  "physiotherapy in Peshawar?",
+            community_id=_community_id(db, "peshawar"),
             status="published", is_demo=True),
         CommunityPost(
             author_id=donor2.id, category="medical_assistance",
             title="Free health camp this weekend in Hayatabad",
             body="A free health camp with basic check-ups will run this weekend in "
                  "Hayatabad Phase 2. All welcome.",
+            community_id=_community_id(db, "peshawar"),
             status="published", is_demo=True),
         CommunityPost(
             author_id=donor1.id, category="ai_health_education",
             title="This doctor guarantees a cure for diabetes!",
             body="I found a doctor who guarantees a cure for diabetes with his special "
                  "treatment. Message me for details.",
+            community_id=_community_id(db, "peshawar"),
             status="under_review", is_demo=True),
     ]
     db.add_all(posts)
@@ -443,6 +659,12 @@ def seed_demo_data(db: Session) -> dict:
         instructions="LifeLink AI is not an emergency service — call 1122 for real emergencies.",
         is_demo=True))
 
+    # Second call: the top-of-function call ran before the demo users
+    # existed, so the sample groups/posts were skipped there. Now the users
+    # exist, so this call creates them (idempotent — the communities and
+    # the backfill are no-ops on the second run).
+    seed_communities(db)
+
     db.commit()
     return {
         "seeded": True,
@@ -453,4 +675,6 @@ def seed_demo_data(db: Session) -> dict:
         "marketplace_items": db.query(MarketplaceItem).count(),
         "community_posts": db.query(CommunityPost).count(),
         "campaigns": db.query(VolunteerCampaign).count(),
+        "communities": db.query(Community).count(),
+        "community_groups": db.query(CommunityGroup).count(),
     }

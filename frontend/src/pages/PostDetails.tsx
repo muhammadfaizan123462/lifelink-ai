@@ -61,6 +61,11 @@ export default function PostDetails() {
   const comments = post.comments || []
   const topLevel = comments.filter((c) => !c.parent_id)
   const replies = (pid: number) => comments.filter((c) => c.parent_id === pid)
+  const communityFeedLink = post.community_kind === 'blood'
+    ? '/community/blood'
+    : post.community_kind === 'organ'
+      ? '/community/organ'
+      : '/community'
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -69,6 +74,16 @@ export default function PostDetails() {
           <h1 className="section-title">{post.title}</h1>
           {post.status && post.status !== 'published' && <StatusBadge status={post.status} />}
         </div>
+        {(post.community_name || post.group_name) && (
+          <div className="flex gap-1.5 flex-wrap mt-2">
+            {post.community_name && (
+              <Link to={communityFeedLink} className="chip no-underline">{post.community_name}</Link>
+            )}
+            {post.group_name && post.group_id && (
+              <Link to={`/community/groups/${post.group_id}`} className="chip no-underline">{post.group_name}</Link>
+            )}
+          </div>
+        )}
         <p className="text-sm text-gray-500">{post.category.replace(/_/g, ' ')}{post.created_at ? ` · ${formatDateTime(post.created_at)}` : ''}</p>
         {post.author_id && <p className="text-sm mt-1"><Link to={`/org/${post.author_id}`}>Author profile</Link></p>}
         <p className="text-gray-700 mt-3 whitespace-pre-wrap">{post.body}</p>

@@ -9,6 +9,8 @@ const NAV = [
   { to: '/hospitals', label: 'Hospitals' },
   { to: '/emergency', label: 'Emergency' },
   { to: '/community', label: 'Community' },
+  { to: '/community/blood', label: 'Blood Community' },
+  { to: '/community/organ', label: 'Organ Community' },
   { to: '/campaigns', label: 'Campaigns' },
   { to: '/health-lab', label: 'AI Health Lab' },
   { to: '/disease', label: 'Disease' },

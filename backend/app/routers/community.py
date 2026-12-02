@@ -13,19 +13,26 @@ renders (previously it got no `comments` array and always showed
 "No comments yet").
 """
 from datetime import datetime, timedelta, timezone
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_role
+from app.auth import ALGORITHM, SECRET_KEY, get_current_user, require_role
 from app.database import get_db
 from app.models import (
+    Community,
     CommunityComment,
     CommunityFollow,
+    CommunityGroup,
+    CommunityMembership,
     CommunityPost,
     CommunityReaction,
     CommunityReport,
     CommunitySavedPost,
+    GroupMembership,
     User,
     VolunteerCampaign,
     VolunteerRegistration,
@@ -35,6 +42,11 @@ from app.schemas import (
     CampaignOut,
     CommentCreate,
     CommentOut,
+    CommunityCreate,
+    CommunityDetailOut,
+    CommunityGroupCreate,
+    CommunityOut,
+    GroupOut,
     PostCreate,
     PostOut,
     ReportCreate,
@@ -120,6 +132,16 @@ def _post_out(
     include_comments: bool = False,
 ) -> PostOut:
     likes, comments, shares = _counts(db, post.id)
+    community = (
+        db.query(Community).filter(Community.id == post.community_id).first()
+        if post.community_id is not None
+        else None
+    )
+    group = (
+        db.query(CommunityGroup).filter(CommunityGroup.id == post.group_id).first()
+        if post.group_id is not None
+        else None
+    )
     return PostOut(
         id=post.id,
         author_id=post.author_id,
@@ -129,6 +151,11 @@ def _post_out(
         body=post.body,
         image_url=post.image_url,
         campaign_id=post.campaign_id,
+        community_id=post.community_id,
+        community_name=community.name if community else None,
+        community_kind=community.kind if community else None,
+        group_id=post.group_id,
+        group_name=group.name if group else None,
         status=post.status,
         is_verified_campaign=bool(post.is_verified_campaign),
         likes_count=likes,
@@ -177,10 +204,348 @@ def _registered_count(db: Session, campaign_id: int) -> int:
     )
 
 
+# ---------------------------------------------------------------------------
+# Communities & groups
+# ---------------------------------------------------------------------------
+_optional_bearer = HTTPBearer(auto_error=False)
+
+
+def _optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Current user when a valid token is sent, else None (public reads)."""
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+    except JWTError:
+        return None
+    if user_id is None:
+        return None
+    return db.query(User).filter(User.id == int(user_id)).first()
+
+
+def _slugify(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug or "community"
+
+
+def _default_community_for_category(db: Session, category: str) -> Community | None:
+    """Default community for a post category (SAME mapping as seed.py):
+    blood_donation -> Blood Donation; organ_donation_education -> Organ
+    Donation; every other category -> Peshawar Community (the general
+    posts are Peshawar-local)."""
+    if category == "blood_donation":
+        slug = "blood-donation"
+    elif category == "organ_donation_education":
+        slug = "organ-donation"
+    else:
+        slug = "peshawar"
+    return db.query(Community).filter(Community.slug == slug).first()
+
+
+def _member_count(db: Session, community_id: int) -> int:
+    return (
+        db.query(CommunityMembership)
+        .filter(CommunityMembership.community_id == community_id)
+        .count()
+    )
+
+
+def _group_member_count(db: Session, group_id: int) -> int:
+    return (
+        db.query(GroupMembership)
+        .filter(GroupMembership.group_id == group_id)
+        .count()
+    )
+
+
+def _group_count(db: Session, community_id: int) -> int:
+    return (
+        db.query(CommunityGroup)
+        .filter(CommunityGroup.community_id == community_id)
+        .count()
+    )
+
+
+def _community_out(db: Session, c: Community, user: User | None = None) -> CommunityOut:
+    is_member = False
+    if user is not None:
+        is_member = (
+            db.query(CommunityMembership)
+            .filter(
+                CommunityMembership.community_id == c.id,
+                CommunityMembership.user_id == user.id,
+            )
+            .first()
+            is not None
+        )
+    return CommunityOut(
+        id=c.id,
+        name=c.name,
+        slug=c.slug,
+        kind=c.kind,
+        city=c.city,
+        description=c.description,
+        member_count=_member_count(db, c.id),
+        group_count=_group_count(db, c.id),
+        is_member=is_member,
+        is_demo=bool(c.is_demo),
+    )
+
+
+def _group_out(
+    db: Session, g: CommunityGroup, user: User | None = None
+) -> GroupOut:
+    community = (
+        db.query(Community).filter(Community.id == g.community_id).first()
+    )
+    is_member = False
+    if user is not None:
+        is_member = (
+            db.query(GroupMembership)
+            .filter(
+                GroupMembership.group_id == g.id,
+                GroupMembership.user_id == user.id,
+            )
+            .first()
+            is not None
+        )
+    return GroupOut(
+        id=g.id,
+        community_id=g.community_id,
+        community_name=community.name if community else None,
+        name=g.name,
+        description=g.description,
+        member_count=_group_member_count(db, g.id),
+        is_member=is_member,
+        is_demo=bool(g.is_demo),
+    )
+
+
+def _community_or_404(db: Session, community_id: int) -> Community:
+    community = db.query(Community).filter(Community.id == community_id).first()
+    if community is None:
+        raise HTTPException(status_code=404, detail="Community not found")
+    return community
+
+
+def _group_or_404(db: Session, group_id: int) -> CommunityGroup:
+    group = db.query(CommunityGroup).filter(CommunityGroup.id == group_id).first()
+    if group is None:
+        raise HTTPException(status_code=404, detail="Group not found")
+    return group
+
+
+@router.get("/communities", response_model=list[CommunityOut])
+def list_communities(
+    user: User | None = Depends(_optional_user),
+    db: Session = Depends(get_db),
+):
+    communities = db.query(Community).order_by(Community.id.asc()).all()
+    return [_community_out(db, c, user) for c in communities]
+
+
+@router.post("/communities", response_model=CommunityOut, status_code=201)
+def create_community(
+    payload: CommunityCreate,
+    current_user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    slug = _slugify(payload.name)
+    existing = db.query(Community).filter(Community.slug == slug).first()
+    if existing is not None:
+        raise HTTPException(
+            status_code=409, detail=f"A community with slug '{slug}' already exists"
+        )
+    community = Community(
+        name=payload.name,
+        slug=slug,
+        kind=payload.kind,
+        city=payload.city,
+        description=payload.description,
+        created_by=current_user.id,
+        is_demo=False,
+    )
+    db.add(community)
+    db.commit()
+    db.refresh(community)
+    return _community_out(db, community)
+
+
+@router.get("/communities/{community_id}", response_model=CommunityDetailOut)
+def get_community(
+    community_id: int,
+    user: User | None = Depends(_optional_user),
+    db: Session = Depends(get_db),
+):
+    community = _community_or_404(db, community_id)
+    out = _community_out(db, community, user)
+    groups = (
+        db.query(CommunityGroup)
+        .filter(CommunityGroup.community_id == community.id)
+        .order_by(CommunityGroup.id.asc())
+        .all()
+    )
+    data = out.model_dump()
+    data["groups"] = [_group_out(db, g, user) for g in groups]
+    data["is_member"] = out.is_member
+    return CommunityDetailOut(**data)
+
+
+@router.post("/communities/{community_id}/join", response_model=dict)
+def join_community(
+    community_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _community_or_404(db, community_id)
+    existing = (
+        db.query(CommunityMembership)
+        .filter(
+            CommunityMembership.community_id == community_id,
+            CommunityMembership.user_id == current_user.id,
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(
+            CommunityMembership(
+                community_id=community_id, user_id=current_user.id
+            )
+        )
+        db.commit()
+    return {"joined": True, "community_id": community_id}
+
+
+@router.post("/communities/{community_id}/leave", response_model=dict)
+def leave_community(
+    community_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _community_or_404(db, community_id)
+    existing = (
+        db.query(CommunityMembership)
+        .filter(
+            CommunityMembership.community_id == community_id,
+            CommunityMembership.user_id == current_user.id,
+        )
+        .first()
+    )
+    if existing is not None:
+        db.delete(existing)
+        db.commit()
+    return {"left": True, "community_id": community_id}
+
+
+@router.get("/groups", response_model=list[GroupOut])
+def list_groups(
+    community_id: int | None = None,
+    kind: str | None = None,
+    user: User | None = Depends(_optional_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(CommunityGroup)
+    if community_id is not None:
+        query = query.filter(CommunityGroup.community_id == community_id)
+    if kind is not None:
+        community_ids = [
+            c.id
+            for c in db.query(Community)
+            .filter(Community.kind.in_([kind, "both"]))
+            .all()
+        ]
+        query = query.filter(CommunityGroup.community_id.in_(community_ids))
+    return [
+        _group_out(db, g, user)
+        for g in query.order_by(CommunityGroup.id.asc()).all()
+    ]
+
+
+@router.post("/groups", response_model=GroupOut, status_code=201)
+def create_group(
+    payload: CommunityGroupCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    community = _community_or_404(db, payload.community_id)
+    group = CommunityGroup(
+        community_id=community.id,
+        name=payload.name,
+        description=payload.description,
+        created_by=current_user.id,
+        is_demo=False,
+    )
+    db.add(group)
+    db.flush()
+    # Creator auto-joins the group they just created.
+    db.add(GroupMembership(group_id=group.id, user_id=current_user.id))
+    db.commit()
+    db.refresh(group)
+    return _group_out(db, group, current_user)
+
+
+@router.get("/groups/{group_id}", response_model=GroupOut)
+def get_group(
+    group_id: int,
+    user: User | None = Depends(_optional_user),
+    db: Session = Depends(get_db),
+):
+    return _group_out(db, _group_or_404(db, group_id), user)
+
+
+@router.post("/groups/{group_id}/join", response_model=dict)
+def join_group(
+    group_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _group_or_404(db, group_id)
+    existing = (
+        db.query(GroupMembership)
+        .filter(
+            GroupMembership.group_id == group_id,
+            GroupMembership.user_id == current_user.id,
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(GroupMembership(group_id=group_id, user_id=current_user.id))
+        db.commit()
+    return {"joined": True, "group_id": group_id}
+
+
+@router.post("/groups/{group_id}/leave", response_model=dict)
+def leave_group(
+    group_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _group_or_404(db, group_id)
+    existing = (
+        db.query(GroupMembership)
+        .filter(
+            GroupMembership.group_id == group_id,
+            GroupMembership.user_id == current_user.id,
+        )
+        .first()
+    )
+    if existing is not None:
+        db.delete(existing)
+        db.commit()
+    return {"left": True, "group_id": group_id}
+
+
 # ---------------------------------------------------------------- posts
 @router.get("/posts", response_model=list[PostOut])
 def list_posts(
     category: str | None = None,
+    kind: str | None = None,
+    community_id: int | None = None,
+    group_id: int | None = None,
     trending: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
@@ -189,6 +554,20 @@ def list_posts(
     )
     if category:
         query = query.filter(CommunityPost.category == category)
+    if kind:
+        # A kind filter matches communities of that kind OR "both" (city
+        # communities carry both blood and organ posts).
+        matching_ids = [
+            c.id
+            for c in db.query(Community)
+            .filter(Community.kind.in_([kind, "both"]))
+            .all()
+        ]
+        query = query.filter(CommunityPost.community_id.in_(matching_ids))
+    if community_id is not None:
+        query = query.filter(CommunityPost.community_id == community_id)
+    if group_id is not None:
+        query = query.filter(CommunityPost.group_id == group_id)
     posts = query.order_by(CommunityPost.created_at.desc()).all()
     if trending:
         cutoff = _now() - timedelta(days=7)
@@ -204,17 +583,22 @@ def list_posts(
 
 
 @router.get("/trending", response_model=list[PostOut])
-def trending_posts(db: Session = Depends(get_db)):
+def trending_posts(kind: str | None = None, db: Session = Depends(get_db)):
     """Top posts by likes + comments in the last 7 days."""
     cutoff = _now() - timedelta(days=7)
-    posts = (
-        db.query(CommunityPost)
-        .filter(
-            CommunityPost.status == "published",
-            CommunityPost.created_at >= cutoff,
-        )
-        .all()
+    query = db.query(CommunityPost).filter(
+        CommunityPost.status == "published",
+        CommunityPost.created_at >= cutoff,
     )
+    if kind:
+        matching_ids = [
+            c.id
+            for c in db.query(Community)
+            .filter(Community.kind.in_([kind, "both"]))
+            .all()
+        ]
+        query = query.filter(CommunityPost.community_id.in_(matching_ids))
+    posts = query.all()
     scored = []
     for post in posts:
         likes, comments, _shares = _counts(db, post.id)
@@ -230,6 +614,26 @@ def create_post(
     db: Session = Depends(get_db),
 ):
     flagged = _contains_claim(payload.body) or _contains_claim(payload.title)
+    # Resolve the community: a group_id pins the post to that group's
+    # community (a provided community_id must match it); else an explicit
+    # community_id; else the default community for the category (same
+    # mapping as the seed backfill).
+    group_id: int | None = None
+    community_id: int | None = None
+    if payload.group_id is not None:
+        group = _group_or_404(db, payload.group_id)
+        if payload.community_id is not None and payload.community_id != group.community_id:
+            raise HTTPException(
+                status_code=400,
+                detail="community_id does not match the group's community",
+            )
+        group_id = group.id
+        community_id = group.community_id
+    elif payload.community_id is not None:
+        community_id = _community_or_404(db, payload.community_id).id
+    else:
+        default_community = _default_community_for_category(db, payload.category)
+        community_id = default_community.id if default_community else None
     post = CommunityPost(
         author_id=current_user.id,
         category=payload.category,
@@ -237,6 +641,8 @@ def create_post(
         body=payload.body,
         image_url=payload.image_url,
         campaign_id=payload.campaign_id,
+        community_id=community_id,
+        group_id=group_id,
         status="under_review" if flagged else "published",
         is_verified_campaign=False,
     )
