@@ -183,6 +183,10 @@ def predict_disease_endpoint(disease_id: str, payload: DiseasePredictRequest):
     except InputError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     features_by_key = {f["key"]: f for f in model["features"]}
+    # Derived features (Phase 2, e.g. AST/ALT ratio) also appear in
+    # contributions, so their labels must resolve here too.
+    for d in model.get("derived_features", []) or []:
+        features_by_key[d["key"]] = d
     top = sorted(
         result["contributions"].items(), key=lambda kv: abs(kv[1]), reverse=True
     )[:3]

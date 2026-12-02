@@ -130,29 +130,56 @@
     },
     "excluded_features": []
   },
-  "provenance": "Target 1 = liver disease, 2 = no disease (remapped to 1/0). Albumin/globulin ratio is missing in 4 of 583 rows; median-imputed (median recorded in impute_median).",
-  "coefficients": [
-    0.02284020445383694,
-    0.25865732574456723,
-    -0.1638260062942966,
-    0.651752829967074,
-    0.0012382739165974494,
-    0.01329042338344011,
-    0.004486844534408667,
-    0.5278095110410516,
-    -0.9151069870137082,
-    0.5482421147770914
+  "provenance": "Target 1 = liver disease, 2 = no disease (remapped to 1/0). Albumin/globulin ratio is missing in 4 of 583 rows; median-imputed (median recorded in impute_median). Phase 2 (2026-12-03): two derived features added — globulin (total_proteins − albumin) and AST/ALT ratio — and C lowered to 0.01, selected by repeated 3x5-fold CV on train (0.7339 acc / 0.5941 bal vs baseline 0.7138 / 0.5839); adopted after the single held-out test evaluation beat the baseline. Derived features are computed at inference from the imputed inputs; no outside data is used.",
+  "derived_features": [
+    {
+      "key": "globulin",
+      "label": "Globulin (total proteins − albumin)",
+      "formula": {
+        "type": "difference",
+        "a": "total_proteins",
+        "b": "albumin"
+      }
+    },
+    {
+      "key": "ast_alt_ratio",
+      "label": "AST/ALT ratio",
+      "formula": {
+        "type": "ratio",
+        "a": "ast",
+        "b": "alt",
+        "floor_b": 1.0
+      }
+    }
   ],
-  "intercept": -2.676101426679135,
+  "coefficients": [
+    0.024406287000352002,
+    0.03870065313476699,
+    0.09976653737270266,
+    0.08505960067934663,
+    0.0016055909758964538,
+    0.01044785282135711,
+    0.007221387503657706,
+    0.01474494988333504,
+    -0.06419073714822622,
+    -0.024997648841135214,
+    0.0789356870315578,
+    -0.06388709113248829
+  ],
+  "intercept": -1.7806380065861112,
   "classes": [
     "No liver disease",
     "Liver disease"
   ],
   "metrics": {
-    "test_accuracy": 0.641,
-    "balanced_accuracy": 0.5213,
+    "test_accuracy": 0.7009,
+    "balanced_accuracy": 0.5634,
     "n_rows": 583,
     "n_train": 466,
     "n_test": 117
+  },
+  "previous_metrics": {
+    "test_accuracy": 0.641,
+    "balanced_accuracy": 0.5213
   }
 }

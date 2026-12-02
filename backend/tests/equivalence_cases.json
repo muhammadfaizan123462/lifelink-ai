@@ -162,106 +162,6 @@
       "sklearn_class": "Hypertension"
     },
     {
-      "disease_id": "heart_disease_risk",
-      "inputs": {
-        "age": 58,
-        "sex": 1,
-        "cp": 4,
-        "bp": 128,
-        "chol": 216,
-        "fbs": 0,
-        "ekg": 2,
-        "hr": 131,
-        "angina": 1,
-        "st": 2.2,
-        "slope": 2,
-        "vessels": 3,
-        "thal": 7
-      },
-      "sklearn_probability": 0.9964235547101062,
-      "sklearn_class": "Presence"
-    },
-    {
-      "disease_id": "heart_disease_risk",
-      "inputs": {
-        "age": 48,
-        "sex": 1,
-        "cp": 2,
-        "bp": 110,
-        "chol": 229,
-        "fbs": 0,
-        "ekg": 0,
-        "hr": 168,
-        "angina": 0,
-        "st": 1,
-        "slope": 3,
-        "vessels": 0,
-        "thal": 7
-      },
-      "sklearn_probability": 0.13777351250558312,
-      "sklearn_class": "Absence"
-    },
-    {
-      "disease_id": "heart_disease_risk",
-      "inputs": {
-        "age": 51,
-        "sex": 1,
-        "cp": 3,
-        "bp": 125,
-        "chol": 245,
-        "fbs": 1,
-        "ekg": 2,
-        "hr": 166,
-        "angina": 0,
-        "st": 2.4,
-        "slope": 2,
-        "vessels": 0,
-        "thal": 3
-      },
-      "sklearn_probability": 0.20146475532259628,
-      "sklearn_class": "Absence"
-    },
-    {
-      "disease_id": "heart_disease_risk",
-      "inputs": {
-        "age": 45,
-        "sex": 1,
-        "cp": 4,
-        "bp": 104,
-        "chol": 208,
-        "fbs": 0,
-        "ekg": 2,
-        "hr": 148,
-        "angina": 1,
-        "st": 3,
-        "slope": 2,
-        "vessels": 0,
-        "thal": 3
-      },
-      "sklearn_probability": 0.6520219981493467,
-      "sklearn_class": "Presence"
-    },
-    {
-      "disease_id": "heart_disease_risk",
-      "inputs": {
-        "age": 52,
-        "sex": 1,
-        "cp": 4,
-        "bp": 108,
-        "chol": 233,
-        "fbs": 1,
-        "ekg": 0,
-        "hr": 147,
-        "angina": 0,
-        "st": 0.1,
-        "slope": 1,
-        "vessels": 3,
-        "thal": 7
-      },
-      "sklearn_probability": 0.9448884056810736,
-      "sklearn_class": "Presence"
-    },
-    {
       "disease_id": "kidney_disease_risk",
       "inputs": {
         "age": 39.0,
@@ -415,91 +315,6 @@
       },
       "sklearn_probability": 0.9836728146623853,
       "sklearn_class": "Kidney disease"
-    },
-    {
-      "disease_id": "liver_disease_risk",
-      "inputs": {
-        "age": 70.0,
-        "sex": 1,
-        "total_bilirubin": 1.3,
-        "direct_bilirubin": 0.4,
-        "alkaline_phosphatase": 358.0,
-        "alt": 19.0,
-        "ast": 14.0,
-        "total_proteins": 6.1,
-        "albumin": 2.8,
-        "ag_ratio": 0.8
-      },
-      "sklearn_probability": 0.7471870390275336,
-      "sklearn_class": "Liver disease"
-    },
-    {
-      "disease_id": "liver_disease_risk",
-      "inputs": {
-        "age": 24.0,
-        "sex": 1,
-        "total_bilirubin": 0.7,
-        "direct_bilirubin": 0.2,
-        "alkaline_phosphatase": 218.0,
-        "alt": 47.0,
-        "ast": 26.0,
-        "total_proteins": 6.6,
-        "albumin": 3.3,
-        "ag_ratio": 1.0
-      },
-      "sklearn_probability": 0.5422928422384641,
-      "sklearn_class": "Liver disease"
-    },
-    {
-      "disease_id": "liver_disease_risk",
-      "inputs": {
-        "age": 37.0,
-        "sex": 1,
-        "total_bilirubin": 1.8,
-        "direct_bilirubin": 0.8,
-        "alkaline_phosphatase": 145.0,
-        "alt": 62.0,
-        "ast": 58.0,
-        "total_proteins": 5.7,
-        "albumin": 2.9,
-        "ag_ratio": 1.0
-      },
-      "sklearn_probability": 0.6944269130143355,
-      "sklearn_class": "Liver disease"
-    },
-    {
-      "disease_id": "liver_disease_risk",
-      "inputs": {
-        "age": 37.0,
-        "sex": 1,
-        "total_bilirubin": 0.8,
-        "direct_bilirubin": 0.2,
-        "alkaline_phosphatase": 195.0,
-        "alt": 60.0,
-        "ast": 40.0,
-        "total_proteins": 8.2,
-        "albumin": 5.0,
-        "ag_ratio": 1.5
-      },
-      "sklearn_probability": 0.5548192611182952,
-      "sklearn_class": "Liver disease"
-    },
-    {
-      "disease_id": "liver_disease_risk",
-      "inputs": {
-        "age": 35.0,
-        "sex": 1,
-        "total_bilirubin": 1.6,
-        "direct_bilirubin": 0.7,
-        "alkaline_phosphatase": 157.0,
-        "alt": 15.0,
-        "ast": 44.0,
-        "total_proteins": 5.2,
-        "albumin": 2.5,
-        "ag_ratio": 0.9
-      },
-      "sklearn_probability": 0.5293449458247176,
-      "sklearn_class": "Liver disease"
     },
     {
       "disease_id": "thyroid_risk",
@@ -715,6 +530,191 @@
       },
       "sklearn_probability": 0.9352599595761605,
       "sklearn_class": "Lung cancer"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 58,
+        "sex": 1,
+        "cp": 4,
+        "bp": 128,
+        "chol": 216,
+        "fbs": 0,
+        "ekg": 2,
+        "hr": 131,
+        "angina": 1,
+        "st": 2.2,
+        "slope": 2,
+        "vessels": 3,
+        "thal": 7
+      },
+      "sklearn_probability": 0.9964235547101062,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 48,
+        "sex": 1,
+        "cp": 2,
+        "bp": 110,
+        "chol": 229,
+        "fbs": 0,
+        "ekg": 0,
+        "hr": 168,
+        "angina": 0,
+        "st": 1,
+        "slope": 3,
+        "vessels": 0,
+        "thal": 7
+      },
+      "sklearn_probability": 0.13777351250558312,
+      "sklearn_class": "Absence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 51,
+        "sex": 1,
+        "cp": 3,
+        "bp": 125,
+        "chol": 245,
+        "fbs": 1,
+        "ekg": 2,
+        "hr": 166,
+        "angina": 0,
+        "st": 2.4,
+        "slope": 2,
+        "vessels": 0,
+        "thal": 3
+      },
+      "sklearn_probability": 0.20146475532259628,
+      "sklearn_class": "Absence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 45,
+        "sex": 1,
+        "cp": 4,
+        "bp": 104,
+        "chol": 208,
+        "fbs": 0,
+        "ekg": 2,
+        "hr": 148,
+        "angina": 1,
+        "st": 3,
+        "slope": 2,
+        "vessels": 0,
+        "thal": 3
+      },
+      "sklearn_probability": 0.6520219981493467,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 52,
+        "sex": 1,
+        "cp": 4,
+        "bp": 108,
+        "chol": 233,
+        "fbs": 1,
+        "ekg": 0,
+        "hr": 147,
+        "angina": 0,
+        "st": 0.1,
+        "slope": 1,
+        "vessels": 3,
+        "thal": 7
+      },
+      "sklearn_probability": 0.9448884056810736,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 70.0,
+        "sex": 1,
+        "total_bilirubin": 1.3,
+        "direct_bilirubin": 0.4,
+        "alkaline_phosphatase": 358.0,
+        "alt": 19.0,
+        "ast": 14.0,
+        "total_proteins": 6.1,
+        "albumin": 2.8,
+        "ag_ratio": 0.8
+      },
+      "sklearn_probability": 0.7518042720658795,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 24.0,
+        "sex": 1,
+        "total_bilirubin": 0.7,
+        "direct_bilirubin": 0.2,
+        "alkaline_phosphatase": 218.0,
+        "alt": 47.0,
+        "ast": 26.0,
+        "total_proteins": 6.6,
+        "albumin": 3.3,
+        "ag_ratio": 1.0
+      },
+      "sklearn_probability": 0.5112784818247111,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 37.0,
+        "sex": 1,
+        "total_bilirubin": 1.8,
+        "direct_bilirubin": 0.8,
+        "alkaline_phosphatase": 145.0,
+        "alt": 62.0,
+        "ast": 58.0,
+        "total_proteins": 5.7,
+        "albumin": 2.9,
+        "ag_ratio": 1.0
+      },
+      "sklearn_probability": 0.6774965798278942,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 37.0,
+        "sex": 1,
+        "total_bilirubin": 0.8,
+        "direct_bilirubin": 0.2,
+        "alkaline_phosphatase": 195.0,
+        "alt": 60.0,
+        "ast": 40.0,
+        "total_proteins": 8.2,
+        "albumin": 5.0,
+        "ag_ratio": 1.5
+      },
+      "sklearn_probability": 0.6128240350297947,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 35.0,
+        "sex": 1,
+        "total_bilirubin": 1.6,
+        "direct_bilirubin": 0.7,
+        "alkaline_phosphatase": 157.0,
+        "alt": 15.0,
+        "ast": 44.0,
+        "total_proteins": 5.2,
+        "albumin": 2.5,
+        "ag_ratio": 0.9
+      },
+      "sklearn_probability": 0.4943529229012323,
+      "sklearn_class": "No liver disease"
     }
   ],
   "symptom_cases": [

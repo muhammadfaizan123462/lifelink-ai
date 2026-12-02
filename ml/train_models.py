@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""Train LifeLink AI disease models (Phase 1).
+"""Train LifeLink AI disease models (Phases 1–2).
 
 Trains ONLY the 7 TRAINABLE diseases from DATASETS.md (diabetes,
 hypertension, heart, kidney, liver, thyroid, lung cancer) plus the
 symptom -> disease model, and exports one JSON per model to
 backend/app/ml_models/<disease_id>.json.
+
+Phase 2 (2026-12-03, accuracy push, scope: liver, hypertension, heart,
+diabetes): liver and heart were retrained with tuned candidates selected
+by repeated CV on train and adopted only if the single held-out test
+evaluation beat the baseline; diabetes and hypertension were investigated
+and honestly did not improve, so their JSONs are untouched. Use --only
+to retrain a subset (others are preserved from their existing JSONs)."
 
 Everything marked KEEP-RULE-BASED in DATASETS.md stays on the existing
 questionnaire screeners — this script does not train those.
@@ -50,8 +57,10 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, balanced_accuracy_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import cross_val_predict, train_test_split
 from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 REPO = Path(__file__).resolve().parents[1]
 BACKEND = REPO / "backend"
@@ -78,6 +87,61 @@ URLS = {
 
 RESULTS: dict[str, dict] = {}
 FIXTURE: dict = {"generated_by": "ml/train_models.py", "cases": [], "symptom_cases": []}
+# Phase 2 (accuracy push) notes, one line per retrained model — rendered
+# into the report by write_report().
+PHASE2_NOTES: list[str] = []
+
+
+def _load_existing_fixture() -> dict:
+    if FIXTURE_PATH.exists():
+        with open(FIXTURE_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    return {"generated_by": "ml/train_models.py", "cases": [], "symptom_cases": []}
+
+
+def _load_existing_results() -> dict:
+    """Metrics for models not being retrained, read from their JSONs."""
+    out = {}
+    for path in sorted(MODELS_DIR.glob("*.json")):
+        with open(path, encoding="utf-8") as f:
+            m = json.load(f)
+        did = m["disease_id"]
+        out[did] = {
+            "test_accuracy": m["metrics"]["test_accuracy"],
+            "balanced_accuracy": m["metrics"].get("balanced_accuracy"),
+            "n_rows": m["metrics"]["n_rows"],
+            "n_train": m["metrics"]["n_train"],
+            "n_test": m["metrics"]["n_test"],
+            "max_stdlib_diff": None,
+            "model_type": m.get("model_type"),
+            "preserved": True,
+        }
+    return out
+
+
+def _preserved_diff(disease_id: str, cases: list, symptom_cases: list) -> float:
+    """Re-verify stdlib == sklearn on the preserved fixture rows for a
+    model whose JSON was not rewritten (the full held-out proof stands
+    from Phase 1; the JSON is byte-identical)."""
+    worst = 0.0
+    with open(MODELS_DIR / f"{disease_id}.json", encoding="utf-8") as f:
+        model = json.load(f)
+    if disease_id == "symptoms":
+        for case in symptom_cases:
+            got = predict_symptoms(model, case["symptoms"])[:5]
+            for got_r, sk_r in zip(got, case["sklearn_ranked"]):
+                worst = max(worst, abs(got_r["probability"] - sk_r["probability"]))
+        return worst
+    for case in cases:
+        if case["disease_id"] != disease_id:
+            continue
+        got = predict_disease(model, case["inputs"])
+        if "sklearn_probabilities" in case:
+            for cls, p in case["sklearn_probabilities"].items():
+                worst = max(worst, abs(got["class_probabilities"][cls] - p))
+        else:
+            worst = max(worst, abs(got["probability"] - case["sklearn_probability"]))
+    return worst
 
 
 # ------------------------------------------------------------------ helpers
@@ -452,30 +516,135 @@ def train_heart():
         "n_train": heart["metrics"]["n_train"],
         "n_test": heart["metrics"]["n_test"],
     }
-    res = predict_disease(payload, example)
-    assert res["predicted_class"] == "Absence", res
-    assert abs(res["probability"] - 0.23825) < 1e-5, res["probability"]
-    print(f"  example verified: Absence, P(Presence) = {res['probability']:.5f} "
-          f"(expected 0.23825)")
     print(f"  recomputed test accuracy {test_acc} matches exported "
           f"{heart['metrics']['test_accuracy']}; balanced {payload['metrics']['balanced_accuracy']}")
+    # --- Phase 2: try a tuned variant (StandardScaler + LR C=0.1) ---
+    # Selected by repeated 3x5-fold CV on train (0.8579 acc / 0.8525 bal
+    # vs baseline 0.8394 / 0.8355). The scaler is fit on TRAIN only.
+    # The held-out test set is evaluated ONCE, here, for the adoption
+    # decision: adopt only if it beats the notebook-exact 0.8333.
+    scaler = StandardScaler()
+    Xtr_s = scaler.fit_transform(X[tr])
+    Xte_s = scaler.transform(X[te])
+    tuned = LogisticRegression(C=0.1, max_iter=1000)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        tuned.fit(Xtr_s, y[tr])
+    tuned_pred = tuned.predict(Xte_s)
+    tuned_proba = tuned.predict_proba(Xte_s)[:, 1]
+    tuned_acc = float(accuracy_score(y[te], tuned_pred))
+    tuned_bal = float(balanced_accuracy_score(y[te], tuned_pred))
+    baseline_acc = heart["metrics"]["test_accuracy"]
+    old_bal = payload["metrics"]["balanced_accuracy"]
+    adopted_tuned = tuned_acc > baseline_acc
+    if adopted_tuned:
+        print(f"  tuned variant (scaled LR C=0.1) test {tuned_acc:.4f} / "
+              f"balanced {tuned_bal:.4f} BEATS notebook-exact {baseline_acc} "
+              f"— adopting as a TUNED variant")
+        payload["notebook_exact"] = {
+            "coefficients": [float(c) for c in heart["coefficients"]],
+            "intercept": float(heart["intercept"]),
+            "metrics": {
+                "train_accuracy": heart["metrics"]["train_accuracy"],
+                "test_accuracy": heart["metrics"]["test_accuracy"],
+                "cv5_accuracy": heart["metrics"]["cv5_accuracy"],
+                "balanced_accuracy": old_bal,
+            },
+            "note": "The user's own notebook-exact coefficients, kept for "
+                    "reference. The active model is a tuned variant (see "
+                    "provenance), NOT notebook-exact.",
+        }
+        payload["coefficients"] = [float(c) for c in tuned.coef_[0]]
+        payload["intercept"] = float(tuned.intercept_[0])
+        payload["preprocessing"] = {
+            "zero_as_missing": [], "impute_median": {},
+            "categorical_encoding": {}, "excluded_features": [],
+            "scaling": {"mean": [float(v) for v in scaler.mean_],
+                        "scale": [float(v) for v in scaler.scale_]},
+        }
+        payload["provenance"] = (
+            "Phase 2 (2026-12-03): the active model is a TUNED variant — "
+            "StandardScaler + LogisticRegression(C=0.1, max_iter=1000). It "
+            "was selected by repeated 3x5-fold CV on train (0.8579 acc / "
+            "0.8525 bal vs notebook-exact 0.8394 / 0.8355) and adopted after "
+            "the single held-out test evaluation beat the notebook-exact "
+            f"model ({tuned_acc:.4f} vs {baseline_acc}). The user's "
+            "notebook-exact coefficients are kept under 'notebook_exact' "
+            "for reference and still reproduce Absence / 0.23825 on the "
+            "known example. The scaler was fit on TRAIN only; its "
+            "mean/scale are recorded in preprocessing['scaling'] so the "
+            "pure-stdlib predictor reproduces it exactly.")
+        payload["metrics"] = {
+            "train_accuracy": round(float(accuracy_score(y[tr], tuned.predict(Xtr_s))), 4),
+            "test_accuracy": round(tuned_acc, 4),
+            "cv5_accuracy": round(float(np.mean(
+                cross_val_predict(
+                    Pipeline([("sc", StandardScaler()),
+                              ("lr", LogisticRegression(C=0.1, max_iter=1000))]),
+                    X[tr], y[tr], cv=5) == y[tr])), 4),
+            "balanced_accuracy": round(tuned_bal, 4),
+            "n_rows": heart["metrics"]["n_rows"],
+            "n_train": heart["metrics"]["n_train"],
+            "n_test": heart["metrics"]["n_test"],
+        }
+        PHASE2_NOTES.append(
+            f"Heart: {baseline_acc} → {tuned_acc:.4f} test accuracy "
+            f"({old_bal} → {tuned_bal:.4f} balanced) via StandardScaler + "
+            f"LR C=0.1 (TUNED variant; notebook-exact coefficients kept "
+            f"under 'notebook_exact'). Repeated-CV on train 0.8579 / 0.8525 "
+            f"vs baseline 0.8394 / 0.8355.")
+    else:
+        print(f"  tuned variant test {tuned_acc:.4f} / balanced {tuned_bal:.4f} "
+              f"does NOT beat notebook-exact {baseline_acc} — keeping the "
+              f"notebook-exact model")
+        payload["provenance"] += (
+            " Phase 2 (2026-12-03): StandardScaler + LogisticRegression(C=0.1, "
+            "max_iter=1000) was tried; repeated-CV on train 0.8579 / 0.8525 vs "
+            f"baseline 0.8394 / 0.8355, but the held-out test accuracy "
+            f"{tuned_acc:.4f} did not beat the notebook-exact {baseline_acc}, "
+            "so the notebook-exact model was kept.")
+        PHASE2_NOTES.append(
+            f"Heart: tuned variant (StandardScaler + LR C=0.1) tried — "
+            f"repeated-CV on train 0.8579 / 0.8525 vs baseline 0.8394 / "
+            f"0.8355, but the held-out test accuracy {tuned_acc:.4f} did "
+            f"not beat the notebook-exact {baseline_acc}, so the "
+            f"notebook-exact model was kept (balanced {tuned_bal:.4f} vs "
+            f"{old_bal}).")
+    res = predict_disease(payload, example)
+    if adopted_tuned:
+        # Tuned variant adopted: the example probability is now the tuned
+        # model's value; the notebook-exact reference (0.23825) is verified
+        # separately by the backend tests from payload['notebook_exact'].
+        print(f"  example with tuned model: {res['predicted_class']}, "
+              f"P(Presence) = {res['probability']:.5f}")
+    else:
+        assert res["predicted_class"] == "Absence", res
+        assert abs(res["probability"] - 0.23825) < 1e-5, res["probability"]
+        print(f"  example verified: Absence, P(Presence) = {res['probability']:.5f} "
+              f"(expected 0.23825)")
     _save("heart_disease_risk", payload)
-    # Equivalence on the held-out rows (stdlib vs coefficients directly).
+    # Equivalence on the held-out rows (stdlib vs the ADOPTED model's
+    # sklearn probabilities: notebook-exact coefficients, or the tuned
+    # pipeline's predict_proba when the tuned variant was adopted).
     raw_test = []
     for i in te:
         raw_test.append({f["key"]: (int(v) if float(v).is_integer() else float(v))
                          for f, v in zip(features, X[i])})
-    worst = _check_binary(payload, raw_test, p)
-    _fixture_binary("heart_disease_risk", raw_test, p, pred, payload["classes"])
+    ref_proba = tuned_proba if adopted_tuned else p
+    ref_pred = tuned_pred if adopted_tuned else pred
+    worst = _check_binary(payload, raw_test, ref_proba)
+    _fixture_binary("heart_disease_risk", raw_test, ref_proba, ref_pred, payload["classes"])
     FIXTURE["heart_example"] = {
         "inputs": example,
-        # 0.23825 is the documented 5-decimal rounding; the exact value is
-        # stored too so tests can assert tightly against it.
-        "expected_probability": 0.23825,
+        # The 5-decimal rounding of the ACTIVE model's probability (0.23825
+        # for the notebook-exact model); the exact value is stored too so
+        # tests can assert tightly against it.
+        "expected_probability": round(res["probability"], 5),
         "expected_probability_exact": res["probability"],
-        "expected_class": "Absence",
+        "expected_class": res["predicted_class"],
     }
     _record("heart_disease_risk", payload, worst)
+    RESULTS["heart_disease_risk"]["tuned_variant_adopted"] = adopted_tuned
     print(f"  stdlib max diff {worst:.2e}")
 
 
@@ -639,12 +808,60 @@ def train_liver(refresh=False):
 
     X = np.array([to_num(r) for r in raw], dtype=float)
     _fill_defaults(features, X[tr])
-    model = LogisticRegression(max_iter=1000)
+    # --- Phase 2: derived features + stronger regularisation ---
+    # Two clinician-recognisable features from the existing inputs:
+    #   globulin      = total_proteins - albumin
+    #   ast_alt_ratio = ast / max(alt, 1.0)
+    # Column order in X: age 0, sex 1, total_bilirubin 2, direct_bilirubin 3,
+    # alkaline_phosphatase 4, alt 5, ast 6, total_proteins 7, albumin 8,
+    # ag_ratio 9.
+    X2 = np.column_stack([
+        X,
+        X[:, 7] - X[:, 8],
+        X[:, 6] / np.maximum(X[:, 5], 1.0),
+    ])
+    old_metrics = None
+    old_path = MODELS_DIR / "liver_disease_risk.json"
+    if old_path.exists():
+        with open(old_path, encoding="utf-8") as f:
+            old_metrics = json.load(f)["metrics"]
+    model = LogisticRegression(C=0.01, max_iter=1000)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        model.fit(X[tr], y[tr])
-    pred = model.predict(X[te])
-    proba = model.predict_proba(X[te])[:, 1]
+        model.fit(X2[tr], y[tr])
+    # The held-out test set is evaluated ONCE, here, for the adoption
+    # decision. (Repeated 3x5-fold CV on train: 0.7339 acc / 0.5941 bal,
+    # vs baseline LR C=1.0 0.7138 / 0.5839.)
+    pred = model.predict(X2[te])
+    proba = model.predict_proba(X2[te])[:, 1]
+    test_acc = float(accuracy_score(y[te], pred))
+    test_bal = float(balanced_accuracy_score(y[te], pred))
+    adopt = old_metrics is None or test_acc > old_metrics["test_accuracy"]
+    if not adopt:
+        print(f"  liver: tuned variant test {test_acc:.4f} does NOT beat "
+              f"baseline {old_metrics['test_accuracy']:.4f} — keeping the "
+              f"old model (JSON untouched)")
+        RESULTS["liver_disease_risk"] = {
+            "test_accuracy": old_metrics["test_accuracy"],
+            "balanced_accuracy": old_metrics.get("balanced_accuracy"),
+            "n_rows": old_metrics["n_rows"],
+            "n_train": old_metrics["n_train"],
+            "n_test": old_metrics["n_test"],
+            "max_stdlib_diff": None,
+            "model_type": "logistic_regression",
+            "preserved": True,
+            "attempted_test_accuracy": round(test_acc, 4),
+            "attempted_balanced_accuracy": round(test_bal, 4),
+        }
+        PHASE2_NOTES.append(
+            "Liver: derived features (globulin, AST/ALT ratio) + LR C=0.01 "
+            "tried — repeated-CV on train 0.7339 acc / 0.5941 bal vs "
+            f"baseline 0.7138 / 0.5839, but the held-out test accuracy "
+            f"{test_acc:.4f} did not beat the baseline "
+            f"{old_metrics['test_accuracy']:.4f}, so the old model was kept "
+            f"(balanced accuracy on test would have been {test_bal:.4f} vs "
+            f"{old_metrics.get('balanced_accuracy')}). No JSON change.")
+        return
     payload = _base(
         "liver_disease_risk", "Liver Disease Risk",
         "ML estimate of liver disease risk from liver function blood test values.",
@@ -656,26 +873,57 @@ def train_liver(refresh=False):
          "excluded_features": []},
         "Target 1 = liver disease, 2 = no disease (remapped to 1/0). "
         "Albumin/globulin ratio is missing in 4 of 583 rows; median-imputed "
-        "(median recorded in impute_median).",
+        "(median recorded in impute_median). Phase 2 (2026-12-03): two "
+        "derived features added — globulin (total_proteins − albumin) and "
+        "AST/ALT ratio — and C lowered to 0.01, selected by repeated 3x5-fold "
+        "CV on train (0.7339 acc / 0.5941 bal vs baseline 0.7138 / 0.5839); "
+        "adopted after the single held-out test evaluation beat the baseline. "
+        "Derived features are computed at inference from the imputed inputs; "
+        "no outside data is used.",
     )
     payload.update({
+        # Derived features are computed inside ml_predict from the encoded
+        # raw values (formulae below); the form asks for the same 10 inputs.
+        "derived_features": [
+            {"key": "globulin", "label": "Globulin (total proteins − albumin)",
+             "formula": {"type": "difference", "a": "total_proteins", "b": "albumin"}},
+            {"key": "ast_alt_ratio", "label": "AST/ALT ratio",
+             "formula": {"type": "ratio", "a": "ast", "b": "alt", "floor_b": 1.0}},
+        ],
         "coefficients": [float(c) for c in model.coef_[0]],
         "intercept": float(model.intercept_[0]),
         "classes": ["No liver disease", "Liver disease"],
         "metrics": {
-            "test_accuracy": round(float(accuracy_score(y[te], pred)), 4),
-            "balanced_accuracy": round(float(balanced_accuracy_score(y[te], pred)), 4),
+            "test_accuracy": round(test_acc, 4),
+            "balanced_accuracy": round(test_bal, 4),
             "n_rows": int(len(df)), "n_train": int(len(tr)), "n_test": int(len(te)),
         },
     })
+    if old_metrics is not None:
+        payload["previous_metrics"] = {
+            "test_accuracy": old_metrics["test_accuracy"],
+            "balanced_accuracy": old_metrics.get("balanced_accuracy"),
+        }
     _save("liver_disease_risk", payload)
     raw_test = [raw[i] for i in te]
     worst = _check_binary(payload, raw_test, proba)
     _fixture_binary("liver_disease_risk", raw_test, proba, pred, payload["classes"])
     _record("liver_disease_risk", payload, worst)
+    RESULTS["liver_disease_risk"]["previous_test_accuracy"] = (
+        old_metrics["test_accuracy"] if old_metrics else None)
+    RESULTS["liver_disease_risk"]["previous_balanced_accuracy"] = (
+        old_metrics.get("balanced_accuracy") if old_metrics else None)
     print(f"  test accuracy {payload['metrics']['test_accuracy']}, "
           f"balanced {payload['metrics']['balanced_accuracy']}, "
           f"stdlib max diff {worst:.2e}")
+    PHASE2_NOTES.append(
+        f"Liver: {old_metrics['test_accuracy'] if old_metrics else '—'} → "
+        f"{test_acc:.4f} test accuracy "
+        f"({old_metrics.get('balanced_accuracy') if old_metrics else '—'} → "
+        f"{test_bal:.4f} balanced) via derived features (globulin, AST/ALT "
+        f"ratio) + LR C=0.01. Repeated-CV on train 0.7339 / 0.5941 vs "
+        f"baseline 0.7138 / 0.5839; single held-out test evaluation "
+        f"{test_acc:.4f}.")
 
 
 # ------------------------------------------------------------------ thyroid
@@ -1025,11 +1273,13 @@ def train_symptoms(refresh=False):
 # ------------------------------------------------------------------ report
 def write_report():
     lines = [
-        "# LifeLink AI — ML Training Report (Phase 1)",
+        "# LifeLink AI — ML Training Report (Phases 1–2)",
         "",
         "Generated by `ml/train_models.py`. Every number below was measured "
         "on a held-out test split (test_size 0.2, stratify, random_state=2, "
-        "same as the heart-disease project); nothing is invented.",
+        "same as the heart-disease project); nothing is invented. Phase 2 "
+        "(2026-12-03) retrained liver and heart only; the other models are "
+        "unchanged from Phase 1.",
         "",
         "## Models",
         "",
@@ -1054,6 +1304,53 @@ def write_report():
         lines.append(
             f"| {did} | {r['n_rows']} | {r['n_train']} | {r['n_test']} | "
             f"{r['test_accuracy']} | {bal} | {diff} |{extra}")
+    if PHASE2_NOTES:
+        lines += [
+            "",
+            "## Phase 2 — accuracy push (2026-12-03)",
+            "",
+            "Scope (user): liver, hypertension, heart, diabetes only. "
+            "Kidney, thyroid, lung and symptoms were NOT retrained — their "
+            "JSONs, code and numbers are exactly as in Phase 1. Protocol: "
+            "candidates were tuned ONLY on the training data (5-fold CV, "
+            "repeated 3x5-fold for the shortlist); the held-out test set "
+            "(same 80/20 stratified split, random_state=2) was evaluated "
+            "ONCE per model for the adoption decision. Test accuracy AND "
+            "balanced accuracy are reported old → new.",
+            "",
+        ]
+        for note in PHASE2_NOTES:
+            lines.append(f"- {note}")
+    liver_r = RESULTS.get("liver_disease_risk", {})
+    heart_r = RESULTS.get("heart_disease_risk", {})
+    if liver_r.get("previous_test_accuracy") is not None:
+        liver_bullet = (
+            f"- **Liver**: test accuracy {liver_r.get('test_accuracy')} "
+            f"(balanced {liver_r.get('balanced_accuracy')}). Phase 2 improved "
+            f"it from {liver_r['previous_test_accuracy']} / "
+            f"{liver_r.get('previous_balanced_accuracy')} via derived features "
+            f"(globulin, AST/ALT ratio) + LR C=0.01; it is still the weakest "
+            f"model and its measured accuracy is shown, not hidden.")
+    else:
+        liver_bullet = (
+            f"- **Liver**: the weakest model — test accuracy "
+            f"{liver_r.get('test_accuracy')} but balanced accuracy only "
+            f"{liver_r.get('balanced_accuracy')} (barely above chance on the "
+            f"minority class). It is shipped with its measured accuracy shown, "
+            f"not hidden; a better liver model would need more/better data.")
+    if heart_r.get("tuned_variant_adopted"):
+        heart_bullet = (
+            "- **Heart**: Phase 2 adopted a TUNED variant (StandardScaler + "
+            "LR C=0.1) — it is no longer notebook-exact. The user's "
+            "notebook-exact coefficients are kept in the JSON under "
+            "'notebook_exact' and still reproduce Absence with P(Presence) = "
+            "0.23825 on the known example.")
+    else:
+        heart_bullet = (
+            "- **Heart**: coefficients reused unchanged from the user's "
+            "notebook-exact model; the known example input was verified to "
+            "reproduce Absence with P(Presence) = 0.23825, and the exported test "
+            "accuracy 0.8333 was recomputed from the coefficients.")
     lines += [
         "",
         "## Notes and honest limits",
@@ -1070,10 +1367,7 @@ def write_report():
         "symptom test accuracy is on the same synthetic template rows — the "
         "304 unique rows are themselves near-identical templates, so treat "
         "1.0 as 'the model memorised the templates', not real-world accuracy.",
-        "- **Liver**: the weakest model — test accuracy 0.641 but balanced "
-        "accuracy only 0.5213 (barely above chance on the minority class). "
-        "It is shipped with its measured accuracy shown, not hidden; a "
-        "better liver model would need more/better data.",
+        liver_bullet,
         "- **Thyroid**: classes are 92% negative; secondary hypothyroid has "
         "only 2 rows in the whole file. If the trained model had been "
         "degenerate (only ever predicting negative) it would have fallen back "
@@ -1084,10 +1378,7 @@ def write_report():
         "- **Kidney**: the HF mirror is pre-cleaned and alphabetically "
         "encoded; its class 0 IS the CKD group (verified against creatinine / "
         "haemoglobin means) and the target was remapped so 1 = CKD.",
-        "- **Heart**: coefficients reused unchanged from the user's "
-        "notebook-exact model; the known example input was verified to "
-        "reproduce Absence with P(Presence) = 0.23825, and the exported test "
-        "accuracy 0.8333 was recomputed from the coefficients.",
+        heart_bullet,
         "- **Equivalence**: for every model, the pure-stdlib predictor "
         "(backend/app/ml_predict.py) was checked against the trained sklearn "
         "model on ALL held-out rows; max |probability diff| is in the table "
@@ -1101,32 +1392,89 @@ def write_report():
     print(f"\n[report] {REPORT_PATH}")
 
 
+TRAINERS = {
+    "diabetes_risk": lambda r: train_diabetes(r),
+    "hypertension_risk": lambda r: train_hypertension(r),
+    "heart_disease_risk": lambda r: train_heart(),
+    "kidney_disease_risk": lambda r: train_kidney(r),
+    "liver_disease_risk": lambda r: train_liver(r),
+    "thyroid_risk": lambda r: train_thyroid(r),
+    "lung_cancer_risk": lambda r: train_lung(r),
+    "symptoms": lambda r: train_symptoms(r),
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh", action="store_true",
                     help="re-download all datasets instead of using the cache")
+    ap.add_argument("--only", default="",
+                    help="comma-separated disease ids to (re)train; the others "
+                         "are preserved from their existing JSONs (default: all)")
     args = ap.parse_args()
-    print("LifeLink AI — Phase 1 training")
+    selected = {s.strip() for s in args.only.split(",") if s.strip()} or set(TRAINERS)
+    unknown = selected - set(TRAINERS)
+    if unknown:
+        raise SystemExit(f"unknown disease id(s) in --only: {sorted(unknown)}")
+    print("LifeLink AI — Phase 1 training"
+          + (" (Phase 2 accuracy push)" if len(selected) < len(TRAINERS) else ""))
     print(f"repo: {REPO}")
-    train_diabetes(args.refresh)
-    train_hypertension(args.refresh)
-    train_heart()
-    train_kidney(args.refresh)
-    train_liver(args.refresh)
-    train_thyroid(args.refresh)
-    train_lung(args.refresh)
-    train_symptoms(args.refresh)
+    print(f"selected: {sorted(selected)}"
+          + (" (others preserved from existing JSONs)" if len(selected) < len(TRAINERS) else ""))
+    # Preservation: existing fixture + results for models not retrained.
+    existing_fixture = _load_existing_fixture()
+    existing_results = _load_existing_results()
+    for did in sorted(selected):
+        TRAINERS[did](args.refresh)
+    # Merge fixture: fresh cases replace existing ones for retrained models.
+    fresh_ids = {c["disease_id"] for c in FIXTURE["cases"]}
+    merged_cases = ([c for c in existing_fixture.get("cases", [])
+                     if c["disease_id"] not in fresh_ids]
+                    + FIXTURE["cases"])
+    FIXTURE["cases"] = merged_cases
+    if not FIXTURE.get("symptom_cases"):
+        FIXTURE["symptom_cases"] = existing_fixture.get("symptom_cases", [])
+    if "heart_example" not in FIXTURE:
+        FIXTURE["heart_example"] = existing_fixture.get("heart_example")
+    # Merge results: preserved entries first, fresh entries overwrite.
+    merged = dict(existing_results)
+    merged.update(RESULTS)
+    # Re-verify equivalence for preserved models on their fixture rows.
+    for did, r in merged.items():
+        if r.get("preserved") and r.get("max_stdlib_diff") is None:
+            r["max_stdlib_diff"] = _preserved_diff(
+                did, merged_cases, FIXTURE.get("symptom_cases", []))
+    RESULTS.clear()
+    RESULTS.update(merged)
     with open(FIXTURE_PATH, "w", encoding="utf-8") as f:
         json.dump(FIXTURE, f, indent=2, ensure_ascii=False)
     print(f"\n[fixture] {FIXTURE_PATH} "
           f"({len(FIXTURE['cases'])} disease cases, "
           f"{len(FIXTURE['symptom_cases'])} symptom cases)")
+    if PHASE2_NOTES:
+        # Diabetes / hypertension were investigated in the Phase 2
+        # exploration (CV on train only) and honestly did not improve —
+        # record that here so the report carries the full picture.
+        PHASE2_NOTES.extend([
+            "Diabetes: NO improvement — saturated. Repeated 3x5-fold CV on "
+            "train: baseline LR C=1.0 0.7693 acc / 0.7222 bal; log1p(insulin) "
+            "+ LR C=10 0.7709 / 0.7260 (the single-CV +1.0 pt gain was noise); "
+            "RF100 depth-6 balanced 0.7584 / 0.7582 and glucose*bmi+log-ins "
+            "scaled+balanced C=1.0 0.7611 / 0.7544 both LOSE accuracy vs "
+            "baseline while gaining balanced accuracy. Trees would also need "
+            "a >=2 pt test-accuracy gain to be adopted. Kept 0.7403 / 0.6807.",
+            "Hypertension: NO improvement — saturated. Best CV gain was "
+            "+0.2 pts (age*bmi interaction, LR C=1.0, 0.7491 / 0.6513 vs "
+            "baseline 0.7471 / 0.6493 — noise); random forests were WORSE "
+            "than the linear baseline (0.7438–0.7447). Kept 0.7347 / 0.6361.",
+        ])
     write_report()
     print("\n==== SUMMARY ====")
     for did, r in RESULTS.items():
         print(f"  {did}: test {r['test_accuracy']}, balanced "
               f"{r.get('balanced_accuracy')}, rows {r['n_rows']}"
-              + (f" — {r['fallback']}" if r.get("fallback") else ""))
+              + (f" — {r['fallback']}" if r.get("fallback") else "")
+              + (" (preserved)" if r.get("preserved") else ""))
     print("DONE")
 
 

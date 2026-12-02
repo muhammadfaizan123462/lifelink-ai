@@ -201,8 +201,37 @@ def predict_disease(model: dict, inputs: dict) -> dict:
                           class (binary: the positive class's coefficients)
     For multinomial models the JSON names a negative_class; probability is
     the chance of ANY disease class, which is what the risk band is about.
+
+    Two optional preprocessing stages, both recorded in the model JSON
+    (Phase 2): derived features (computed from the encoded raw values,
+    e.g. AST/ALT ratio) and per-feature scaling (StandardScaler mean/scale
+    recorded in preprocessing["scaling"]). They are applied to the working
+    vector in that order; the returned "encoded" dict keeps the raw
+    (pre-transform) values for display, while "contributions" use the
+    transformed values that actually enter the linear score.
     """
     vector, by_key = encode_inputs(model, inputs)
+    derived_defs = model.get("derived_features") or []
+    for d in derived_defs:
+        formula = d["formula"]
+        if formula["type"] == "ratio":
+            denom = by_key[formula["b"]]
+            if formula.get("floor_b") is not None:
+                denom = max(denom, float(formula["floor_b"]))
+            value = by_key[formula["a"]] / denom
+        elif formula["type"] == "difference":
+            value = by_key[formula["a"]] - by_key[formula["b"]]
+        else:
+            raise ValueError(f"unknown derived formula {formula['type']!r}")
+        by_key[d["key"]] = value
+        vector.append(value)
+    scaling = (model.get("preprocessing") or {}).get("scaling")
+    if scaling:
+        mean = scaling["mean"]
+        scale = scaling["scale"]
+        if len(mean) != len(vector) or len(scale) != len(vector):
+            raise ValueError("scaling length does not match feature vector")
+        vector = [(x - m) / s for x, m, s in zip(vector, mean, scale)]
     model_type = model["model_type"]
     classes: list[str] = model["classes"]
     if model_type == "logistic_regression":
@@ -210,12 +239,16 @@ def predict_disease(model: dict, inputs: dict) -> dict:
         intercepts = model["intercept"]
         if isinstance(coefs[0], (int, float)):
             # Binary: one coefficient row, classes [negative, positive].
+            if len(coefs) != len(vector):
+                raise ValueError("coefficients length does not match feature vector")
             z = float(intercepts) + sum(c * x for c, x in zip(coefs, vector))
             p_pos = sigmoid(z)
             probs = [1.0 - p_pos, p_pos]
             coef_row = coefs
         else:
             # Multinomial: one coefficient row per class.
+            if any(len(row) != len(vector) for row in coefs):
+                raise ValueError("coefficients length does not match feature vector")
             scores = [
                 float(inter) + sum(c * x for c, x in zip(row, vector))
                 for row, inter in zip(coefs, intercepts)
@@ -232,9 +265,9 @@ def predict_disease(model: dict, inputs: dict) -> dict:
         probability = probs[1]
     else:
         probability = max(probs)
+    all_keys = [f["key"] for f in model["features"]] + [d["key"] for d in derived_defs]
     contributions = {
-        f["key"]: float(c) * by_key[f["key"]]
-        for f, c in zip(model["features"], coef_row)
+        key: float(c) * v for key, c, v in zip(all_keys, coef_row, vector)
     }
     return {
         "probability": probability,
