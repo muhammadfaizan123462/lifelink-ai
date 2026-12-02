@@ -26,9 +26,9 @@ export default function Login() {
 
   return (
     <div className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Log in</h1>
+      <h1 className="page-title mb-4">Log in</h1>
       <form onSubmit={submit} className="card flex flex-col gap-3">
-        {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded">{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
         <div>
           <label className="label">Email</label>
           <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

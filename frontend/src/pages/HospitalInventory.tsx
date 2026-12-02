@@ -4,6 +4,7 @@ import { formatDateTime, hospitalApi, InventoryItem } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
+import PageHeader from '../components/PageHeader'
 
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
@@ -35,7 +36,7 @@ export default function HospitalInventory() {
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
-  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to update inventory.</p>
   if (!allowed) return <EmptyState title="Staff or admin only" body="Only hospital staff and admins can update inventory." />
 
@@ -62,11 +63,13 @@ export default function HospitalInventory() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">Update Inventory</h1>
-      <p className="text-sm text-gray-500 mb-4">Only report stock you have actually verified. Anything unverified must stay “unconfirmed” — never invent stock.</p>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
-      <h2 className="text-lg font-bold mb-2">Blood groups</h2>
+      <PageHeader
+        title="Update Inventory"
+        sub="Only report stock you have actually verified. Anything unverified must stay “unconfirmed” — never invent stock."
+      />
+      {error && <div className="alert alert-error mb-3">{error}</div>}
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
+      <h2 className="text-lg font-bold tracking-tight mb-2">Blood groups</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         {GROUPS.map((g) => (
           <div key={g} className="card">
@@ -94,9 +97,9 @@ export default function HospitalInventory() {
       </div>
       <button className="btn btn-primary mb-6" onClick={saveBlood} disabled={busy}>{busy ? 'Saving…' : 'Save blood inventory'}</button>
 
-      <h2 className="text-lg font-bold mb-2">Medical supplies (current)</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">Medical supplies (current)</h2>
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : supplies.length === 0 ? (
         <p className="text-sm text-gray-500">No supplies recorded for this hospital.</p>
       ) : (
@@ -111,7 +114,7 @@ export default function HospitalInventory() {
           ))}
         </div>
       )}
-      <p className="text-xs text-gray-400 mt-4">Supply updates use the same inventory endpoint; add supplies through the hospital staff dashboard flow when the API supports it.</p>
+      <p className="text-xs text-gray-500 mt-4">Supply updates use the same inventory endpoint; add supplies through the hospital staff dashboard flow when the API supports it.</p>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { communityApi, formatDateTime, plural, CommunityPost } from '../api'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
+import PageHeader from '../components/PageHeader'
 
 const CATEGORIES = [
   '', 'blood_donation', 'general_donations', 'medical_assistance', 'organ_donation_education',
@@ -32,10 +33,10 @@ export default function CommunityFeed() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
-        <h1 className="text-2xl font-bold">Community</h1>
-        <Link to="/community/new" className="btn btn-primary">Create Post</Link>
-      </div>
+      <PageHeader
+        title="Community"
+        actions={<Link to="/community/new" className="btn btn-primary">Create Post</Link>}
+      />
       <div className="card flex gap-3 flex-wrap items-end mb-4">
         <div>
           <label className="label">Category</label>
@@ -45,16 +46,16 @@ export default function CommunityFeed() {
         </div>
         <button className="btn btn-outline" onClick={() => communityApi.trending().then(setTrending).catch(() => {})}>Refresh trending</button>
       </div>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
+      {error && <div className="alert alert-error mb-4">{error}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-3">
           {loading ? (
-            <p className="text-sm text-gray-500">Loading...</p>
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
           ) : posts.length === 0 ? (
             <EmptyState title="No posts yet" body="Be the first to share something helpful." action={<Link to="/community/new" className="btn btn-primary">Create Post</Link>} />
           ) : (
             posts.map((p) => (
-              <Link key={p.id} to={`/community/${p.id}`} className="card block no-underline">
+              <Link key={p.id} to={`/community/${p.id}`} className="card card-link block no-underline">
                 <div className="flex gap-2 items-center flex-wrap">
                   <span className="font-semibold text-gray-900">{p.title}</span>
                   {p.status && p.status !== 'published' && <StatusBadge status={p.status} />}
@@ -62,7 +63,7 @@ export default function CommunityFeed() {
                 </div>
                 <p className="text-sm text-gray-500 mt-1">{p.category.replace(/_/g, ' ')}</p>
                 <p className="text-sm text-gray-700 mt-1 line-clamp-3">{p.body}</p>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-500 mt-2">
                   {plural(p.likes_count ?? 0, 'like')} · {plural(p.comments_count ?? 0, 'comment')} · {plural(p.shares_count ?? 0, 'share')}{p.created_at ? ` · ${formatDateTime(p.created_at)}` : ''}
                 </p>
               </Link>
@@ -70,15 +71,15 @@ export default function CommunityFeed() {
           )}
         </div>
         <div>
-          <h2 className="font-bold mb-2">Trending</h2>
+          <h2 className="font-bold tracking-tight text-gray-900 mb-2">Trending</h2>
           {loadingTrending ? (
-            <p className="text-sm text-gray-500">Loading...</p>
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
           ) : trending.length === 0 ? (
             <p className="text-sm text-gray-500">No trending posts yet.</p>
           ) : (
             <div className="space-y-2">
               {trending.map((p) => (
-                <Link key={p.id} to={`/community/${p.id}`} className="card block no-underline text-sm">
+                <Link key={p.id} to={`/community/${p.id}`} className="card card-link block no-underline text-sm">
                   <span className="font-semibold text-gray-900">{p.title}</span>
                   <span className="text-gray-500 block">{plural(p.likes_count ?? 0, 'like')}</span>
                 </Link>

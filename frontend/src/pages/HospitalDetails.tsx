@@ -30,8 +30,8 @@ export default function HospitalDetails() {
     hospitalApi.inventory(id).then(setInv).catch(() => {}).finally(() => setLoadingInv(false))
   }, [id])
 
-  if (error && !h) return <div className="bg-red-50 text-red-700 text-sm p-3 rounded">{error}</div>
-  if (!h) return <p className="text-gray-500">Loading…</p>
+  if (error && !h) return <div className="alert alert-error">{error}</div>
+  if (!h) return <div className="card" role="status" aria-label="Loading"><div className="skeleton h-6 w-1/2 mb-3" /><div className="skeleton h-4 w-full mb-2" /><div className="skeleton h-4 w-3/4" /></div>
 
   const { blood, supplies } = asLists(inv)
   // Latest verification time across all inventory (blood + supplies); '—' only when there is no inventory at all.
@@ -44,7 +44,7 @@ export default function HospitalDetails() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">{h.name}</h1>
+      <h1 className="page-title mb-1">{h.name}</h1>
       <div className="flex gap-2 flex-wrap mb-4">
         {h.is_verified ? <StatusBadge status="verified" /> : <StatusBadge status={h.verification_status || 'pending'} />}
         {h.has_blood_bank && <StatusBadge status="Blood bank" />}
@@ -63,13 +63,13 @@ export default function HospitalDetails() {
           {depts.length > 0 && (
             <div className="mt-3">
               <h3 className="font-semibold text-sm">Departments</h3>
-              <div className="flex gap-1 flex-wrap mt-1">{depts.map((d) => <span key={d} className="bg-gray-100 text-xs px-2 py-1 rounded">{d}</span>)}</div>
+              <div className="flex gap-1 flex-wrap mt-1">{depts.map((d) => <span key={d} className="chip">{d}</span>)}</div>
             </div>
           )}
           {(h.services || []).length > 0 && (
             <div className="mt-3">
               <h3 className="font-semibold text-sm">Services</h3>
-              <div className="flex gap-1 flex-wrap mt-1">{(h.services || []).map((s) => <span key={s} className="bg-teal-50 text-teal-800 text-xs px-2 py-1 rounded">{s}</span>)}</div>
+              <div className="flex gap-1 flex-wrap mt-1">{(h.services || []).map((s) => <span key={s} className="chip">{s}</span>)}</div>
             </div>
           )}
           <div className="mt-4 flex gap-2 flex-wrap">
@@ -80,10 +80,10 @@ export default function HospitalDetails() {
         {h.lat && h.lng && <MapView markers={[{ lat: h.lat, lng: h.lng, label: h.name }]} center={[h.lat, h.lng]} zoom={14} />}
       </div>
 
-      <h2 className="text-xl font-bold mb-2">Blood inventory</h2>
+      <h2 className="section-title mb-2">Blood inventory</h2>
       <p className="text-xs text-gray-500 mb-2">Stock is only shown as reported by hospital staff, with the time it was verified. Unconfirmed means it has not been verified.</p>
       {loadingInv ? (
-        <p className="text-sm text-gray-500 mb-4">Loading...</p>
+        <div className="space-y-2 mb-4" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : blood.length === 0 ? (
         <p className="text-sm text-gray-500 mb-4">No blood inventory reported for this hospital.</p>
       ) : (
@@ -99,9 +99,9 @@ export default function HospitalDetails() {
         </div>
       )}
 
-      <h2 className="text-xl font-bold mb-2">Medical supplies</h2>
+      <h2 className="section-title mb-2">Medical supplies</h2>
       {loadingInv ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : supplies.length === 0 ? (
         <p className="text-sm text-gray-500">No supplies reported for this hospital.</p>
       ) : (

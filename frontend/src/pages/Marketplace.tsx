@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { marketplaceApi, MarketplaceItem } from '../api'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
+import PageHeader from '../components/PageHeader'
 
 export default function Marketplace() {
   const [items, setItems] = useState<MarketplaceItem[]>([])
@@ -28,10 +29,10 @@ export default function Marketplace() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
-        <h1 className="text-2xl font-bold">Marketplace — Donated Medical Items</h1>
-        <Link to="/marketplace/new" className="btn btn-primary">Donate an Item</Link>
-      </div>
+      <PageHeader
+        title="Marketplace — Donated Medical Items"
+        actions={<Link to="/marketplace/new" className="btn btn-primary">Donate an Item</Link>}
+      />
       <div className="card flex gap-3 flex-wrap items-end mb-4">
         <div><label className="label">Category</label>
           <input className="input" placeholder="e.g. wheelchair" value={category} onChange={(e) => setCategory(e.target.value)} />
@@ -39,15 +40,15 @@ export default function Marketplace() {
         <div><label className="label">City</label><input className="input" placeholder="Peshawar" value={city} onChange={(e) => setCity(e.target.value)} /></div>
         <button className="btn btn-primary" onClick={load}>Filter</button>
       </div>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
+      {error && <div className="alert alert-error mb-4">{error}</div>}
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : items.length === 0 ? (
         <EmptyState title="No items available" body="Donated medical items will appear here." action={<Link to="/marketplace/new" className="btn btn-primary">Donate an item</Link>} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((it) => (
-            <Link key={it.id} to={`/marketplace/${it.id}`} className="card block no-underline">
+            <Link key={it.id} to={`/marketplace/${it.id}`} className="card card-link block no-underline">
               <div className="flex gap-2 items-center flex-wrap">
                 <span className="font-semibold text-gray-900">{it.title}</span>
                 <StatusBadge status={it.status} />

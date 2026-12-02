@@ -35,7 +35,7 @@ export default function FindDonors() {
   }
 
   // One pin per found donor that has coordinates; donors without lat/lng
-  // still appear in the list below, just with no pin. Plus a teal pin for
+  // still appear in the list below, just with no pin. Plus a slate pin for
   // the searched location itself (the coordinates this search ran against).
   const markers: MapMarker[] = [
     ...(results || [])
@@ -48,7 +48,7 @@ export default function FindDonors() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Find Donors</h1>
+      <h1 className="page-title mb-4">Find Donors</h1>
       <BloodDisclaimer />
       <form onSubmit={search} className="card flex gap-3 flex-wrap items-end mb-4">
         <div><label className="label">Blood group</label>
@@ -59,12 +59,12 @@ export default function FindDonors() {
         <div><label className="label">City</label><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></div>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Searching…' : 'Search'}</button>
       </form>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
-      {busy && <p className="text-sm text-gray-500 mb-4">Searching for donors…</p>}
+      {error && <div className="alert alert-error mb-4">{error}</div>}
+      {busy && <div className="space-y-2 mb-4" role="status" aria-label="Searching for donors"><div className="skeleton h-16" /><div className="skeleton h-16" /></div>}
       {results !== null && !busy && (
         <>
           <div className="mb-4"><MapView markers={markers} center={[PESH.lat, PESH.lng]} zoom={11} /></div>
-          <h2 className="text-xl font-bold mb-3">
+          <h2 className="section-title mb-3">
             Donors near {searchedCity || city}{results.length > 0 ? ` (${results.length})` : ''}
           </h2>
           {results.length === 0 ? (
@@ -82,7 +82,7 @@ export default function FindDonors() {
                       {d.distance_km !== undefined && d.distance_km !== null ? ` · ${Number(d.distance_km).toFixed(1)} km away` : ''}
                       {d.last_donation_date ? ` · last donation ${formatDate(d.last_donation_date)}` : ''}
                     </div>
-                    <p className="text-xs text-gray-400">Contact details are private — contact donors through a blood request.</p>
+                    <p className="text-xs text-gray-500">Contact details are private — contact donors through a blood request.</p>
                   </div>
                   <Link to="/blood/request" className="btn btn-outline">Contact via request</Link>
                 </div>

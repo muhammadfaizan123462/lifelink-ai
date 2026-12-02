@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { organApi, OrganConsent, Institution } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
+import PageHeader from '../components/PageHeader'
 
 export default function Organ() {
   const { user, loading: authLoading } = useAuth()
@@ -55,13 +56,12 @@ export default function Organ() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">Organ Donation</h1>
-      <p className="text-gray-500 mb-4">
-        LifeLink AI only records your interest and refers you to an authorized transplant institution.
-        It does not match donors and recipients — matching is done only by authorized institutions.
-      </p>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
+      <PageHeader
+        title="Organ Donation"
+        sub="LifeLink AI only records your interest and refers you to an authorized transplant institution. It does not match donors and recipients — matching is done only by authorized institutions."
+      />
+      {error && <div className="alert alert-error mb-3">{error}</div>}
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="card">
           <h2 className="font-semibold mb-2">Your consent status</h2>
@@ -75,7 +75,7 @@ export default function Organ() {
               )}
             </div>
           ) : authLoading || (user && loadingConsent) ? (
-            <p className="text-sm text-gray-500">Loading...</p>
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
           ) : (
             <p className="text-sm text-gray-500">{user ? 'No consent record yet.' : 'Log in to register your interest.'}</p>
           )}
@@ -96,13 +96,13 @@ export default function Organ() {
         <div className="card">
           <h2 className="font-semibold mb-2">Authorized referral institutions</h2>
           {loadingInstitutions ? (
-            <p className="text-sm text-gray-500">Loading...</p>
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
           ) : institutions.length === 0 ? (
             <p className="text-sm text-gray-500">No institutions listed yet.</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {institutions.map((inst, i) => (
-                <li key={i} className="border rounded p-2">
+                <li key={i} className="border border-gray-200 rounded-lg p-3">
                   <span className="font-semibold">{inst.name}</span>
                   {inst.city && <span className="text-gray-500"> · {inst.city}</span>}
                   {inst.note && <span className="text-gray-500 block">{inst.note}</span>}
@@ -111,7 +111,7 @@ export default function Organ() {
               ))}
             </ul>
           )}
-          <p className="text-xs text-gray-400 mt-3">Referral information only. Contact the institution directly for the formal consent and matching process.</p>
+          <p className="text-xs text-gray-500 mt-3">Referral information only. Contact the institution directly for the formal consent and matching process.</p>
         </div>
       </div>
     </div>

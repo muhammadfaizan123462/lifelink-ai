@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { healthLabApi, plural, Screener } from '../api'
 import EmptyState from '../components/EmptyState'
+import PageHeader from '../components/PageHeader'
 
 export default function HealthLab() {
   const [screeners, setScreeners] = useState<Screener[]>([])
@@ -14,23 +15,42 @@ export default function HealthLab() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">AI Health Lab</h1>
-      <p className="text-gray-500 mb-2">{loading ? 'Loading screeners…' : `${plural(screeners.length, 'questionnaire-based health screener')}. Rule-based only — these are not ML models and not diagnoses.`}</p>
-      <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3 mb-4">
+      {loading ? (
+        <div className="page-head">
+          <div>
+            <div className="skeleton h-7 w-44 mb-2" />
+            <div className="skeleton h-4 w-80 max-w-full" />
+          </div>
+        </div>
+      ) : (
+        <PageHeader
+          title="AI Health Lab"
+          sub={`${plural(screeners.length, 'questionnaire-based health screener')}. Rule-based only — these are not ML models and not diagnoses.`}
+        />
+      )}
+      <div className="alert alert-warning mb-4">
         Preliminary result only — not a diagnosis. Always consult a doctor for medical decisions.
       </div>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
+      {error && <div className="alert alert-error mb-4">{error}</div>}
       {loading ? (
-        <EmptyState title="Loading screeners…" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Loading">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="card">
+              <div className="skeleton h-5 w-2/3 mb-3" />
+              <div className="skeleton h-4 w-full mb-2" />
+              <div className="skeleton h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
       ) : screeners.length === 0 && !error ? (
         <EmptyState title="No screeners available" body="Health screeners will appear here." />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {screeners.map((s) => (
-            <Link key={s.id} to={`/health-lab/${s.id}`} className="card block no-underline">
+            <Link key={s.id} to={`/health-lab/${s.id}`} className="card card-link block no-underline">
               <div className="font-semibold text-gray-900">{s.name}</div>
               <p className="text-sm text-gray-500 mt-1">{s.description || ''}</p>
-              <p className="text-xs text-gray-400 mt-2">{(() => { const qc = s.questions_count ?? s.questions?.length; return qc == null ? '? questions' : plural(qc, 'question') })()}</p>
+              <p className="text-xs text-gray-500 mt-2">{(() => { const qc = s.questions_count ?? s.questions?.length; return qc == null ? '? questions' : plural(qc, 'question') })()}</p>
             </Link>
           ))}
         </div>

@@ -8,13 +8,13 @@ function JsonList({ title, items, loading }: { title: string; items: unknown[]; 
     <div className="card mb-4">
       <h2 className="font-semibold mb-2">{title}{loading ? '' : ` (${items.length})`}</h2>
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-500">Nothing here.</p>
       ) : (
         <div className="space-y-2 max-h-96 overflow-auto">
           {items.map((it, i) => (
-            <pre key={i} className="text-xs bg-gray-50 p-2 rounded overflow-auto">{JSON.stringify(it, null, 2)}</pre>
+            <pre key={i} className="text-xs bg-gray-50 border border-gray-200 p-3 rounded-lg overflow-auto">{JSON.stringify(it, null, 2)}</pre>
           ))}
         </div>
       )}
@@ -59,7 +59,7 @@ export default function ModerationDashboard() {
   }
 
   const allowed = user && (user.role === 'admin' || user.role === 'moderator' || user.is_admin)
-  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
   if (!allowed) return <EmptyState title="Admin or moderator only" body="This dashboard is for admins and moderators." />
 
@@ -85,23 +85,23 @@ export default function ModerationDashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Moderation Dashboard</h1>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
+      <h1 className="page-title mb-4">Moderation Dashboard</h1>
+      {error && <div className="alert alert-error mb-3">{error}</div>}
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
 
       <div className="card mb-4">
         <h2 className="font-semibold mb-2">Community reports</h2>
-        {loading ? <p className="text-sm text-gray-500">Loading...</p> : reports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
+        {loading ? <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div> : reports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
           <div className="space-y-2">
             {reports.map((r: unknown, i: number) => {
               const rep = r as { id: number; reason?: string; status?: string; details?: string }
               return (
-                <div key={i} className="border rounded p-2 text-sm flex justify-between gap-2 flex-wrap">
+                <div key={i} className="border border-gray-200 rounded-lg p-3 text-sm flex justify-between gap-2 flex-wrap">
                   <span>Report #{rep.id} — {rep.reason || ''} ({rep.status || 'open'}) {rep.details ? `· ${rep.details}` : ''}</span>
                   <span className="flex gap-1">
-                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'dismiss_report')}>Dismiss</button>
-                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'remove_post')}>Remove post</button>
-                    <button className="btn btn-outline !py-1 !px-2" onClick={() => resolveReport(rep.id, 'warn_user')}>Warn user</button>
+                    <button className="btn btn-outline btn-sm" onClick={() => resolveReport(rep.id, 'dismiss_report')}>Dismiss</button>
+                    <button className="btn btn-outline btn-sm" onClick={() => resolveReport(rep.id, 'remove_post')}>Remove post</button>
+                    <button className="btn btn-outline btn-sm" onClick={() => resolveReport(rep.id, 'warn_user')}>Warn user</button>
                   </span>
                 </div>
               )
@@ -126,9 +126,9 @@ export default function ModerationDashboard() {
             {users.map((u: unknown, i: number) => {
               const usr = u as { id: number; name: string; email: string; role: string; is_active?: boolean }
               return (
-                <div key={i} className="border rounded p-2 text-sm flex justify-between gap-2 flex-wrap">
+                <div key={i} className="border border-gray-200 rounded-lg p-3 text-sm flex justify-between gap-2 flex-wrap">
                   <span>{usr.name} — {usr.email} ({usr.role}){usr.is_active === false ? ' · suspended' : ''}</span>
-                  <button className="btn btn-outline !py-1" onClick={() => suspend(usr.id)}>Suspend</button>
+                  <button className="btn btn-outline btn-sm" onClick={() => suspend(usr.id)}>Suspend</button>
                 </div>
               )
             })}

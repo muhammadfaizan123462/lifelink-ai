@@ -16,7 +16,7 @@ export default function Admin() {
     adminApi.stats().then(setStats).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load stats')).finally(() => setLoading(false))
   }, [user])
 
-  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
   if (!(user.role === 'admin' || user.is_admin)) return <EmptyState title="Admin only" body="This page is for administrators." />
 
@@ -24,11 +24,16 @@ export default function Admin() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Admin</h1>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
+      <h1 className="page-title mb-4">Admin</h1>
+      {error && <div className="alert alert-error mb-3">{error}</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {loading ? (
-          <p className="text-sm text-gray-500">Loading stats…</p>
+          [0, 1, 2, 3].map((i) => (
+            <div key={i} className="card" role="status" aria-label="Loading">
+              <div className="skeleton h-4 w-24 mb-2" />
+              <div className="skeleton h-9 w-16" />
+            </div>
+          ))
         ) : entries.length === 0 && !error ? (
           <p className="text-sm text-gray-500">No stats returned by the API.</p>
         ) : (

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { healthLabApi, type Screener as ScreenerType, ScreenResult } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
+import PageHeader from '../components/PageHeader'
 
 export default function Screener() {
   const { id } = useParams()
@@ -45,18 +46,17 @@ export default function Screener() {
     }
   }
 
-  if (error && !screener) return <div className="bg-red-50 text-red-700 text-sm p-3 rounded">{error}</div>
-  if (!screener) return <p className="text-gray-500">Loading…</p>
+  if (error && !screener) return <div className="alert alert-error">{error}</div>
+  if (!screener) return <div className="card" role="status" aria-label="Loading"><div className="skeleton h-6 w-1/2 mb-3" /><div className="skeleton h-4 w-full mb-2" /><div className="skeleton h-4 w-3/4" /></div>
 
   const questions = screener.questions || []
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold mb-1">{screener.name}</h1>
-      <p className="text-gray-500 mb-4">{screener.description || ''}</p>
+      <PageHeader eyebrow="Health screener" title={screener.name} sub={screener.description || undefined} />
       {!result ? (
         <form onSubmit={submit} className="card flex flex-col gap-4">
-          {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded">{error}</div>}
+          {error && <div className="alert alert-error">{error}</div>}
           {questions.length === 0 && <p className="text-sm text-gray-500">No questions returned for this screener.</p>}
           {questions.map((q, idx) => (
             <div key={q.id}>
@@ -97,13 +97,13 @@ export default function Screener() {
               {result.recommendations.map((r, i) => <li key={i}>{r}</li>)}
             </ul>
           )}
-          <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3 mt-4">
+          <div className="alert alert-warning mt-4">
             {result.disclaimer || 'Preliminary result only — not a diagnosis'}
           </div>
           {user && result.doctor_review_available !== false && (
-            <button className="btn btn-teal mt-4" onClick={requestReview}>Request doctor review</button>
+            <button className="btn btn-primary mt-4" onClick={requestReview}>Request doctor review</button>
           )}
-          {reviewMsg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mt-3">{reviewMsg}</div>}
+          {reviewMsg && <div className="alert alert-success mt-3">{reviewMsg}</div>}
           <button className="btn btn-outline mt-4 ml-2" onClick={() => { setResult(null); setAnswers({}) }}>Retake screener</button>
         </div>
       )}

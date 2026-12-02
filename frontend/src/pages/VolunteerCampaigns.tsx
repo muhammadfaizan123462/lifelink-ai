@@ -25,11 +25,11 @@ export default function VolunteerCampaigns() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Volunteer Campaigns</h1>
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
+      <h1 className="page-title mb-4">Volunteer Campaigns</h1>
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
+      {error && <div className="alert alert-error mb-3">{error}</div>}
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : campaigns.length === 0 ? (
         <EmptyState title="No campaigns" body="Volunteer campaigns will appear here." />
       ) : (
@@ -37,14 +37,14 @@ export default function VolunteerCampaigns() {
           {campaigns.map((c) => (
             <div key={c.id} className="card">
               <div className="flex gap-2 items-center flex-wrap">
-                <span className="font-semibold text-lg">{c.title}</span>
+                <span className="font-semibold text-lg tracking-tight text-gray-900">{c.title}</span>
                 <StatusBadge status={c.status || 'active'} />
               </div>
               <p className="text-sm text-gray-600 mt-1">{c.description || ''}</p>
               <p className="text-sm text-gray-500 mt-1">
                 {c.org_name || ''} · {c.city || ''} · {c.category || ''}
               </p>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-gray-500">
                 {c.start_date ? formatDate(c.start_date) : '—'} → {c.end_date ? formatDate(c.end_date) : '—'}{c.volunteers_needed == null ? ' · volunteers needed: —' : ` · ${plural(c.volunteers_needed, 'volunteer')} needed`}
               </p>
               {user && c.status !== 'closed' && (

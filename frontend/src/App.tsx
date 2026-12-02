@@ -34,7 +34,7 @@ import Notifications from './pages/Notifications'
 
 function Protected({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="text-gray-500">Loading…</p>
+  if (loading) return <div className="card" role="status" aria-label="Loading"><div className="skeleton h-6 w-1/2 mb-3" /><div className="skeleton h-4 w-full mb-2" /><div className="skeleton h-4 w-3/4" /></div>
   if (!user) return <Navigate to="/login" replace />
   return children
 }
@@ -75,7 +75,7 @@ export default function App() {
         <Route path="/chat/:id" element={<Protected><ChatRoom /></Protected>} />
         <Route path="/admin" element={<Protected><Admin /></Protected>} />
         <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
-        <Route path="*" element={<div className="card"><h1 className="text-xl font-bold">Page not found</h1><p className="text-sm text-gray-500">The page you asked for does not exist.</p></div>} />
+        <Route path="*" element={<div className="card"><h1 className="section-title">Page not found</h1><p className="text-sm text-gray-500">The page you asked for does not exist.</p></div>} />
       </Route>
     </Routes>
   )

@@ -33,23 +33,23 @@ export default function HospitalFinder() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Find Hospitals</h1>
+      <h1 className="page-title mb-4">Find Hospitals</h1>
       <div className="card flex gap-3 flex-wrap items-end mb-4">
         <div><label className="label">City</label><input className="input" placeholder="Peshawar" value={city} onChange={(e) => setCity(e.target.value)} /></div>
         <label className="text-sm flex gap-1 items-center"><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> Verified only</label>
         <label className="text-sm flex gap-1 items-center"><input type="checkbox" checked={bloodBankOnly} onChange={(e) => setBloodBankOnly(e.target.checked)} /> Has blood bank</label>
         <button className="btn btn-primary" onClick={load}>Search</button>
       </div>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-4">{error}</div>}
+      {error && <div className="alert alert-error mb-4">{error}</div>}
       <div className="mb-4"><MapView markers={markers} center={[34.008, 71.578]} zoom={11} /></div>
       {loading ? (
-        <p className="text-sm text-gray-500">Loading...</p>
+        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : hospitals.length === 0 ? (
         <EmptyState title="No hospitals found" body="Try clearing the filters." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {hospitals.map((h) => (
-            <Link key={h.id} to={`/hospitals/${h.id}`} className="card block no-underline">
+            <Link key={h.id} to={`/hospitals/${h.id}`} className="card card-link block no-underline">
               <div className="flex gap-2 items-center flex-wrap">
                 <span className="font-semibold text-gray-900">{h.name}</span>
                 {h.is_verified && <StatusBadge status="verified" />}

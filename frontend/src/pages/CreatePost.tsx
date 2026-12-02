@@ -31,15 +31,15 @@ export default function CreatePost() {
     }
   }
 
-  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to create a post.</p>
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Create a Post</h1>
-      <p className="text-xs text-gray-500 mb-3">Posts that make medical claims (doctor, cure, guarantee, treatment) are automatically held for review.</p>
+      <h1 className="page-title mb-4">Create a Post</h1>
+      <p className="alert alert-info mb-3">Posts that make medical claims (doctor, cure, guarantee, treatment) are automatically held for review.</p>
       <form onSubmit={submit} className="card flex flex-col gap-3">
-        {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded">{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
         <div><label className="label">Title</label><input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <div><label className="label">Category</label>
           <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>

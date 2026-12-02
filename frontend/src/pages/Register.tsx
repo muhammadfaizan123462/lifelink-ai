@@ -29,9 +29,9 @@ export default function Register() {
 
   return (
     <div className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Create an account</h1>
+      <h1 className="page-title mb-4">Create an account</h1>
       <form onSubmit={submit} className="card flex flex-col gap-3">
-        {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded">{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
         <div>
           <label className="label">Full name</label>
           <input className="input" required value={form.name} onChange={(e) => set('name', e.target.value)} />

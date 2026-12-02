@@ -45,16 +45,16 @@ export default function RegisterDonor() {
     }
   }
 
-  if (authLoading) return <p className="text-sm text-gray-500">Loading…</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to register as a donor.</p>
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Register as a Blood Donor</h1>
+      <h1 className="page-title mb-4">Register as a Blood Donor</h1>
       <BloodDisclaimer />
       <form onSubmit={submit} className="card flex flex-col gap-3">
-        {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded">{error}</div>}
-        {done && <div className="bg-green-50 text-green-700 text-sm p-2 rounded">{done}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
+        {done && <div className="alert alert-success">{done}</div>}
         <div><label className="label">Full name</label><input className="input" required value={form.full_name} onChange={(e) => set('full_name', e.target.value)} /></div>
         <div><label className="label">Blood group</label>
           <select className="input" value={form.blood_group} onChange={(e) => set('blood_group', e.target.value)}>

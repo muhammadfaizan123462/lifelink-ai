@@ -50,18 +50,18 @@ export default function BloodRequestDetails() {
     }
   }
 
-  if (error && !req) return <div className="bg-red-50 text-red-700 text-sm p-3 rounded">{error}</div>
-  if (!req) return <p className="text-gray-500">Loading…</p>
+  if (error && !req) return <div className="alert alert-error">{error}</div>
+  if (!req) return <div className="card" role="status" aria-label="Loading"><div className="skeleton h-6 w-1/2 mb-3" /><div className="skeleton h-4 w-full mb-2" /><div className="skeleton h-4 w-3/4" /></div>
 
   const isOwner = user && req && (user.id === (req as unknown as { requester_id?: number }).requester_id)
   const canClose = isOwner || user?.role === 'admin' || user?.role === 'hospital_staff'
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-1">Blood Request — {req.blood_group}</h1>
+      <h1 className="page-title mb-1">Blood Request — {req.blood_group}</h1>
       <BloodDisclaimer />
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
+      {error && <div className="alert alert-error mb-3">{error}</div>}
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
       <div className="card mb-4">
         <div className="flex gap-2 flex-wrap items-center">
           <span className="font-bold text-red-700 text-xl">{req.blood_group}</span>
@@ -78,10 +78,10 @@ export default function BloodRequestDetails() {
         </dl>
       </div>
 
-      <h2 className="text-lg font-bold mb-2">Status timeline</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">Status timeline</h2>
       <div className="card mb-4">
         {loadingHistory ? (
-          <p className="text-sm text-gray-500">Loading...</p>
+          <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
         ) : history.length === 0 ? (
           <p className="text-sm text-gray-500">Status: {req.status} (no recorded transitions yet).</p>
         ) : (
@@ -93,7 +93,7 @@ export default function BloodRequestDetails() {
         )}
       </div>
 
-      <h2 className="text-lg font-bold mb-2">Donor responses</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">Donor responses</h2>
       <div className="card mb-4">
         {!req.responses || req.responses.length === 0 ? (
           <p className="text-sm text-gray-500">No donor responses yet.</p>
@@ -115,7 +115,7 @@ export default function BloodRequestDetails() {
             <button className="btn btn-outline" onClick={() => respond('declined')}>Decline</button>
             {canClose && (
               <>
-                <button className="btn btn-teal" onClick={() => close('fulfilled')}>Mark fulfilled</button>
+                <button className="btn btn-primary" onClick={() => close('fulfilled')}>Mark fulfilled</button>
                 <button className="btn btn-outline" onClick={() => close('cancelled')}>Cancel request</button>
               </>
             )}

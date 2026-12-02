@@ -62,17 +62,17 @@ export default function Emergency() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-4">Emergency Assistance</h1>
-      <div className="bg-red-700 text-white rounded-lg p-4 mb-4">
+      <h1 className="page-title mb-4">Emergency Assistance</h1>
+      <div className="bg-brand-700 text-white rounded-xl p-5 mb-4">
         <p className="font-bold">LifeLink AI is NOT an emergency service and does not replace emergency medical care.</p>
         <p className="text-sm text-red-100 mt-1">If someone is in immediate danger, call your local emergency number first. This form only alerts nearby hospitals and volunteers inside the app.</p>
       </div>
-      {error && <div className="bg-red-50 text-red-700 text-sm p-2 rounded mb-3">{error}</div>}
-      {msg && <div className="bg-green-50 text-green-700 text-sm p-2 rounded mb-3">{msg}</div>}
+      {error && <div className="alert alert-error mb-3">{error}</div>}
+      {msg && <div className="alert alert-success mb-3">{msg}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <form onSubmit={submit} className="card flex flex-col gap-3">
           <h2 className="font-semibold">Create an emergency request</h2>
-          {!authLoading && !user && <p className="text-sm text-amber-700">You need to be logged in to create a request.</p>}
+          {!authLoading && !user && <p className="alert alert-warning">You need to be logged in to create a request.</p>}
           <div><label className="label">Emergency type</label>
             <select className="input" value={form.emergency_type} onChange={(e) => set('emergency_type', e.target.value)}>
               <option value="blood_needed">Blood needed</option>
@@ -102,7 +102,7 @@ export default function Emergency() {
         <div>
           <h2 className="font-semibold mb-2">Open emergency requests</h2>
           {loading ? (
-            <p className="text-sm text-gray-500">Loading...</p>
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
           ) : list.length === 0 ? (
             <EmptyState title="No emergency requests" />
           ) : (
@@ -117,8 +117,8 @@ export default function Emergency() {
                   {r.instructions && <p className="text-gray-600">{r.instructions}</p>}
                   {(user?.role === 'hospital_staff' || user?.role === 'admin' || user?.is_admin) && r.status === 'open' && (
                     <div className="flex gap-2 mt-2">
-                      <button className="btn btn-outline !py-1" onClick={() => setStatus(r.id, 'dispatched')}>Mark dispatched</button>
-                      <button className="btn btn-outline !py-1" onClick={() => setStatus(r.id, 'resolved')}>Mark resolved</button>
+                      <button className="btn btn-outline btn-sm" onClick={() => setStatus(r.id, 'dispatched')}>Mark dispatched</button>
+                      <button className="btn btn-outline btn-sm" onClick={() => setStatus(r.id, 'resolved')}>Mark resolved</button>
                     </div>
                   )}
                 </div>

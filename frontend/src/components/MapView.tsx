@@ -5,7 +5,7 @@ export interface MapMarker {
   lat: number
   lng: number
   label: string
-  /** 'donor' (red "+" pin) by default; 'place' (teal pin) for the searched city/location. */
+  /** 'donor' (crimson "+" pin) by default; 'place' (slate pin) for the searched city/location. */
   kind?: 'donor' | 'place'
 }
 
@@ -13,7 +13,7 @@ function markerIcon(kind: 'donor' | 'place') {
   if (kind === 'place') {
     return L.divIcon({
       className: '',
-      html: `<div style="background:#0d9488;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);"><span style="width:8px;height:8px;border-radius:9999px;background:#fff;display:block;"></span></div>`,
+      html: `<div style="background:#334155;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);"><span style="width:8px;height:8px;border-radius:9999px;background:#fff;display:block;"></span></div>`,
       iconSize: [26, 26],
       iconAnchor: [13, 13],
     })

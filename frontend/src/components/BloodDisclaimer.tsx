@@ -3,7 +3,7 @@ export const BLOOD_DISCLAIMER =
 
 export function BloodDisclaimer() {
   return (
-    <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3 mb-4">
+    <div className="alert alert-warning mb-4">
       {BLOOD_DISCLAIMER}
     </div>
   )
