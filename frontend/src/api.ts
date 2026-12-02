@@ -355,6 +355,63 @@ export const adminApi = {
   stats: () => get<AdminStats>('/api/admin/stats'),
 }
 
+// ---------- Disease prediction ----------
+export interface DiseaseFeatureOption { value: number | string; label: string }
+export interface DiseaseFeature {
+  key: string
+  label: string
+  input_type: 'number' | 'yes_no' | 'choice'
+  unit?: string | null
+  min?: number | null
+  max?: number | null
+  options?: DiseaseFeatureOption[]
+  default?: number | string | null
+}
+export interface DiseaseModel {
+  disease_id: string
+  name: string
+  description: string
+  type: 'ml' | 'rule_based' | 'symptom_model'
+  test_accuracy: number | null
+  balanced_accuracy: number | null
+  dataset_source: string | null
+  features: DiseaseFeature[] | null
+  screener_id: string | null
+  symptoms?: string[] | null
+  notes?: string | null
+}
+export interface DiseaseTopFeature { key: string; label: string; value: number; contribution: number }
+export interface DiseasePredictResult {
+  disease_id: string
+  name: string
+  probability: number
+  predicted_class: string
+  risk_band: 'low' | 'moderate' | 'high'
+  top_features: DiseaseTopFeature[]
+  test_accuracy: number | null
+  balanced_accuracy: number | null
+  dataset_source: string | null
+  disclaimer: string
+}
+export interface SymptomRanked { disease: string; probability: number }
+export interface SymptomPredictResult {
+  symptoms_used: string[]
+  ranked: SymptomRanked[]
+  test_accuracy: number | null
+  balanced_accuracy: number | null
+  dataset_source: string | null
+  model_type: string | null
+  disclaimer: string
+  data_note: string | null
+}
+export const diseaseApi = {
+  models: () => get<DiseaseModel[]>('/api/disease-predict/models'),
+  predict: (diseaseId: string, inputs: Record<string, unknown>) =>
+    post<DiseasePredictResult>(`/api/disease-predict/${diseaseId}`, { inputs }),
+  predictSymptoms: (symptoms: string[]) =>
+    post<SymptomPredictResult>('/api/disease-predict/symptoms', { symptoms }),
+}
+
 // ---------- Health Lab ----------
 export const healthLabApi = {
   screeners: () => get<Screener[]>('/api/health-lab/screeners'),

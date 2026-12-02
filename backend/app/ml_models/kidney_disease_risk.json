@@ -1,0 +1,420 @@
+{
+  "disease_id": "kidney_disease_risk",
+  "disease_name": "Kidney Disease Risk",
+  "description": "ML estimate of chronic kidney disease risk from lab values and history.",
+  "model_type": "logistic_regression",
+  "features": [
+    {
+      "key": "age",
+      "label": "Age",
+      "input_type": "number",
+      "unit": "years",
+      "min": 1,
+      "max": 100,
+      "default": 54.0
+    },
+    {
+      "key": "blood_pressure",
+      "label": "Blood pressure",
+      "input_type": "number",
+      "unit": "mm Hg",
+      "min": 40,
+      "max": 180,
+      "default": 80.0
+    },
+    {
+      "key": "specific_gravity",
+      "label": "Specific gravity (urine)",
+      "input_type": "number",
+      "unit": null,
+      "min": 1.005,
+      "max": 1.025,
+      "default": 1.02
+    },
+    {
+      "key": "albumin",
+      "label": "Albumin (urine)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 5,
+      "default": 0.0
+    },
+    {
+      "key": "sugar",
+      "label": "Sugar (urine)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 5,
+      "default": 0.0
+    },
+    {
+      "key": "red_blood_cells",
+      "label": "Red blood cells",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Normal"
+        },
+        {
+          "value": 0,
+          "label": "Abnormal"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "pus_cell",
+      "label": "Pus cells",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Normal"
+        },
+        {
+          "value": 0,
+          "label": "Abnormal"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "pus_cell_clumps",
+      "label": "Pus cell clumps",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Present"
+        },
+        {
+          "value": 0,
+          "label": "Not present"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "bacteria",
+      "label": "Bacteria in urine",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Present"
+        },
+        {
+          "value": 0,
+          "label": "Not present"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "blood_glucose_random",
+      "label": "Blood glucose (random)",
+      "input_type": "number",
+      "unit": "mg/dL",
+      "min": 20,
+      "max": 500,
+      "default": 117.0
+    },
+    {
+      "key": "blood_urea",
+      "label": "Blood urea",
+      "input_type": "number",
+      "unit": "mg/dL",
+      "min": 1,
+      "max": 400,
+      "default": 44.0
+    },
+    {
+      "key": "serum_creatinine",
+      "label": "Serum creatinine",
+      "input_type": "number",
+      "unit": "mg/dL",
+      "min": 0.1,
+      "max": 80,
+      "default": 1.2
+    },
+    {
+      "key": "sodium",
+      "label": "Sodium",
+      "input_type": "number",
+      "unit": "mEq/L",
+      "min": 0,
+      "max": 200,
+      "default": 136.0
+    },
+    {
+      "key": "potassium",
+      "label": "Potassium",
+      "input_type": "number",
+      "unit": "mEq/L",
+      "min": 0,
+      "max": 50,
+      "default": 4.0
+    },
+    {
+      "key": "haemoglobin",
+      "label": "Haemoglobin",
+      "input_type": "number",
+      "unit": "g/dL",
+      "min": 0,
+      "max": 20,
+      "default": 13.6
+    },
+    {
+      "key": "packed_cell_volume",
+      "label": "Packed cell volume (PCV)",
+      "input_type": "number",
+      "unit": "%",
+      "min": 5,
+      "max": 60,
+      "default": 41.0
+    },
+    {
+      "key": "white_blood_cell_count",
+      "label": "White blood cell count",
+      "input_type": "number",
+      "unit": "cells/µL",
+      "min": 2000,
+      "max": 30000,
+      "default": 9450.0
+    },
+    {
+      "key": "red_blood_cell_count",
+      "label": "Red blood cell count",
+      "input_type": "number",
+      "unit": "million/µL",
+      "min": 2,
+      "max": 8,
+      "default": 5.2
+    },
+    {
+      "key": "hypertension",
+      "label": "Do you have high blood pressure?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "diabetes_mellitus",
+      "label": "Do you have diabetes?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "coronary_artery_disease",
+      "label": "Do you have coronary artery disease?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "appetite",
+      "label": "Appetite",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 0,
+          "label": "Good"
+        },
+        {
+          "value": 1,
+          "label": "Poor"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "pedal_edema",
+      "label": "Swelling in feet or ankles?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "anemia",
+      "label": "Do you have anemia?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "dataset": {
+    "name": "Chronic Kidney Disease (UCI, HF mirror)",
+    "source_url": "https://huggingface.co/datasets/YDXX/Risk-assessment-datasets/resolve/main/csvfile/kidney_disease.csv",
+    "license": "UCI/Kaggle public dataset"
+  },
+  "preprocessing": {
+    "zero_as_missing": [],
+    "impute_median": {
+      "age": 54.0,
+      "blood_pressure": 80.0,
+      "specific_gravity": 1.02,
+      "albumin": 0.0,
+      "sugar": 0.0,
+      "red_blood_cells": 1.0,
+      "pus_cell": 1.0,
+      "pus_cell_clumps": 0.0,
+      "bacteria": 0.0,
+      "blood_glucose_random": 117.0,
+      "blood_urea": 44.0,
+      "serum_creatinine": 1.2,
+      "sodium": 136.0,
+      "potassium": 4.0,
+      "haemoglobin": 13.6,
+      "packed_cell_volume": 41.0,
+      "white_blood_cell_count": 9450.0,
+      "red_blood_cell_count": 5.2,
+      "hypertension": 0.0,
+      "diabetes_mellitus": 0.0,
+      "coronary_artery_disease": 0.0,
+      "appetite": 0.0,
+      "pedal_edema": 0.0,
+      "anemia": 0.0
+    },
+    "categorical_encoding": {
+      "red_blood_cells": {
+        "normal": 1,
+        "abnormal": 0
+      },
+      "pus_cell": {
+        "normal": 1,
+        "abnormal": 0
+      },
+      "pus_cell_clumps": {
+        "present": 1,
+        "notpresent": 0
+      },
+      "bacteria": {
+        "present": 1,
+        "notpresent": 0
+      },
+      "hypertension": {
+        "yes": 1,
+        "no": 0
+      },
+      "diabetes_mellitus": {
+        "yes": 1,
+        "no": 0
+      },
+      "coronary_artery_disease": {
+        "yes": 1,
+        "no": 0
+      },
+      "appetite": {
+        "good": 0,
+        "poor": 1
+      },
+      "pedal_edema": {
+        "yes": 1,
+        "no": 0
+      },
+      "anemia": {
+        "yes": 1,
+        "no": 0
+      }
+    },
+    "excluded_features": []
+  },
+  "provenance": "The HF mirror ships pre-cleaned (no '?' strings, no missing values); its categoricals are alphabetically encoded, verified against physiology. Target remapped: the mirror's class 0 IS the CKD group (mean creatinine 4.26 vs 0.88, haemoglobin 11.45 vs 15.18), so 1 = CKD here. Mirror column 'aanemia' (typo) is exposed as 'anemia'.",
+  "coefficients": [
+    1.911583139460222e-05,
+    0.10681043538390486,
+    0.1326997649689805,
+    1.7422305078976175,
+    0.5157887538631899,
+    -0.2696839640543015,
+    -0.12919753380602633,
+    0.04321257238299481,
+    0.011742833118002364,
+    0.043738541840660325,
+    0.014371156895065854,
+    1.975008575901924,
+    0.0010291911540812836,
+    -0.6913300127448692,
+    -0.4166254020162544,
+    -0.35107010733569827,
+    0.0005231097810936978,
+    0.42458292589836616,
+    0.741248524951723,
+    0.7890817461214412,
+    0.03362362485612034,
+    0.6616972883857635,
+    0.7665112888375891,
+    0.30222803393188424
+  ],
+  "intercept": 0.1924266655814207,
+  "classes": [
+    "No kidney disease",
+    "Kidney disease"
+  ],
+  "metrics": {
+    "test_accuracy": 0.9375,
+    "balanced_accuracy": 0.9367,
+    "n_rows": 400,
+    "n_train": 320,
+    "n_test": 80
+  }
+}

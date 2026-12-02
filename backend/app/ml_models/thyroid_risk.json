@@ -1,0 +1,218 @@
+{
+  "disease_id": "thyroid_risk",
+  "disease_name": "Thyroid Risk",
+  "description": "ML estimate of hypothyroidism type from thyroid lab values.",
+  "model_type": "logistic_regression",
+  "features": [
+    {
+      "key": "age",
+      "label": "Age",
+      "input_type": "number",
+      "unit": "years",
+      "min": 1,
+      "max": 100,
+      "default": 55.0
+    },
+    {
+      "key": "sex",
+      "label": "Sex",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 0,
+          "label": "Female"
+        },
+        {
+          "value": 1,
+          "label": "Male"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "on_thyroxine",
+      "label": "Taking thyroxine?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "pregnant",
+      "label": "Pregnant?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "tsh",
+      "label": "TSH",
+      "input_type": "number",
+      "unit": "mIU/L",
+      "min": 0,
+      "max": 500,
+      "default": 1.4
+    },
+    {
+      "key": "t3",
+      "label": "T3 (triiodothyronine)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 20,
+      "default": 2.0
+    },
+    {
+      "key": "tt4",
+      "label": "TT4 (total thyroxine)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 500,
+      "default": 104.0
+    },
+    {
+      "key": "t4u",
+      "label": "T4U (T4 uptake)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 3,
+      "default": 0.98
+    },
+    {
+      "key": "fti",
+      "label": "FTI (free thyroxine index)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 500,
+      "default": 107.0
+    }
+  ],
+  "dataset": {
+    "name": "UCI Thyroid Disease, allhypo (Garvan Institute)",
+    "source_url": "https://archive.ics.uci.edu/ml/machine-learning-databases/thyroid-disease/allhypo.data",
+    "license": "Public (UCI, Garvan Institute)"
+  },
+  "preprocessing": {
+    "zero_as_missing": [],
+    "impute_median": {
+      "age": 55.0,
+      "sex": 0.0,
+      "on_thyroxine": 0.0,
+      "pregnant": 0.0,
+      "tsh": 1.4,
+      "t3": 2.0,
+      "tt4": 104.0,
+      "t4u": 0.98,
+      "fti": 107.0
+    },
+    "categorical_encoding": {
+      "sex": {
+        "F": 0,
+        "M": 1
+      },
+      "on_thyroxine": {
+        "t": 1,
+        "f": 0
+      },
+      "pregnant": {
+        "t": 1,
+        "f": 0
+      }
+    },
+    "excluded_features": [
+      "TBG",
+      "referral source",
+      "all other binary flags"
+    ]
+  },
+  "provenance": "Label column stored as 'class.|record_id' — split on '|', trailing '.' stripped. Small user-enterable subset only (age, sex, TSH, T3, TT4, T4U, FTI, on thyroxine, pregnant); lab values with '?' median-imputed. Classes are heavily imbalanced (negative 92.1%); secondary hypothyroid has only 2 rows in the whole file, so the model effectively never predicts it — see balanced accuracy.",
+  "coefficients": [
+    [
+      -0.0014321662131734705,
+      0.05231692061732738,
+      -2.007928056666855,
+      -0.2938894174042837,
+      0.11900916222994302,
+      -0.23294057876431104,
+      0.04537564733611729,
+      -0.6379554817074855,
+      -0.002781551148013066
+    ],
+    [
+      0.0007406359296133419,
+      0.172708797958819,
+      3.1338776980049805,
+      0.3133198680782935,
+      -0.19046020513916206,
+      0.24205432333538188,
+      0.044801998486056475,
+      -0.6164626409247349,
+      0.0068323503259502
+    ],
+    [
+      -0.002846553450654916,
+      -0.20156741918104112,
+      -1.1226376124852575,
+      -0.018974256110604295,
+      0.12919390895612198,
+      -0.03579083288503206,
+      -0.00504965993200309,
+      0.9334218476334221,
+      -0.030212068682281126
+    ],
+    [
+      0.003538083734223917,
+      -0.023458299395370596,
+      -0.0033120288549567983,
+      -0.00045619456312102517,
+      -0.05774286604695126,
+      0.026677088313741326,
+      -0.08512798589028514,
+      0.3209962749980495,
+      0.02616126950413137
+    ]
+  ],
+  "intercept": [
+    -1.5491117131659218,
+    0.3502773627966093,
+    0.8713496098261289,
+    0.32748474054407267
+  ],
+  "classes": [
+    "Compensated hypothyroidism",
+    "No hypothyroidism",
+    "Primary hypothyroidism",
+    "Secondary hypothyroidism"
+  ],
+  "negative_class": "No hypothyroidism",
+  "metrics": {
+    "test_accuracy": 0.9589,
+    "balanced_accuracy": 0.733,
+    "n_rows": 2799,
+    "n_train": 2239,
+    "n_test": 560
+  }
+}

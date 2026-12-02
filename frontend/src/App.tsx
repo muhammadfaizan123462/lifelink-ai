@@ -23,6 +23,7 @@ import VolunteerCampaigns from './pages/VolunteerCampaigns'
 import ModerationDashboard from './pages/ModerationDashboard'
 import HealthLab from './pages/HealthLab'
 import Screener from './pages/Screener'
+import Disease from './pages/Disease'
 import Marketplace from './pages/Marketplace'
 import MarketplaceNew from './pages/MarketplaceNew'
 import MarketplaceItem from './pages/MarketplaceItem'
@@ -67,6 +68,7 @@ export default function App() {
         {/* Extra routes */}
         <Route path="/health-lab" element={<HealthLab />} />
         <Route path="/health-lab/:id" element={<Screener />} />
+        <Route path="/disease" element={<Disease />} />
         <Route path="/marketplace" element={<Marketplace />} />
         <Route path="/marketplace/new" element={<Protected><MarketplaceNew /></Protected>} />
         <Route path="/marketplace/:id" element={<MarketplaceItem />} />

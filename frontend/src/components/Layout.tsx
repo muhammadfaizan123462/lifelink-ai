@@ -11,12 +11,13 @@ const NAV = [
   { to: '/community', label: 'Community' },
   { to: '/campaigns', label: 'Campaigns' },
   { to: '/health-lab', label: 'AI Health Lab' },
+  { to: '/disease', label: 'Disease' },
   { to: '/marketplace', label: 'Marketplace' },
   { to: '/organ', label: 'Organ Donation' },
   { to: '/chat', label: 'Chat' },
 ]
 
-const PRIMARY_TOS = new Set(['/', '/blood', '/hospitals', '/emergency', '/community', '/health-lab'])
+const PRIMARY_TOS = new Set(['/', '/blood', '/hospitals', '/emergency', '/community', '/health-lab', '/disease'])
 const PRIMARY_NAV = NAV.filter((n) => PRIMARY_TOS.has(n.to))
 const MORE_NAV = NAV.filter((n) => !PRIMARY_TOS.has(n.to))
 

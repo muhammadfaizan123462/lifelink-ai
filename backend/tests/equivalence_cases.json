@@ -1,0 +1,845 @@
+{
+  "generated_by": "ml/train_models.py",
+  "cases": [
+    {
+      "disease_id": "diabetes_risk",
+      "inputs": {
+        "pregnancies": 3.0,
+        "glucose": 106.0,
+        "blood_pressure": 72.0,
+        "skin_thickness": 0.0,
+        "insulin": 0.0,
+        "bmi": 25.8,
+        "pedigree": 0.207,
+        "age": 27.0
+      },
+      "sklearn_probability": 0.07332437679606399,
+      "sklearn_class": "No diabetes"
+    },
+    {
+      "disease_id": "diabetes_risk",
+      "inputs": {
+        "pregnancies": 3.0,
+        "glucose": 113.0,
+        "blood_pressure": 44.0,
+        "skin_thickness": 13.0,
+        "insulin": 0.0,
+        "bmi": 22.4,
+        "pedigree": 0.14,
+        "age": 22.0
+      },
+      "sklearn_probability": 0.05956811826821516,
+      "sklearn_class": "No diabetes"
+    },
+    {
+      "disease_id": "diabetes_risk",
+      "inputs": {
+        "pregnancies": 5.0,
+        "glucose": 147.0,
+        "blood_pressure": 78.0,
+        "skin_thickness": 0.0,
+        "insulin": 0.0,
+        "bmi": 33.7,
+        "pedigree": 0.218,
+        "age": 65.0
+      },
+      "sklearn_probability": 0.62121325882888,
+      "sklearn_class": "Diabetes"
+    },
+    {
+      "disease_id": "diabetes_risk",
+      "inputs": {
+        "pregnancies": 3.0,
+        "glucose": 170.0,
+        "blood_pressure": 64.0,
+        "skin_thickness": 37.0,
+        "insulin": 225.0,
+        "bmi": 34.5,
+        "pedigree": 0.356,
+        "age": 30.0
+      },
+      "sklearn_probability": 0.7152882034515898,
+      "sklearn_class": "Diabetes"
+    },
+    {
+      "disease_id": "diabetes_risk",
+      "inputs": {
+        "pregnancies": 3.0,
+        "glucose": 84.0,
+        "blood_pressure": 72.0,
+        "skin_thickness": 32.0,
+        "insulin": 0.0,
+        "bmi": 37.2,
+        "pedigree": 0.267,
+        "age": 28.0
+      },
+      "sklearn_probability": 0.09893514741976558,
+      "sklearn_class": "No diabetes"
+    },
+    {
+      "disease_id": "hypertension_risk",
+      "inputs": {
+        "age": 67.0,
+        "sex": 1,
+        "current_smoker": true,
+        "cigs_per_day": 25.0,
+        "bp_meds": false,
+        "diabetes": false,
+        "total_cholesterol": 221.0,
+        "bmi": 24.92,
+        "heart_rate": 72.0,
+        "glucose": 73.0
+      },
+      "sklearn_probability": 0.5073996512069154,
+      "sklearn_class": "Hypertension"
+    },
+    {
+      "disease_id": "hypertension_risk",
+      "inputs": {
+        "age": 44.0,
+        "sex": 0,
+        "current_smoker": true,
+        "cigs_per_day": 1.0,
+        "bp_meds": false,
+        "diabetes": false,
+        "total_cholesterol": 217.0,
+        "bmi": 22.36,
+        "heart_rate": 87.0,
+        "glucose": 68.0
+      },
+      "sklearn_probability": 0.11969380519908854,
+      "sklearn_class": "No hypertension"
+    },
+    {
+      "disease_id": "hypertension_risk",
+      "inputs": {
+        "age": 51.0,
+        "sex": 1,
+        "current_smoker": true,
+        "cigs_per_day": 30.0,
+        "bp_meds": false,
+        "diabetes": false,
+        "total_cholesterol": 342.0,
+        "bmi": 28.86,
+        "heart_rate": 72.0,
+        "glucose": 87.0
+      },
+      "sklearn_probability": 0.496938479375178,
+      "sklearn_class": "No hypertension"
+    },
+    {
+      "disease_id": "hypertension_risk",
+      "inputs": {
+        "age": 65.0,
+        "sex": 0,
+        "current_smoker": false,
+        "cigs_per_day": 0.0,
+        "bp_meds": false,
+        "diabetes": false,
+        "total_cholesterol": 290.0,
+        "bmi": 21.41,
+        "heart_rate": 58.0,
+        "glucose": 145.0
+      },
+      "sklearn_probability": 0.29863673854275796,
+      "sklearn_class": "No hypertension"
+    },
+    {
+      "disease_id": "hypertension_risk",
+      "inputs": {
+        "age": 63.0,
+        "sex": 0,
+        "current_smoker": false,
+        "cigs_per_day": 0.0,
+        "bp_meds": false,
+        "diabetes": false,
+        "total_cholesterol": 252.0,
+        "bmi": 28.6,
+        "heart_rate": 72.0,
+        "glucose": 45.0
+      },
+      "sklearn_probability": 0.5716572601184062,
+      "sklearn_class": "Hypertension"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 58,
+        "sex": 1,
+        "cp": 4,
+        "bp": 128,
+        "chol": 216,
+        "fbs": 0,
+        "ekg": 2,
+        "hr": 131,
+        "angina": 1,
+        "st": 2.2,
+        "slope": 2,
+        "vessels": 3,
+        "thal": 7
+      },
+      "sklearn_probability": 0.9964235547101062,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 48,
+        "sex": 1,
+        "cp": 2,
+        "bp": 110,
+        "chol": 229,
+        "fbs": 0,
+        "ekg": 0,
+        "hr": 168,
+        "angina": 0,
+        "st": 1,
+        "slope": 3,
+        "vessels": 0,
+        "thal": 7
+      },
+      "sklearn_probability": 0.13777351250558312,
+      "sklearn_class": "Absence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 51,
+        "sex": 1,
+        "cp": 3,
+        "bp": 125,
+        "chol": 245,
+        "fbs": 1,
+        "ekg": 2,
+        "hr": 166,
+        "angina": 0,
+        "st": 2.4,
+        "slope": 2,
+        "vessels": 0,
+        "thal": 3
+      },
+      "sklearn_probability": 0.20146475532259628,
+      "sklearn_class": "Absence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 45,
+        "sex": 1,
+        "cp": 4,
+        "bp": 104,
+        "chol": 208,
+        "fbs": 0,
+        "ekg": 2,
+        "hr": 148,
+        "angina": 1,
+        "st": 3,
+        "slope": 2,
+        "vessels": 0,
+        "thal": 3
+      },
+      "sklearn_probability": 0.6520219981493467,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "heart_disease_risk",
+      "inputs": {
+        "age": 52,
+        "sex": 1,
+        "cp": 4,
+        "bp": 108,
+        "chol": 233,
+        "fbs": 1,
+        "ekg": 0,
+        "hr": 147,
+        "angina": 0,
+        "st": 0.1,
+        "slope": 1,
+        "vessels": 3,
+        "thal": 7
+      },
+      "sklearn_probability": 0.9448884056810736,
+      "sklearn_class": "Presence"
+    },
+    {
+      "disease_id": "kidney_disease_risk",
+      "inputs": {
+        "age": 39.0,
+        "blood_pressure": 70.0,
+        "specific_gravity": 1.025,
+        "albumin": 0.0,
+        "sugar": 0.0,
+        "red_blood_cells": 1.0,
+        "pus_cell": 1.0,
+        "pus_cell_clumps": 0.0,
+        "bacteria": 0.0,
+        "blood_glucose_random": 124.0,
+        "blood_urea": 22.0,
+        "serum_creatinine": 0.6,
+        "sodium": 137.0,
+        "potassium": 3.8,
+        "haemoglobin": 13.4,
+        "packed_cell_volume": 43.0,
+        "white_blood_cell_count": 9800.0,
+        "red_blood_cell_count": 5.2,
+        "hypertension": false,
+        "diabetes_mellitus": false,
+        "coronary_artery_disease": false,
+        "appetite": 0.0,
+        "pedal_edema": false,
+        "anemia": false
+      },
+      "sklearn_probability": 0.18261134623768385,
+      "sklearn_class": "No kidney disease"
+    },
+    {
+      "disease_id": "kidney_disease_risk",
+      "inputs": {
+        "age": 65.0,
+        "blood_pressure": 70.0,
+        "specific_gravity": 1.02,
+        "albumin": 1.0,
+        "sugar": 0.0,
+        "red_blood_cells": 0.0,
+        "pus_cell": 0.0,
+        "pus_cell_clumps": 0.0,
+        "bacteria": 0.0,
+        "blood_glucose_random": 139.0,
+        "blood_urea": 29.0,
+        "serum_creatinine": 1.0,
+        "sodium": 135.0,
+        "potassium": 3.5,
+        "haemoglobin": 10.5,
+        "packed_cell_volume": 32.0,
+        "white_blood_cell_count": 9800.0,
+        "red_blood_cell_count": 5.2,
+        "hypertension": true,
+        "diabetes_mellitus": false,
+        "coronary_artery_disease": false,
+        "appetite": 0.0,
+        "pedal_edema": true,
+        "anemia": false
+      },
+      "sklearn_probability": 0.999873096395766,
+      "sklearn_class": "Kidney disease"
+    },
+    {
+      "disease_id": "kidney_disease_risk",
+      "inputs": {
+        "age": 48.0,
+        "blood_pressure": 80.0,
+        "specific_gravity": 1.025,
+        "albumin": 4.0,
+        "sugar": 0.0,
+        "red_blood_cells": 1.0,
+        "pus_cell": 0.0,
+        "pus_cell_clumps": 0.0,
+        "bacteria": 0.0,
+        "blood_glucose_random": 95.0,
+        "blood_urea": 163.0,
+        "serum_creatinine": 7.7,
+        "sodium": 136.0,
+        "potassium": 3.8,
+        "haemoglobin": 9.8,
+        "packed_cell_volume": 32.0,
+        "white_blood_cell_count": 6900.0,
+        "red_blood_cell_count": 3.4,
+        "hypertension": true,
+        "diabetes_mellitus": false,
+        "coronary_artery_disease": false,
+        "appetite": 0.0,
+        "pedal_edema": false,
+        "anemia": true
+      },
+      "sklearn_probability": 0.9999999999921532,
+      "sklearn_class": "Kidney disease"
+    },
+    {
+      "disease_id": "kidney_disease_risk",
+      "inputs": {
+        "age": 58.0,
+        "blood_pressure": 80.0,
+        "specific_gravity": 1.02,
+        "albumin": 0.0,
+        "sugar": 0.0,
+        "red_blood_cells": 1.0,
+        "pus_cell": 1.0,
+        "pus_cell_clumps": 0.0,
+        "bacteria": 0.0,
+        "blood_glucose_random": 100.0,
+        "blood_urea": 50.0,
+        "serum_creatinine": 1.2,
+        "sodium": 140.0,
+        "potassium": 3.5,
+        "haemoglobin": 14.0,
+        "packed_cell_volume": 50.0,
+        "white_blood_cell_count": 6700.0,
+        "red_blood_cell_count": 6.5,
+        "hypertension": false,
+        "diabetes_mellitus": false,
+        "coronary_artery_disease": false,
+        "appetite": 0.0,
+        "pedal_edema": false,
+        "anemia": false
+      },
+      "sklearn_probability": 0.030473808005150167,
+      "sklearn_class": "No kidney disease"
+    },
+    {
+      "disease_id": "kidney_disease_risk",
+      "inputs": {
+        "age": 61.0,
+        "blood_pressure": 90.0,
+        "specific_gravity": 1.015,
+        "albumin": 0.0,
+        "sugar": 2.0,
+        "red_blood_cells": 1.0,
+        "pus_cell": 1.0,
+        "pus_cell_clumps": 0.0,
+        "bacteria": 0.0,
+        "blood_glucose_random": 99.0,
+        "blood_urea": 46.0,
+        "serum_creatinine": 1.2,
+        "sodium": 135.0,
+        "potassium": 3.5,
+        "haemoglobin": 15.0,
+        "packed_cell_volume": 41.0,
+        "white_blood_cell_count": 9800.0,
+        "red_blood_cell_count": 5.2,
+        "hypertension": false,
+        "diabetes_mellitus": true,
+        "coronary_artery_disease": false,
+        "appetite": 1.0,
+        "pedal_edema": false,
+        "anemia": true
+      },
+      "sklearn_probability": 0.9836728146623853,
+      "sklearn_class": "Kidney disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 70.0,
+        "sex": 1,
+        "total_bilirubin": 1.3,
+        "direct_bilirubin": 0.4,
+        "alkaline_phosphatase": 358.0,
+        "alt": 19.0,
+        "ast": 14.0,
+        "total_proteins": 6.1,
+        "albumin": 2.8,
+        "ag_ratio": 0.8
+      },
+      "sklearn_probability": 0.7471870390275336,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 24.0,
+        "sex": 1,
+        "total_bilirubin": 0.7,
+        "direct_bilirubin": 0.2,
+        "alkaline_phosphatase": 218.0,
+        "alt": 47.0,
+        "ast": 26.0,
+        "total_proteins": 6.6,
+        "albumin": 3.3,
+        "ag_ratio": 1.0
+      },
+      "sklearn_probability": 0.5422928422384641,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 37.0,
+        "sex": 1,
+        "total_bilirubin": 1.8,
+        "direct_bilirubin": 0.8,
+        "alkaline_phosphatase": 145.0,
+        "alt": 62.0,
+        "ast": 58.0,
+        "total_proteins": 5.7,
+        "albumin": 2.9,
+        "ag_ratio": 1.0
+      },
+      "sklearn_probability": 0.6944269130143355,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 37.0,
+        "sex": 1,
+        "total_bilirubin": 0.8,
+        "direct_bilirubin": 0.2,
+        "alkaline_phosphatase": 195.0,
+        "alt": 60.0,
+        "ast": 40.0,
+        "total_proteins": 8.2,
+        "albumin": 5.0,
+        "ag_ratio": 1.5
+      },
+      "sklearn_probability": 0.5548192611182952,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "liver_disease_risk",
+      "inputs": {
+        "age": 35.0,
+        "sex": 1,
+        "total_bilirubin": 1.6,
+        "direct_bilirubin": 0.7,
+        "alkaline_phosphatase": 157.0,
+        "alt": 15.0,
+        "ast": 44.0,
+        "total_proteins": 5.2,
+        "albumin": 2.5,
+        "ag_ratio": 0.9
+      },
+      "sklearn_probability": 0.5293449458247176,
+      "sklearn_class": "Liver disease"
+    },
+    {
+      "disease_id": "thyroid_risk",
+      "inputs": {
+        "age": 69.0,
+        "sex": 0,
+        "on_thyroxine": 0,
+        "pregnant": 0,
+        "tsh": 0.83,
+        "t3": 2.4,
+        "tt4": 123.0,
+        "t4u": 1.14,
+        "fti": 108.0
+      },
+      "sklearn_probabilities": {
+        "Compensated hypothyroidism": 0.019361983387545773,
+        "No hypothyroidism": 0.9804351731784736,
+        "Primary hypothyroidism": 0.0002007598875278439,
+        "Secondary hypothyroidism": 2.083546452635634e-06
+      },
+      "sklearn_class": "No hypothyroidism"
+    },
+    {
+      "disease_id": "thyroid_risk",
+      "inputs": {
+        "age": 88.0,
+        "sex": 0,
+        "on_thyroxine": 0,
+        "pregnant": 0,
+        "tsh": 3.5,
+        "t3": 1.6,
+        "tt4": 94.0,
+        "t4u": 0.944,
+        "fti": 100.0
+      },
+      "sklearn_probabilities": {
+        "Compensated hypothyroidism": 0.06311049344059005,
+        "No hypothyroidism": 0.9345715356229066,
+        "Primary hypothyroidism": 0.0022085099770527833,
+        "Secondary hypothyroidism": 0.00010946095945064353
+      },
+      "sklearn_class": "No hypothyroidism"
+    },
+    {
+      "disease_id": "thyroid_risk",
+      "inputs": {
+        "age": 37.0,
+        "sex": 1,
+        "on_thyroxine": 0,
+        "pregnant": 0,
+        "tsh": 1.1,
+        "t3": 2.0,
+        "tt4": 111.0,
+        "t4u": 0.91,
+        "fti": 123.0
+      },
+      "sklearn_probabilities": {
+        "Compensated hypothyroidism": 0.020871234209617603,
+        "No hypothyroidism": 0.9789820761644694,
+        "Primary hypothyroidism": 0.00013764323872936794,
+        "Secondary hypothyroidism": 9.046387183720775e-06
+      },
+      "sklearn_class": "No hypothyroidism"
+    },
+    {
+      "disease_id": "thyroid_risk",
+      "inputs": {
+        "age": 31.0,
+        "sex": 1,
+        "on_thyroxine": 1,
+        "pregnant": 0,
+        "tsh": null,
+        "t3": null,
+        "tt4": null,
+        "t4u": null,
+        "fti": null
+      },
+      "sklearn_probabilities": {
+        "Compensated hypothyroidism": 0.00016070580745882327,
+        "No hypothyroidism": 0.9998320922956728,
+        "Primary hypothyroidism": 6.403261189824264e-06,
+        "Secondary hypothyroidism": 7.986356784173956e-07
+      },
+      "sklearn_class": "No hypothyroidism"
+    },
+    {
+      "disease_id": "thyroid_risk",
+      "inputs": {
+        "age": 63.0,
+        "sex": 0,
+        "on_thyroxine": 0,
+        "pregnant": 0,
+        "tsh": 3.0,
+        "t3": 0.9,
+        "tt4": 137.0,
+        "t4u": 0.95,
+        "fti": 144.0
+      },
+      "sklearn_probabilities": {
+        "Compensated hypothyroidism": 0.054081915295408366,
+        "No hypothyroidism": 0.9458584107605151,
+        "Primary hypothyroidism": 5.86827552953432e-05,
+        "Secondary hypothyroidism": 9.911887810868243e-07
+      },
+      "sklearn_class": "No hypothyroidism"
+    },
+    {
+      "disease_id": "lung_cancer_risk",
+      "inputs": {
+        "gender": 1,
+        "age": 68.0,
+        "smoking": true,
+        "yellow_fingers": false,
+        "anxiety": false,
+        "peer_pressure": true,
+        "chronic_disease": true,
+        "fatigue": true,
+        "allergy": true,
+        "wheezing": true,
+        "alcohol_consuming": true,
+        "coughing": true,
+        "shortness_of_breath": true,
+        "swallowing_difficulty": true,
+        "chest_pain": true
+      },
+      "sklearn_probability": 0.9989417867277011,
+      "sklearn_class": "Lung cancer"
+    },
+    {
+      "disease_id": "lung_cancer_risk",
+      "inputs": {
+        "gender": 0,
+        "age": 76.0,
+        "smoking": true,
+        "yellow_fingers": true,
+        "anxiety": true,
+        "peer_pressure": true,
+        "chronic_disease": false,
+        "fatigue": true,
+        "allergy": true,
+        "wheezing": false,
+        "alcohol_consuming": false,
+        "coughing": false,
+        "shortness_of_breath": true,
+        "swallowing_difficulty": true,
+        "chest_pain": true
+      },
+      "sklearn_probability": 0.9869961997617209,
+      "sklearn_class": "Lung cancer"
+    },
+    {
+      "disease_id": "lung_cancer_risk",
+      "inputs": {
+        "gender": 0,
+        "age": 76.0,
+        "smoking": false,
+        "yellow_fingers": true,
+        "anxiety": true,
+        "peer_pressure": true,
+        "chronic_disease": true,
+        "fatigue": true,
+        "allergy": true,
+        "wheezing": true,
+        "alcohol_consuming": false,
+        "coughing": true,
+        "shortness_of_breath": true,
+        "swallowing_difficulty": true,
+        "chest_pain": true
+      },
+      "sklearn_probability": 0.999180943564487,
+      "sklearn_class": "Lung cancer"
+    },
+    {
+      "disease_id": "lung_cancer_risk",
+      "inputs": {
+        "gender": 0,
+        "age": 56.0,
+        "smoking": false,
+        "yellow_fingers": true,
+        "anxiety": false,
+        "peer_pressure": false,
+        "chronic_disease": true,
+        "fatigue": true,
+        "allergy": true,
+        "wheezing": true,
+        "alcohol_consuming": false,
+        "coughing": true,
+        "shortness_of_breath": true,
+        "swallowing_difficulty": false,
+        "chest_pain": true
+      },
+      "sklearn_probability": 0.9797876947276779,
+      "sklearn_class": "Lung cancer"
+    },
+    {
+      "disease_id": "lung_cancer_risk",
+      "inputs": {
+        "gender": 1,
+        "age": 39.0,
+        "smoking": true,
+        "yellow_fingers": false,
+        "anxiety": false,
+        "peer_pressure": true,
+        "chronic_disease": false,
+        "fatigue": true,
+        "allergy": true,
+        "wheezing": true,
+        "alcohol_consuming": true,
+        "coughing": false,
+        "shortness_of_breath": true,
+        "swallowing_difficulty": false,
+        "chest_pain": true
+      },
+      "sklearn_probability": 0.9352599595761605,
+      "sklearn_class": "Lung cancer"
+    }
+  ],
+  "symptom_cases": [
+    {
+      "symptoms": [
+        "itching",
+        "skin_rash",
+        "nodal_skin_eruptions"
+      ],
+      "sklearn_ranked": [
+        {
+          "disease": "Fungal infection",
+          "probability": 0.4948163255732899
+        },
+        {
+          "disease": "Drug Reaction",
+          "probability": 0.07296246096953588
+        },
+        {
+          "disease": "Acne",
+          "probability": 0.03560935443207737
+        },
+        {
+          "disease": "Impetigo",
+          "probability": 0.02847028597889913
+        },
+        {
+          "disease": "Psoriasis",
+          "probability": 0.025130479906210552
+        }
+      ]
+    },
+    {
+      "symptoms": [
+        "vomiting",
+        "fatigue",
+        "anxiety",
+        "headache",
+        "nausea",
+        "blurred_and_distorted_vision",
+        "excessive_hunger",
+        "drying_and_tingling_lips",
+        "slurred_speech",
+        "irritability",
+        "palpitations"
+      ],
+      "sklearn_ranked": [
+        {
+          "disease": "Hypoglycemia",
+          "probability": 0.8691606855646459
+        },
+        {
+          "disease": "(vertigo) Paroymsal  Positional Vertigo",
+          "probability": 0.014611403909418489
+        },
+        {
+          "disease": "Migraine",
+          "probability": 0.014410141853209449
+        },
+        {
+          "disease": "Paralysis (brain hemorrhage)",
+          "probability": 0.007426124988046468
+        },
+        {
+          "disease": "Typhoid",
+          "probability": 0.006737116642951056
+        }
+      ]
+    },
+    {
+      "symptoms": [
+        "itching",
+        "fatigue",
+        "lethargy",
+        "yellowish_skin",
+        "loss_of_appetite",
+        "abdominal_pain",
+        "yellow_urine",
+        "yellowing_of_eyes",
+        "malaise",
+        "receiving_blood_transfusion",
+        "receiving_unsterile_injections"
+      ],
+      "sklearn_ranked": [
+        {
+          "disease": "Hepatitis B",
+          "probability": 0.8461267486109016
+        },
+        {
+          "disease": "Chronic cholestasis",
+          "probability": 0.03615321353284441
+        },
+        {
+          "disease": "Hepatitis C",
+          "probability": 0.01963311208159169
+        },
+        {
+          "disease": "Chicken pox",
+          "probability": 0.015083068266106035
+        },
+        {
+          "disease": "Hepatitis D",
+          "probability": 0.01048354967399463
+        }
+      ]
+    }
+  ],
+  "heart_example": {
+    "inputs": {
+      "age": 57,
+      "sex": 1,
+      "cp": 2,
+      "bp": 124,
+      "chol": 261,
+      "fbs": 0,
+      "ekg": 0,
+      "hr": 141,
+      "angina": 0,
+      "st": 0.3,
+      "slope": 1,
+      "vessels": 0,
+      "thal": 7
+    },
+    "expected_probability": 0.23825,
+    "expected_probability_exact": 0.2382514350989191,
+    "expected_class": "Absence"
+  }
+}

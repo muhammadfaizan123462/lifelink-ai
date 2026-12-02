@@ -25,6 +25,7 @@ export default function Home() {
     { to: '/emergency', title: 'Emergency Assistance', desc: 'Request urgent help for blood, oxygen, or supplies.' },
     { to: '/community', title: 'Community', desc: 'Posts, campaigns, and volunteers helping each other.' },
     { to: '/health-lab', title: 'AI Health Lab', desc: `${screeners === null ? 'Preliminary health screeners' : `${screeners} preliminary health screeners`} — questionnaire-based, not a diagnosis.` },
+    { to: '/disease', title: 'Disease Prediction', desc: 'ML disease risk estimates and a symptom checker — preliminary only, not a diagnosis.' },
     { to: '/marketplace', title: 'Marketplace', desc: 'Donate or request wheelchairs, oxygen, and medical equipment.' },
     { to: '/organ', title: 'Organ Donation', desc: 'Register interest and find authorized referral institutions.' },
     { to: '/chat', title: 'Chat', desc: 'Message donors, hospitals, and organizations directly.' },

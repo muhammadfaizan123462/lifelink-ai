@@ -1,0 +1,129 @@
+{
+  "disease_id": "diabetes_risk",
+  "disease_name": "Diabetes Risk",
+  "description": "ML estimate of type 2 diabetes risk from lab values and age.",
+  "model_type": "logistic_regression",
+  "features": [
+    {
+      "key": "pregnancies",
+      "label": "Number of pregnancies",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 20,
+      "default": 3.0
+    },
+    {
+      "key": "glucose",
+      "label": "Glucose (fasting blood sugar)",
+      "input_type": "number",
+      "unit": "mg/dL",
+      "min": 0,
+      "max": 300,
+      "default": 117.0
+    },
+    {
+      "key": "blood_pressure",
+      "label": "Blood pressure (diastolic)",
+      "input_type": "number",
+      "unit": "mm Hg",
+      "min": 0,
+      "max": 150,
+      "default": 72.0
+    },
+    {
+      "key": "skin_thickness",
+      "label": "Skin thickness (triceps)",
+      "input_type": "number",
+      "unit": "mm",
+      "min": 0,
+      "max": 100,
+      "default": 29.0
+    },
+    {
+      "key": "insulin",
+      "label": "Insulin (2-hour serum)",
+      "input_type": "number",
+      "unit": "µU/mL",
+      "min": 0,
+      "max": 900,
+      "default": 123.5
+    },
+    {
+      "key": "bmi",
+      "label": "Body mass index (BMI)",
+      "input_type": "number",
+      "unit": "kg/m²",
+      "min": 0,
+      "max": 70,
+      "default": 32.4
+    },
+    {
+      "key": "pedigree",
+      "label": "Diabetes pedigree function",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 2.5,
+      "default": 0.367
+    },
+    {
+      "key": "age",
+      "label": "Age",
+      "input_type": "number",
+      "unit": "years",
+      "min": 18,
+      "max": 100,
+      "default": 29.0
+    }
+  ],
+  "dataset": {
+    "name": "Pima Indians Diabetes (UCI)",
+    "source_url": "https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv",
+    "license": "Public domain (UCI)"
+  },
+  "preprocessing": {
+    "zero_as_missing": [
+      "glucose",
+      "blood_pressure",
+      "skin_thickness",
+      "insulin",
+      "bmi"
+    ],
+    "impute_median": {
+      "pregnancies": 3.0,
+      "glucose": 117.0,
+      "blood_pressure": 72.0,
+      "skin_thickness": 29.0,
+      "insulin": 123.5,
+      "bmi": 32.4,
+      "pedigree": 0.367,
+      "age": 29.0
+    },
+    "categorical_encoding": {},
+    "excluded_features": []
+  },
+  "provenance": "Zeros in glucose, blood pressure, skin thickness, insulin and BMI are missing values, not real zeros; they were median-imputed from the nonzero training values (medians recorded in impute_median).",
+  "coefficients": [
+    0.1165573646368276,
+    0.038828555034567155,
+    -0.006353126452037352,
+    0.014212593734795042,
+    -0.0018019084870307938,
+    0.09405445528266106,
+    0.9005499395126861,
+    0.012934436080476754
+  ],
+  "intercept": -9.696662368805084,
+  "classes": [
+    "No diabetes",
+    "Diabetes"
+  ],
+  "metrics": {
+    "test_accuracy": 0.7403,
+    "balanced_accuracy": 0.6807,
+    "n_rows": 768,
+    "n_train": 614,
+    "n_test": 154
+  }
+}

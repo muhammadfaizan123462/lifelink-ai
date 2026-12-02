@@ -1,0 +1,242 @@
+{
+  "disease_id": "heart_disease_risk",
+  "disease_name": "Heart Disease Risk",
+  "description": "ML estimate of heart disease risk (user's notebook-exact model).",
+  "model_type": "logistic_regression",
+  "features": [
+    {
+      "key": "age",
+      "label": "Age",
+      "input_type": "number",
+      "unit": "years",
+      "min": 1,
+      "max": 120,
+      "default": 57
+    },
+    {
+      "key": "sex",
+      "label": "Sex",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Male"
+        },
+        {
+          "value": 0,
+          "label": "Female"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "cp",
+      "label": "Chest pain type",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "1 — Typical angina"
+        },
+        {
+          "value": 2,
+          "label": "2 — Atypical angina"
+        },
+        {
+          "value": 3,
+          "label": "3 — Non-anginal pain"
+        },
+        {
+          "value": 4,
+          "label": "4 — Asymptomatic"
+        }
+      ],
+      "default": 2
+    },
+    {
+      "key": "bp",
+      "label": "Resting blood pressure (BP)",
+      "input_type": "number",
+      "unit": "mm Hg",
+      "min": 50,
+      "max": 250,
+      "default": 124
+    },
+    {
+      "key": "chol",
+      "label": "Cholesterol",
+      "input_type": "number",
+      "unit": "mg/dL",
+      "min": 50,
+      "max": 700,
+      "default": 261
+    },
+    {
+      "key": "fbs",
+      "label": "Fasting blood sugar over 120?",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 0,
+          "label": "No"
+        },
+        {
+          "value": 1,
+          "label": "Yes"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "ekg",
+      "label": "EKG results",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 0,
+          "label": "0 — Normal"
+        },
+        {
+          "value": 1,
+          "label": "1 — ST-T wave abnormality"
+        },
+        {
+          "value": 2,
+          "label": "2 — LV hypertrophy"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "hr",
+      "label": "Maximum heart rate",
+      "input_type": "number",
+      "unit": "bpm",
+      "min": 40,
+      "max": 250,
+      "default": 141
+    },
+    {
+      "key": "angina",
+      "label": "Exercise-induced angina?",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 0,
+          "label": "No"
+        },
+        {
+          "value": 1,
+          "label": "Yes"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "st",
+      "label": "ST depression",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 7,
+      "default": 0.3
+    },
+    {
+      "key": "slope",
+      "label": "Slope of ST segment",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "1 — Upsloping"
+        },
+        {
+          "value": 2,
+          "label": "2 — Flat"
+        },
+        {
+          "value": 3,
+          "label": "3 — Downsloping"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "vessels",
+      "label": "Major vessels (fluoroscopy)",
+      "input_type": "number",
+      "unit": null,
+      "min": 0,
+      "max": 3,
+      "default": 0
+    },
+    {
+      "key": "thal",
+      "label": "Thallium test",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 3,
+          "label": "3 — Normal"
+        },
+        {
+          "value": 6,
+          "label": "6 — Fixed defect"
+        },
+        {
+          "value": 7,
+          "label": "7 — Reversible defect"
+        }
+      ],
+      "default": 7
+    }
+  ],
+  "dataset": {
+    "name": "UCI StatLog Heart Disease (270 rows)",
+    "source_url": "https://archive.ics.uci.edu/dataset/45/heart+disease",
+    "license": "CC0 (UCI)"
+  },
+  "preprocessing": {
+    "zero_as_missing": [],
+    "impute_median": {},
+    "categorical_encoding": {},
+    "excluded_features": []
+  },
+  "provenance": "Coefficients reused UNCHANGED from the user's own notebook-exact model (~/workspace/heart-disease/vercel/model.json, LogisticRegression defaults, train/test 80/20 stratify random_state=2). Only plain-language feature metadata was added. Known limitation (from the notebook): default max_iter=100 does not fully converge; the scaled + max_iter=1000 alternative was tried and was not better (test 79.6%).",
+  "coefficients": [
+    -0.05144194908055222,
+    0.9403785235648148,
+    0.5386450443472505,
+    0.018044705900125645,
+    0.005308598038606175,
+    -0.16150787743053785,
+    0.24099491934606446,
+    -0.042263145525618155,
+    0.5599801629737283,
+    0.4182320658865771,
+    0.06812453478936624,
+    1.2018620170350776,
+    0.30139843880942957
+  ],
+  "intercept": -0.21513480936649687,
+  "classes": [
+    "Absence",
+    "Presence"
+  ],
+  "metrics": {
+    "train_accuracy": 0.875,
+    "test_accuracy": 0.8333,
+    "cv5_accuracy": 0.8481,
+    "balanced_accuracy": 0.825,
+    "n_rows": 270,
+    "n_train": 216,
+    "n_test": 54
+  }
+}

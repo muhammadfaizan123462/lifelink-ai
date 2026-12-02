@@ -628,3 +628,57 @@ class OrganConsentOut(_Out):
     consent_recorded_at: Optional[datetime] = None
     referred_institution: Optional[str] = None
     notes: Optional[str] = None
+
+
+# ---------------------------------------------------------------- disease predict (ML)
+class DiseasePredictRequest(BaseModel):
+    inputs: dict[str, Any]
+
+
+class TopFeatureOut(BaseModel):
+    key: str
+    label: str
+    value: float
+    contribution: float
+
+
+class DiseasePredictOut(BaseModel):
+    disease_id: str
+    name: str
+    probability: float
+    predicted_class: str
+    risk_band: Literal["low", "moderate", "high"]
+    top_features: list[TopFeatureOut] = []
+    test_accuracy: Optional[float] = None
+    balanced_accuracy: Optional[float] = None
+    dataset_source: Optional[str] = None
+    disclaimer: str = "Preliminary result only — not a diagnosis"
+
+
+class DiseaseModelOut(BaseModel):
+    disease_id: str
+    name: str
+    description: str
+    type: Literal["ml", "rule_based", "symptom_model"]
+    test_accuracy: Optional[float] = None
+    balanced_accuracy: Optional[float] = None
+    dataset_source: Optional[str] = None
+    features: Optional[list[dict[str, Any]]] = None
+    screener_id: Optional[str] = None
+    symptoms: Optional[list[str]] = None
+    notes: Optional[str] = None
+
+
+class SymptomPredictRequest(BaseModel):
+    symptoms: list[str]
+
+
+class SymptomPredictOut(BaseModel):
+    symptoms_used: list[str] = []
+    ranked: list[dict[str, Any]] = []
+    test_accuracy: Optional[float] = None
+    balanced_accuracy: Optional[float] = None
+    dataset_source: Optional[str] = None
+    model_type: Optional[str] = None
+    disclaimer: str = "Preliminary result only — not a diagnosis"
+    data_note: Optional[str] = None

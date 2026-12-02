@@ -1,0 +1,322 @@
+{
+  "disease_id": "lung_cancer_risk",
+  "disease_name": "Lung Cancer Risk",
+  "description": "ML estimate of lung cancer risk from a symptom/lifestyle survey.",
+  "model_type": "logistic_regression",
+  "features": [
+    {
+      "key": "gender",
+      "label": "Sex",
+      "input_type": "choice",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Male"
+        },
+        {
+          "value": 0,
+          "label": "Female"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "age",
+      "label": "Age",
+      "input_type": "number",
+      "unit": "years",
+      "min": 21,
+      "max": 90,
+      "default": 63.0
+    },
+    {
+      "key": "smoking",
+      "label": "Do you smoke?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "yellow_fingers",
+      "label": "Yellow fingers?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "anxiety",
+      "label": "Do you feel anxious often?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "peer_pressure",
+      "label": "Peer pressure to smoke?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "chronic_disease",
+      "label": "Do you have a chronic disease?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "fatigue",
+      "label": "Do you feel fatigued often?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "allergy",
+      "label": "Do you have allergies?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "wheezing",
+      "label": "Do you wheeze when breathing?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "alcohol_consuming",
+      "label": "Do you drink alcohol?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "coughing",
+      "label": "Do you have a persistent cough?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "shortness_of_breath",
+      "label": "Shortness of breath?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "key": "swallowing_difficulty",
+      "label": "Difficulty swallowing?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 0
+    },
+    {
+      "key": "chest_pain",
+      "label": "Chest pain?",
+      "input_type": "yes_no",
+      "unit": null,
+      "options": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 0,
+          "label": "No"
+        }
+      ],
+      "default": 1
+    }
+  ],
+  "dataset": {
+    "name": "Survey Lung Cancer (Kaggle, HF mirror)",
+    "source_url": "https://huggingface.co/datasets/virtual10/survey_lung_cancer/resolve/main/survey%20lung%20cancer.csv",
+    "license": "CC-BY-NC-SA-4.0"
+  },
+  "preprocessing": {
+    "zero_as_missing": [],
+    "impute_median": {
+      "gender": 1.0,
+      "age": 63.0,
+      "smoking": 1.0,
+      "yellow_fingers": 1.0,
+      "anxiety": 0.5,
+      "peer_pressure": 1.0,
+      "chronic_disease": 1.0,
+      "fatigue": 1.0,
+      "allergy": 1.0,
+      "wheezing": 1.0,
+      "alcohol_consuming": 1.0,
+      "coughing": 1.0,
+      "shortness_of_breath": 1.0,
+      "swallowing_difficulty": 0.0,
+      "chest_pain": 1.0
+    },
+    "categorical_encoding": {
+      "gender": {
+        "M": 1,
+        "F": 0
+      },
+      "yes_no_answers": {
+        "2": 1,
+        "1": 0
+      }
+    },
+    "excluded_features": []
+  },
+  "provenance": "Mirror file has 4455 rows but only 276 unique — the 309-row survey repeated. DEDUPLICATED before splitting (276 rows used). Target is 86% YES after dedupe, so balanced accuracy is the honest number. Yes/no answers are stored as 2/1 in the file (2=yes); encoded to 1/0 here. Column names had trailing spaces/quotes; stripped.",
+  "coefficients": [
+    -0.07022674965025402,
+    0.01149768401998312,
+    0.58581048028275,
+    0.8729601463775225,
+    0.7797044950445345,
+    1.0928348141463138,
+    1.3541568772342611,
+    1.2465645665392406,
+    1.3514872081013216,
+    0.6396878505068168,
+    0.9726388180026063,
+    1.3690793807811603,
+    0.20586790790007004,
+    1.1230008676910759,
+    0.3350964201587324
+  ],
+  "intercept": -4.137726343390364,
+  "classes": [
+    "No lung cancer",
+    "Lung cancer"
+  ],
+  "metrics": {
+    "test_accuracy": 0.9107,
+    "balanced_accuracy": 0.7396,
+    "n_rows": 276,
+    "n_train": 220,
+    "n_test": 56,
+    "n_rows_raw_file": 4455
+  }
+}
