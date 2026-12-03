@@ -145,10 +145,12 @@ export default function BloodHome() {
             )}
           </div>
 
+          {/* The count is a dash while loading — the list is empty until the
+              fetch resolves, and "Open requests (0)" would flash falsely. */}
           <h2 className="section-title mb-3">
             {status === 'active'
-              ? t('blood.openRequests', { count: filtered.length })
-              : t('blood.countLabel', { label: t('blood.status.fulfilled'), count: filtered.length })}
+              ? t('blood.openRequests', { count: loading ? '—' : filtered.length })
+              : t('blood.countLabel', { label: t('blood.status.fulfilled'), count: loading ? '—' : filtered.length })}
           </h2>
           {loading ? (
             // Skeleton rows match the loaded request cards (group mark +
