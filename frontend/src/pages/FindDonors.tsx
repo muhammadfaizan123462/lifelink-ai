@@ -30,6 +30,7 @@ export default function FindDonors() {
   // Phase 1: the signed-in donor's own availability (toggle + last donation
   // + "available from" after the 90-day safe interval).
   const [myProfile, setMyProfile] = useState<BloodDonor | null>(null)
+  const [myProfileLoading, setMyProfileLoading] = useState(false)
   const [myAvailability, setMyAvailability] = useState('available')
   const [myLastDonation, setMyLastDonation] = useState('')
   const [myMsg, setMyMsg] = useState('')
@@ -38,6 +39,7 @@ export default function FindDonors() {
   useEffect(() => {
     hospitalApi.list({}).then(setHospitals).catch(() => {})
     if (user) {
+      setMyProfileLoading(true)
       bloodApi.myProfile()
         .then((p) => {
           setMyProfile(p)
@@ -45,6 +47,7 @@ export default function FindDonors() {
           setMyLastDonation(p.last_donation_date ? p.last_donation_date.slice(0, 10) : '')
         })
         .catch(() => setMyProfile(null))
+        .finally(() => setMyProfileLoading(false))
       trustApi.myVerificationRequests()
         .then((rows) => {
           const donor = rows.find((r) => r.kind === 'donor')
@@ -157,7 +160,13 @@ export default function FindDonors() {
           {myMsg && <p className="text-sm text-green-700 mt-2">{myMsg}</p>}
         </div>
       )}
-      {user && !myProfile && (
+      {/* While the own profile is still loading, show a skeleton — NOT the
+          "no donor profile yet" block, which used to flash falsely before
+          the fetch resolved and only appeared correct after a Search. */}
+      {user && myProfileLoading && (
+        <div className="card mb-4" role="status" aria-label={t('common.loading')}><div className="skeleton h-6 w-1/2 mb-2" /><div className="skeleton h-4 w-3/4" /></div>
+      )}
+      {user && !myProfile && !myProfileLoading && (
         <div className="card mb-4">
           <p className="text-sm text-gray-500">{t('phase1.donor.noProfile')} <Link to="/blood/register" className="btn btn-outline btn-sm">{t('blood.registerDonor')}</Link></p>
         </div>
@@ -220,7 +229,6 @@ export default function FindDonors() {
                     <div className="text-sm text-gray-500 mt-1">
                       {d.city}
                       {d.distance_km !== undefined && d.distance_km !== null ? ` · ${t('blood.find.distance', { km: Number(d.distance_km).toFixed(1) })}` : ''}
-                      {d.last_donation_date ? ` · ${t('blood.find.lastDonation', { date: formatDate(d.last_donation_date) })}` : ` · ${t('blood.find.lastDonationUnknown')}`}
                     </div>
                     <p className="text-xs text-gray-500">{t('blood.find.contactPrivate')}</p>
                   </div>

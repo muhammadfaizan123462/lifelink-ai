@@ -41,8 +41,10 @@ export default function Home() {
       // error for a visitor: show the other counts and a sign-in hint
       // instead of a red error box on the home page.
       bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)).catch((e) => {
-        if ((e as Error & { status?: number }).status === 401) setCountsAuthRequired(true)
-        else throw e
+        if ((e as Error & { status?: number }).status === 401) {
+          setCountsAuthRequired(true)
+          setOpenRequests(null) // dash, not a stale number, after sign-out
+        } else throw e
       }),
       hospitalApi.list({}).then((h) => setHospitals(h.length)),
       healthLabApi.screeners().then((s) => setScreeners(s.length)),
@@ -61,7 +63,10 @@ export default function Home() {
       .finally(() => setLoadingCampaigns(false))
   }
 
-  useEffect(loadCounts, [])
+  // Re-run when the signed-in user changes, so signing out refreshes the
+  // counts immediately (dash + sign-in hint) instead of leaving the old
+  // numbers on screen until a reload.
+  useEffect(loadCounts, [user])
   useEffect(loadCampaigns, [])
 
   const screeningDesc =
