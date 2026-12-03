@@ -89,6 +89,9 @@ class DonorProfileOut(_Out):
     availability_status: str = "available"
     last_donation_date: Optional[datetime] = None
     consent_to_requests: bool = True
+    # When the donor may donate again under the 90-day rule (None when
+    # already eligible). Computed by the API, never stored.
+    available_from: Optional[datetime] = None
 
 
 class PublicDonorOut(BaseModel):
@@ -100,6 +103,10 @@ class PublicDonorOut(BaseModel):
     city: Optional[str] = None
     availability_status: str = "available"
     distance_km: Optional[float] = None
+    # Donors inside the 90-day waiting period are hidden from search, so
+    # this is normally None here; it is populated for the donor's own
+    # profile and for admin views.
+    available_from: Optional[datetime] = None
 
 
 class BloodRequestCreate(BaseModel):
@@ -139,11 +146,32 @@ class BloodRequestOut(_Out):
     contact_phone: Optional[str] = None
     document_url: Optional[str] = None
     status: str
+    # Phase 1: auto-expiry. None on legacy rows until the migration runs.
+    expires_at: Optional[datetime] = None
+    reminder_sent_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
 
+class BloodResponseListOut(_Out):
+    """One donor's response to a request, with the donor's display name.
+
+    Returned only to the requester / staff / admin (or the responding
+    donor themself) — never in public listings.
+    """
+
+    id: int
+    request_id: int
+    donor_id: Optional[int] = None
+    donor_name: Optional[str] = None
+    status: str
+    responded_at: Optional[datetime] = None
+    notes: Optional[str] = None
+
+
 class BloodRespondRequest(BaseModel):
-    status: Literal["accepted", "declined"]
+    # accepted / declined answer the invitation; completed marks a donation
+    # the donor already accepted (sets their last-donation date).
+    status: Literal["accepted", "declined", "completed"]
     notes: Optional[str] = None
 
 
@@ -736,3 +764,133 @@ class SymptomPredictOut(BaseModel):
     model_type: Optional[str] = None
     disclaimer: str = "Preliminary result only — not a diagnosis"
     data_note: Optional[str] = None
+
+
+# ---------------------------------------------------------------- Phase 1
+# Trust + blood loop (Dec 2026): verification requests, trust reports,
+# notification preferences, emergency contacts + emergency profile,
+# donor availability / log donation.
+class DonorAvailabilityUpdate(BaseModel):
+    availability_status: Literal["available", "unavailable"]
+    last_donation_date: Optional[datetime] = None
+
+
+class LogDonationRequest(BaseModel):
+    # Defaults to today when omitted. Must not be in the future.
+    donation_date: Optional[datetime] = None
+
+
+class TrustReportCreate(BaseModel):
+    target_type: Literal["blood_request", "blood_donor", "emergency_request", "user"]
+    target_id: int
+    reason: str = Field(min_length=1, max_length=255)
+    details: Optional[str] = Field(default=None, max_length=2000)
+
+
+class TrustReportOut(_Out):
+    id: int
+    reporter_id: Optional[int] = None
+    reporter_name: Optional[str] = None
+    target_type: str
+    target_id: int
+    target_label: Optional[str] = None
+    reason: str
+    details: Optional[str] = None
+    status: str
+    created_at: Optional[datetime] = None
+
+
+class TrustReportResolveRequest(BaseModel):
+    action: Literal["dismiss", "review", "action"]
+    notes: Optional[str] = None
+
+
+class VerificationRequestCreate(BaseModel):
+    kind: Literal["donor", "hospital", "organization"]
+    # hospital id when kind == "hospital"; ignored otherwise (donor/org
+    # always refer to the caller themself).
+    subject_id: Optional[int] = None
+    document_url: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=1000)
+
+
+class VerificationRequestOut(_Out):
+    id: int
+    user_id: int
+    user_name: Optional[str] = None
+    kind: str
+    subject_id: Optional[int] = None
+    subject_label: Optional[str] = None
+    document_url: Optional[str] = None
+    note: Optional[str] = None
+    status: str
+    review_note: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class VerificationRequestReview(BaseModel):
+    decision: Literal["approve", "reject"]
+    review_note: Optional[str] = Field(default=None, max_length=1000)
+
+
+class NotificationPreferencesOut(_Out):
+    user_id: int
+    blood_requests: bool = True
+    donor_invitations: bool = True
+    verification_updates: bool = True
+    community: bool = True
+    reminders: bool = True
+
+
+class NotificationPreferencesUpdate(BaseModel):
+    blood_requests: Optional[bool] = None
+    donor_invitations: Optional[bool] = None
+    verification_updates: Optional[bool] = None
+    community: Optional[bool] = None
+    reminders: Optional[bool] = None
+
+
+class EmergencyContactCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    phone: str = Field(min_length=7, max_length=30)
+    relation: Optional[str] = Field(default=None, max_length=100)
+    is_whatsapp: bool = True
+
+
+class EmergencyContactUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    phone: Optional[str] = Field(default=None, min_length=7, max_length=30)
+    relation: Optional[str] = Field(default=None, max_length=100)
+    is_whatsapp: Optional[bool] = None
+
+
+class EmergencyContactOut(_Out):
+    id: int
+    user_id: int
+    name: str
+    phone: str
+    relation: Optional[str] = None
+    is_whatsapp: bool = True
+
+
+class EmergencyProfileUpsert(BaseModel):
+    full_name: Optional[str] = Field(default=None, max_length=200)
+    blood_group: Optional[BloodGroup] = None
+    allergies: Optional[str] = Field(default=None, max_length=2000)
+    medications: Optional[str] = Field(default=None, max_length=2000)
+    preferred_hospital: Optional[str] = Field(default=None, max_length=255)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    # The user must explicitly consent before the profile is stored.
+    consent_given: bool = False
+
+
+class EmergencyProfileOut(_Out):
+    user_id: int
+    full_name: Optional[str] = None
+    blood_group: Optional[str] = None
+    allergies: Optional[str] = None
+    medications: Optional[str] = None
+    preferred_hospital: Optional[str] = None
+    notes: Optional[str] = None
+    consent_given: bool = False
+    consent_at: Optional[datetime] = None

@@ -8,8 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.models import Notification, User
-
+from app.models import Notification, NotificationPreference, User
+from app.schemas import (
+    NotificationPreferencesOut,
+    NotificationPreferencesUpdate,
+)
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
@@ -68,3 +71,64 @@ def mark_read(
     n.is_read = True
     db.commit()
     return {"ok": True, "id": n.id}
+
+
+# ------------------------------------------------------- preferences (Phase 1)
+def _prefs_out(p: NotificationPreference) -> NotificationPreferencesOut:
+    return NotificationPreferencesOut(
+        user_id=p.user_id,
+        blood_requests=p.blood_requests,
+        donor_invitations=p.donor_invitations,
+        verification_updates=p.verification_updates,
+        community=p.community,
+        reminders=p.reminders,
+    )
+
+
+@router.get("/preferences", response_model=NotificationPreferencesOut)
+def get_preferences(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """The caller's notification preferences (created with defaults on
+    first read)."""
+    prefs = (
+        db.query(NotificationPreference)
+        .filter(NotificationPreference.user_id == current_user.id)
+        .first()
+    )
+    if prefs is None:
+        prefs = NotificationPreference(user_id=current_user.id)
+        db.add(prefs)
+        db.commit()
+        db.refresh(prefs)
+    return _prefs_out(prefs)
+
+
+@router.put("/preferences", response_model=NotificationPreferencesOut)
+def update_preferences(
+    payload: NotificationPreferencesUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    prefs = (
+        db.query(NotificationPreference)
+        .filter(NotificationPreference.user_id == current_user.id)
+        .first()
+    )
+    if prefs is None:
+        prefs = NotificationPreference(user_id=current_user.id)
+        db.add(prefs)
+    for field in (
+        "blood_requests",
+        "donor_invitations",
+        "verification_updates",
+        "community",
+        "reminders",
+    ):
+        value = getattr(payload, field)
+        if value is not None:
+            setattr(prefs, field, value)
+    db.commit()
+    db.refresh(prefs)
+    return _prefs_out(prefs)

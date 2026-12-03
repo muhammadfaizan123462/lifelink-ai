@@ -87,10 +87,13 @@ export interface BloodDonor {
   availability_status?: string
   distance_km?: number | null
   last_donation_date?: string | null
+  available_from?: string | null
+  consent_to_requests?: boolean
   is_demo?: boolean
 }
 export interface BloodRequest {
   id: number
+  requester_id?: number
   patient_ref?: string
   blood_group: string
   units: number
@@ -103,13 +106,70 @@ export interface BloodRequest {
   required_at?: string
   urgency: string
   contact_person?: string
+  contact_phone?: string
   status: string
+  expires_at?: string | null
+  reminder_sent_at?: string | null
   created_at?: string
   is_demo?: boolean
   responses?: BloodResponse[]
 }
 export interface BloodResponse { id: number; request_id: number; donor_id: number; donor_name?: string; status: string; notes?: string; responded_at?: string }
 export interface StatusHistoryItem { id?: number; old_status?: string; new_status: string; changed_by?: number; changed_at?: string }
+
+// ---------- Phase 1: trust + blood loop ----------
+export interface TrustReport {
+  id: number
+  reporter_id?: number | null
+  reporter_name?: string | null
+  target_type: string
+  target_id: number
+  target_label?: string | null
+  reason: string
+  details?: string | null
+  status: string
+  created_at?: string
+}
+export interface VerificationRequestRow {
+  id: number
+  user_id: number
+  user_name?: string | null
+  kind: string
+  subject_id?: number | null
+  subject_label?: string | null
+  document_url?: string | null
+  note?: string | null
+  status: string
+  review_note?: string | null
+  created_at?: string
+}
+export interface NotificationPreferences {
+  user_id: number
+  blood_requests: boolean
+  donor_invitations: boolean
+  verification_updates: boolean
+  community: boolean
+  reminders: boolean
+}
+export interface EmergencyContact {
+  id: number
+  user_id: number
+  name: string
+  phone: string
+  relation?: string | null
+  is_whatsapp: boolean
+}
+export interface EmergencyProfile {
+  user_id: number
+  full_name?: string | null
+  blood_group?: string | null
+  allergies?: string | null
+  medications?: string | null
+  preferred_hospital?: string | null
+  notes?: string | null
+  consent_given: boolean
+  consent_at?: string | null
+}
 
 export interface Hospital {
   id: number
@@ -325,6 +385,11 @@ export const authApi = {
 // ---------- Blood ----------
 export const bloodApi = {
   registerDonor: (data: Record<string, unknown>) => post<BloodDonor>('/api/blood/donors', data),
+  myProfile: () => get<BloodDonor>('/api/blood/donors/me'),
+  setAvailability: (data: { availability_status: string; last_donation_date?: string | null }) =>
+    post<BloodDonor>('/api/blood/donors/availability', data),
+  logDonation: (data: { donation_date?: string | null }) =>
+    post<BloodDonor>('/api/blood/donors/log-donation', data),
   listDonors: (params: Record<string, string>) => {
     const q = new URLSearchParams(params).toString()
     return get<BloodDonor[]>(`/api/blood/donors${q ? `?${q}` : ''}`)
@@ -339,7 +404,20 @@ export const bloodApi = {
     post<BloodResponse>(`/api/blood/requests/${id}/respond`, data),
   close: (id: number | string, data: { status: string }) =>
     post<BloodRequest>(`/api/blood/requests/${id}/close`, data),
+  confirmStillNeeded: (id: number | string) =>
+    post<BloodRequest>(`/api/blood/requests/${id}/confirm-still-needed`, {}),
+  listResponses: (id: number | string) => get<BloodResponse[]>(`/api/blood/requests/${id}/responses`),
   history: (id: number | string) => get<StatusHistoryItem[]>(`/api/blood/requests/${id}/history`),
+}
+
+// ---------- Trust (Phase 1): reports + verification requests ----------
+export const trustApi = {
+  submitReport: (data: { target_type: string; target_id: number; reason: string; details?: string }) =>
+    post<TrustReport>('/api/trust/reports', data),
+  myReports: () => get<TrustReport[]>('/api/trust/reports/mine'),
+  submitVerification: (data: { kind: string; subject_id?: number | null; document_url?: string | null; note?: string }) =>
+    post<VerificationRequestRow>('/api/trust/verification-requests', data),
+  myVerificationRequests: () => get<VerificationRequestRow[]>('/api/trust/verification-requests/mine'),
 }
 
 // ---------- Hospitals ----------
@@ -369,6 +447,15 @@ export const emergencyApi = {
   },
   get: (id: number | string) => get<EmergencyRequest>(`/api/emergency/${id}`),
   setStatus: (id: number | string, data: { status: string }) => put<EmergencyRequest>(`/api/emergency/${id}/status`, data),
+  // Phase 1: the user's own emergency contacts (max 3) + saved profile.
+  listContacts: () => get<EmergencyContact[]>('/api/emergency-contacts'),
+  addContact: (data: { name: string; phone: string; relation?: string; is_whatsapp?: boolean }) =>
+    post<EmergencyContact>('/api/emergency-contacts', data),
+  updateContact: (id: number | string, data: { name?: string; phone?: string; relation?: string; is_whatsapp?: boolean }) =>
+    put<EmergencyContact>(`/api/emergency-contacts/${id}`, data),
+  deleteContact: (id: number | string) => del<void>(`/api/emergency-contacts/${id}`),
+  getProfile: () => get<EmergencyProfile>('/api/emergency-profile'),
+  saveProfile: (data: Record<string, unknown>) => put<EmergencyProfile>('/api/emergency-profile', data),
 }
 
 // ---------- Community ----------
@@ -464,6 +551,19 @@ export const adminApi = {
   auditLog: () => get<unknown[]>('/api/admin/audit-log'),
   inventoryMonitor: () => get<unknown[]>('/api/admin/inventory-monitor'),
   stats: () => get<AdminStats>('/api/admin/stats'),
+  // Phase 1: trust reports + verification request queues.
+  trustReports: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<TrustReport[]>(`/api/admin/trust-reports${q ? `?${q}` : ''}`)
+  },
+  resolveTrustReport: (id: number | string, data: { action: string; notes?: string }) =>
+    post<unknown>(`/api/admin/trust-reports/${id}/resolve`, data),
+  verificationRequests: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<VerificationRequestRow[]>(`/api/admin/verification-requests${q ? `?${q}` : ''}`)
+  },
+  decideVerificationRequest: (id: number | string, data: { decision: string; review_note?: string }) =>
+    post<unknown>(`/api/admin/verification-requests/${id}/decision`, data),
 }
 
 // ---------- Disease prediction ----------
@@ -571,6 +671,10 @@ export const notificationApi = {
   list: () => get<AppNotification[]>('/api/notifications'),
   markRead: (id: number | string) => post<unknown>(`/api/notifications/${id}/read`, {}),
   markAllRead: () => post<unknown>('/api/notifications/read-all', {}),
+  // Phase 1: notification preferences.
+  getPreferences: () => get<NotificationPreferences>('/api/notifications/preferences'),
+  updatePreferences: (data: Partial<NotificationPreferences>) =>
+    put<NotificationPreferences>('/api/notifications/preferences', data),
 }
 export const healthApi = {
   check: () => get<{ ok: boolean; version?: string; db?: string }>('/api/health'),

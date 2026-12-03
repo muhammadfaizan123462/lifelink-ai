@@ -80,6 +80,7 @@ from app.routers import (  # noqa: E402
     matching,
     notifications,
     organ,
+    trust,
 )
 
 
@@ -120,6 +121,7 @@ for _router in (
     marketplace,
     notifications,
     organ,
+    trust,
 ):
     app.include_router(_router.router, prefix="/api")
 

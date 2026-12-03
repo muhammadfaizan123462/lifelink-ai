@@ -21,6 +21,8 @@ from app.models import (
     BloodDonationRequest,
     BloodInventory,
     EmergencyAssistanceRequest,
+    EmergencyContact,
+    EmergencyProfile,
     Hospital,
     HospitalStaff,
     HospitalVerificationDocument,
@@ -28,10 +30,17 @@ from app.models import (
     MedicalSupplyInventory,
     User,
 )
+from app.notify import log_audit
+from app.rate_limit import rate_limit
 from app.schemas import (
     BloodInventoryOut,
+    EmergencyContactCreate,
+    EmergencyContactOut,
+    EmergencyContactUpdate,
     EmergencyCreate,
     EmergencyOut,
+    EmergencyProfileOut,
+    EmergencyProfileUpsert,
     EmergencyStatusUpdate,
     HospitalCreate,
     HospitalOut,
@@ -557,3 +566,201 @@ def update_emergency_status(
     db.commit()
     db.refresh(row)
     return _emergency_out(row, current_user)
+
+
+# ------------------------------------------- emergency contacts + profile (Phase 1)
+# The user's own contacts (max 3) and saved emergency profile. Contact
+# numbers are private to the owner — they are never listed publicly and
+# are only shown to the owner (and, in a real emergency flow, to staff
+# the owner contacts). Consent is required before the profile is stored.
+MAX_EMERGENCY_CONTACTS = 3
+
+
+def _contact_out(c: EmergencyContact) -> EmergencyContactOut:
+    return EmergencyContactOut(
+        id=c.id,
+        user_id=c.user_id,
+        name=c.name,
+        phone=c.phone,
+        relation=c.relation,
+        is_whatsapp=c.is_whatsapp,
+    )
+
+
+@router.get("/emergency-contacts", response_model=list[EmergencyContactOut])
+def list_emergency_contacts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(EmergencyContact)
+        .filter(EmergencyContact.user_id == current_user.id)
+        .order_by(EmergencyContact.created_at.asc())
+        .all()
+    )
+    return [_contact_out(c) for c in rows]
+
+
+@router.post(
+    "/emergency-contacts",
+    response_model=EmergencyContactOut,
+    status_code=201,
+    dependencies=[Depends(rate_limit("emergency_contact", 10, 3600))],
+)
+def add_emergency_contact(
+    payload: EmergencyContactCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    count = (
+        db.query(EmergencyContact)
+        .filter(EmergencyContact.user_id == current_user.id)
+        .count()
+    )
+    if count >= MAX_EMERGENCY_CONTACTS:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Up to {MAX_EMERGENCY_CONTACTS} emergency contacts are supported",
+        )
+    row = EmergencyContact(
+        user_id=current_user.id,
+        name=payload.name,
+        phone=payload.phone,
+        relation=payload.relation,
+        is_whatsapp=payload.is_whatsapp,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    log_audit(db, current_user.id, "emergency_contact_created", "emergency_contact", row.id, {})
+    db.commit()
+    return _contact_out(row)
+
+
+@router.put("/emergency-contacts/{contact_id}", response_model=EmergencyContactOut)
+def update_emergency_contact(
+    contact_id: int,
+    payload: EmergencyContactUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = (
+        db.query(EmergencyContact)
+        .filter(
+            EmergencyContact.id == contact_id,
+            EmergencyContact.user_id == current_user.id,
+        )
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Emergency contact not found")
+    if payload.name is not None:
+        row.name = payload.name
+    if payload.phone is not None:
+        row.phone = payload.phone
+    if payload.relation is not None:
+        row.relation = payload.relation
+    if payload.is_whatsapp is not None:
+        row.is_whatsapp = payload.is_whatsapp
+    db.commit()
+    db.refresh(row)
+    return _contact_out(row)
+
+
+@router.delete("/emergency-contacts/{contact_id}", status_code=204)
+def delete_emergency_contact(
+    contact_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = (
+        db.query(EmergencyContact)
+        .filter(
+            EmergencyContact.id == contact_id,
+            EmergencyContact.user_id == current_user.id,
+        )
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Emergency contact not found")
+    db.delete(row)
+    db.commit()
+    return None
+
+
+@router.get("/emergency-profile", response_model=EmergencyProfileOut)
+def get_emergency_profile(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = (
+        db.query(EmergencyProfile)
+        .filter(EmergencyProfile.user_id == current_user.id)
+        .first()
+    )
+    if row is None:
+        return EmergencyProfileOut(user_id=current_user.id)
+    return EmergencyProfileOut(
+        user_id=row.user_id,
+        full_name=row.full_name,
+        blood_group=row.blood_group,
+        allergies=row.allergies,
+        medications=row.medications,
+        preferred_hospital=row.preferred_hospital,
+        notes=row.notes,
+        consent_given=row.consent_given,
+        consent_at=row.consent_at,
+    )
+
+
+@router.put("/emergency-profile", response_model=EmergencyProfileOut)
+def save_emergency_profile(
+    payload: EmergencyProfileUpsert,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Save the caller's emergency profile. Explicit consent is required
+    every time the profile is (re)saved — without it, nothing is stored."""
+    if not payload.consent_given:
+        raise HTTPException(
+            status_code=400,
+            detail="Consent is required to save an emergency profile",
+        )
+    row = (
+        db.query(EmergencyProfile)
+        .filter(EmergencyProfile.user_id == current_user.id)
+        .first()
+    )
+    if row is None:
+        row = EmergencyProfile(user_id=current_user.id)
+        db.add(row)
+    if payload.full_name is not None:
+        row.full_name = payload.full_name
+    if payload.blood_group is not None:
+        row.blood_group = payload.blood_group
+    if payload.allergies is not None:
+        row.allergies = payload.allergies
+    if payload.medications is not None:
+        row.medications = payload.medications
+    if payload.preferred_hospital is not None:
+        row.preferred_hospital = payload.preferred_hospital
+    if payload.notes is not None:
+        row.notes = payload.notes
+    if not row.consent_given:
+        row.consent_at = _now()
+    row.consent_given = True
+    db.commit()
+    db.refresh(row)
+    log_audit(db, current_user.id, "emergency_profile_saved", "emergency_profile", row.user_id, {})
+    db.commit()
+    return EmergencyProfileOut(
+        user_id=row.user_id,
+        full_name=row.full_name,
+        blood_group=row.blood_group,
+        allergies=row.allergies,
+        medications=row.medications,
+        preferred_hospital=row.preferred_hospital,
+        notes=row.notes,
+        consent_given=row.consent_given,
+        consent_at=row.consent_at,
+    )

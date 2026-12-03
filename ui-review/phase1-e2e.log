@@ -1,0 +1,105 @@
+PASS  GET /api/health -> 200  (got 200: {'ok': True, 'version': '0.1.0', 'db': 'sqlite'})
+PASS  health ok
+PASS  GET /api/health-lab/screeners -> 200  (got 200: [{'id': 'diabetes_risk', 'name': 'Diabetes Risk', 'description': 'Checks common risk factors for type 2 diabetes.', 'questions_count': 8, 'questions': [{'id': ')
+PASS  25 screeners  (got 25)
+PASS  GET /api/disease-predict/models -> 200  (got 200: [{'disease_id': 'diabetes_risk', 'name': 'Diabetes Risk', 'description': 'ML estimate of type 2 diabetes risk from lab values and age.', 'type': 'ml', 'test_acc)
+PASS  26 disease models  (got 26)
+PASS  GET /api/organ/info -> 200  (got 200: {'checked_on': '2026-12-03', 'disclaimer': 'Not legal or medical advice — confirm with the hospital or the relevant transplant authority before acting on any of)
+PASS  11 organ centres  (got 11)
+PASS  GET /api/community/communities -> 200  (got 200: [{'id': 1, 'name': 'Blood Donation', 'slug': 'blood-donation', 'kind': 'blood', 'city': None, 'description': 'Blood donation posts, requests and donors from acr)
+PASS  10 communities  (got 10)
+PASS  POST /api/auth/register -> 201  (got 201: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNiIsImV4cCI6MTc5NjkzMzA3Nn0.GSI74y23_e-kCBlBAqWbrFWpeb9O0rnp32FZs_F0x-A', 'token_type': 'bear)
+PASS  POST /api/auth/register -> 201  (got 201: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNyIsImV4cCI6MTc5NjkzMzA3N30.ir3ya09t6MvR1j481iAXjA3c8zI3ZRnSvY_AtvC02ds', 'token_type': 'bear)
+PASS  POST /api/auth/login -> 200  (got 200: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxNzk2OTMzMDc3fQ.mTrQS3tQ-3vnJUPUynP6X3eaGnImqmSQPEHIc1sndso', 'token_type': 'beare)
+PASS  POST /api/blood/donors -> 201  (got 201: {'id': 9, 'user_id': 17, 'full_name': 'P1 Verify Donor', 'blood_group': 'O+', 'city': 'Peshawar', 'lat': None, 'lng': None, 'availability_status': 'available', )
+PASS  POST /api/blood/requests -> 201  (got 201: {'id': 4, 'requester_id': 16, 'patient_ref': 'P1-E2E-001', 'blood_group': 'O+', 'units': 2, 'hospital_id': None, 'hospital_name': 'Lady Reading Hospital', 'depa)
+PASS  create -> matching  (matching)
+PASS  expires_at set
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 19, 'type': 'blood_request', 'title': 'Blood needed: O+ (high)', 'body': '2 unit(s) of O+ needed in Peshawar at Lady Reading Hospital.', 'link': '/blood)
+PASS  donor notified
+PASS  GET /api/blood/requests/4/responses -> 200  (got 200: [{'id': 4, 'request_id': 4, 'donor_id': 6, 'donor_name': 'Ahmed Khan', 'status': 'notified', 'responded_at': None, 'notes': None}, {'id': 9, 'request_id': 4, 'd)
+PASS  requester sees responses + name
+PASS  POST /api/blood/requests/4/respond -> 200  (got 200: {'id': 11, 'request_id': 4, 'donor_id': 17, 'status': 'accepted', 'responded_at': '2026-12-03T20:04:37.946076', 'notes': 'On my way.'})
+PASS  accept ok
+PASS  GET /api/blood/requests/4 -> 200  (got 200: {'id': 4, 'requester_id': 16, 'patient_ref': 'P1-E2E-001', 'blood_group': 'O+', 'units': 2, 'hospital_id': None, 'hospital_name': 'Lady Reading Hospital', 'depa)
+PASS  accept -> contacted  (contacted)
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 20, 'type': 'blood_response', 'title': 'A donor accepted your blood request', 'body': 'P1 Verify Donor accepted the request for O+ in Peshawar. Open the)
+PASS  requester notified of accept
+PASS  POST /api/blood/requests/4/respond -> 200  (got 200: {'id': 11, 'request_id': 4, 'donor_id': 17, 'status': 'completed', 'responded_at': '2026-12-03T20:04:38.075683', 'notes': None})
+PASS  mark completed ok
+PASS  GET /api/blood/donors/me -> 200  (got 200: {'id': 9, 'user_id': 17, 'full_name': 'P1 Verify Donor', 'blood_group': 'O+', 'city': 'Peshawar', 'lat': None, 'lng': None, 'availability_status': 'available', )
+PASS  completed sets last donation + available_from
+PASS  POST /api/blood/requests/4/close -> 200  (got 200: {'id': 4, 'requester_id': 16, 'patient_ref': 'P1-E2E-001', 'blood_group': 'O+', 'units': 2, 'hospital_id': None, 'hospital_name': 'Lady Reading Hospital', 'depa)
+PASS  close -> fulfilled  (fulfilled)
+PASS  GET /api/blood/requests/4/history -> 200  (got 200: [{'id': 7, 'request_id': 4, 'old_status': None, 'new_status': 'pending', 'changed_by': 16, 'changed_at': '2026-12-03T20:04:37.796645'}, {'id': 8, 'request_id': )
+PASS  history pending>matching>contacted>fulfilled  (['pending', 'matching', 'contacted', 'fulfilled'])
+PASS  POST /api/blood/requests -> 201  (got 201: {'id': 5, 'requester_id': 16, 'patient_ref': 'P1-E2E-DUP', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  fresh active request created
+PASS  POST /api/blood/requests -> 409  (got 409: {'detail': 'A very similar blood request from you is already open. Check your existing requests before creating a duplicate.'})
+PASS  POST /api/blood/requests -> 201  (got 201: {'id': 6, 'requester_id': 16, 'patient_ref': 'P1-E2E-EXP', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  GET /api/blood/requests/6 -> 200  (got 200: {'id': 6, 'requester_id': 16, 'patient_ref': 'P1-E2E-EXP', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  past required_by -> expired on read  (expired)
+PASS  POST /api/blood/requests -> 201  (got 201: {'id': 7, 'requester_id': 16, 'patient_ref': 'P1-E2E-REM', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  GET /api/blood/requests -> 200  (got 200: [{'id': 6, 'requester_id': 16, 'patient_ref': 'P1-E2E-EXP', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'ci)
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 27, 'type': 'blood_request_reminder', 'title': 'Still need blood? (O+)', 'body': 'Your request for 1 unit(s) of O+ in Peshawar is still open. Confirm it)
+PASS  48h reminder sent
+PASS  POST /api/blood/requests/7/confirm-still-needed -> 200  (got 200: {'id': 7, 'requester_id': 16, 'patient_ref': 'P1-E2E-REM', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  confirm still needed extends + clears reminder
+PASS  POST /api/auth/register -> 201  (got 201: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOCIsImV4cCI6MTc5NjkzMzA3OX0.eyBpZEpy2JN_jNp9gH1OWAaNCxg_k2GtfGQV2dttBVU', 'token_type': 'bear)
+PASS  POST /api/blood/donors -> 201  (got 201: {'id': 10, 'user_id': 18, 'full_name': 'P1 Verify Donor 2', 'blood_group': 'O+', 'city': 'Peshawar', 'lat': None, 'lng': None, 'availability_status': 'available)
+PASS  GET /api/blood/donors?blood_group=O%2B&city=Peshawar -> 200  (got 200: [{'id': 1, 'name': 'Ahmed Khan', 'blood_group': 'O+', 'city': 'Peshawar', 'availability_status': 'available', 'distance_km': None, 'available_from': '2026-11-30)
+PASS  fresh donor listed before toggle
+PASS  POST /api/blood/donors/availability -> 200  (got 200: {'id': 10, 'user_id': 18, 'full_name': 'P1 Verify Donor 2', 'blood_group': 'O+', 'city': 'Peshawar', 'lat': None, 'lng': None, 'availability_status': 'unavailab)
+PASS  toggle unavailable ok
+PASS  GET /api/blood/donors?blood_group=O%2B&city=Peshawar -> 200  (got 200: [{'id': 1, 'name': 'Ahmed Khan', 'blood_group': 'O+', 'city': 'Peshawar', 'availability_status': 'available', 'distance_km': None, 'available_from': '2026-11-30)
+PASS  unavailable donor hidden
+PASS  POST /api/blood/donors/availability -> 200  (got 200: {'id': 10, 'user_id': 18, 'full_name': 'P1 Verify Donor 2', 'blood_group': 'O+', 'city': 'Peshawar', 'lat': None, 'lng': None, 'availability_status': 'available)
+PASS  toggle available ok
+PASS  GET /api/blood/donors?blood_group=O%2B&city=Peshawar -> 200  (got 200: [{'id': 1, 'name': 'Ahmed Khan', 'blood_group': 'O+', 'city': 'Peshawar', 'availability_status': 'available', 'distance_km': None, 'available_from': '2026-11-30)
+PASS  available donor listed again
+PASS  POST /api/trust/reports -> 201  (got 201: {'id': 1, 'reporter_id': 16, 'reporter_name': 'P1 Verify Patient', 'target_type': 'blood_request', 'target_id': 7, 'target_label': 'O+ · 1 unit(s) · Peshawar', )
+PASS  report created open
+PASS  GET /api/admin/trust-reports?status=open -> 200  (got 200: [{'id': 1, 'reporter_id': 16, 'reporter_name': 'P1 Verify Patient', 'target_type': 'blood_request', 'target_id': 7, 'target_label': 'O+ · 1 unit(s) · Peshawar',)
+PASS  admin trust queue lists it
+PASS  POST /api/admin/trust-reports/1/resolve -> 200  (got 200: {'id': 1, 'status': 'actioned', 'action': 'action', 'effect': 'blood request cancelled'})
+PASS  resolve action cancels request  ({'id': 1, 'status': 'actioned', 'action': 'action', 'effect': 'blood request cancelled'})
+PASS  GET /api/blood/requests/7 -> 200  (got 200: {'id': 7, 'requester_id': 16, 'patient_ref': 'P1-E2E-REM', 'blood_group': 'O+', 'units': 1, 'hospital_id': None, 'hospital_name': None, 'department': None, 'cit)
+PASS  reported request now cancelled  (cancelled)
+PASS  POST /api/trust/verification-requests -> 201  (got 201: {'id': 1, 'user_id': 17, 'user_name': 'P1 Verify Donor', 'kind': 'donor', 'subject_id': 9, 'subject_label': 'P1 Verify Donor', 'document_url': None, 'note': Non)
+PASS  verification request pending
+PASS  GET /api/admin/verification-requests?status=pending -> 200  (got 200: [{'id': 1, 'user_id': 17, 'user_name': 'P1 Verify Donor', 'kind': 'donor', 'subject_id': 9, 'subject_label': 'P1 Verify Donor', 'document_url': None, 'note': No)
+PASS  admin verification queue lists it
+PASS  POST /api/admin/verification-requests/1/decision -> 200  (got 200: {'id': 1, 'kind': 'donor', 'subject_id': 9, 'status': 'verified', 'approved': True})
+PASS  admin approve -> verified  ({'id': 1, 'kind': 'donor', 'subject_id': 9, 'status': 'verified', 'approved': True})
+PASS  GET /api/users/17 -> 200  (got 200: {'id': 17, 'name': 'P1 Verify Donor', 'role': 'donor', 'city': 'Peshawar', 'verified': True})
+PASS  donor now publicly verified  ({'id': 17, 'name': 'P1 Verify Donor', 'role': 'donor', 'city': 'Peshawar', 'verified': True})
+PASS  GET /api/notifications/preferences -> 200  (got 200: {'user_id': 17, 'blood_requests': True, 'donor_invitations': True, 'verification_updates': True, 'community': True, 'reminders': True})
+PASS  prefs default all true
+PASS  PUT /api/notifications/preferences -> 200  (got 200: {'user_id': 17, 'blood_requests': True, 'donor_invitations': True, 'verification_updates': True, 'community': False, 'reminders': True})
+PASS  prefs update sticks
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 32, 'type': 'verification_update', 'title': 'Your donor verification was approved', 'body': 'E2E check.', 'link': None, 'is_read': False, 'created_at': )
+PASS  unread notifications exist  (3 unread)
+PASS  POST /api/notifications/32/read -> 200  (got 200: {'ok': True, 'id': 32})
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 32, 'type': 'verification_update', 'title': 'Your donor verification was approved', 'body': 'E2E check.', 'link': None, 'is_read': True, 'created_at': ')
+PASS  mark read works
+PASS  POST /api/notifications/read-all -> 200  (got 200: {'ok': True})
+PASS  GET /api/notifications -> 200  (got 200: [{'id': 32, 'type': 'verification_update', 'title': 'Your donor verification was approved', 'body': 'E2E check.', 'link': None, 'is_read': True, 'created_at': ')
+PASS  mark all read works
+PASS  POST /api/emergency-contacts -> 201  (got 201: {'id': 1, 'user_id': 16, 'name': 'E2E Contact 0', 'phone': '0300-0000000', 'relation': 'Family', 'is_whatsapp': True})
+PASS  POST /api/emergency-contacts -> 201  (got 201: {'id': 2, 'user_id': 16, 'name': 'E2E Contact 1', 'phone': '0300-0000010', 'relation': 'Family', 'is_whatsapp': True})
+PASS  POST /api/emergency-contacts -> 201  (got 201: {'id': 3, 'user_id': 16, 'name': 'E2E Contact 2', 'phone': '0300-0000020', 'relation': 'Family', 'is_whatsapp': True})
+PASS  3 contacts added
+PASS  POST /api/emergency-contacts -> 409  (got 409: {'detail': 'Up to 3 emergency contacts are supported'})
+PASS  PUT /api/emergency-profile -> 400  (got 400: {'detail': 'Consent is required to save an emergency profile'})
+PASS  PUT /api/emergency-profile -> 200  (got 200: {'user_id': 16, 'full_name': 'P1 Verify Patient', 'blood_group': 'O+', 'allergies': 'Peanuts', 'medications': None, 'preferred_hospital': None, 'notes': None, ')
+PASS  profile saved with consent + timestamp
+PASS  GET /api/emergency-profile -> 200  (got 200: {'user_id': 16, 'full_name': 'P1 Verify Patient', 'blood_group': 'O+', 'allergies': 'Peanuts', 'medications': None, 'preferred_hospital': None, 'notes': None, ')
+PASS  profile readable
+PASS  GET /api/admin/audit-log -> 200  (got 200: [{'id': 38, 'actor_id': 16, 'action': 'emergency_profile_saved', 'entity_type': 'emergency_profile', 'entity_id': 16, 'details': {}, 'created_at': '2026-12-03T2)
+PASS  audit log has request_created + trust_report_created  (['donor_availability', 'donor_response_accepted', 'donor_response_completed', 'emergency_contact_created', 'emergency_profile_saved', 'request_confirmed_still_needed', 'request_created', 'request_expired', 'request_fulfilled', 'trust_report_action', 'trust_report_created', 'verification_approve'])
+PASS  served index.html references new bundle
+PASS  bundle has no demo credentials
+PASS  bundle has no demo password
+PASS  cleanup removed test users  (0 left)
+
+103 passed, 0 failed

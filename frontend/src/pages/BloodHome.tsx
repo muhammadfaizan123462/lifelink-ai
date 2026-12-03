@@ -32,18 +32,19 @@ export default function BloodHome() {
   const [city, setCity] = useState('')
   const [hospital, setHospital] = useState('')
   const [urgency, setUrgency] = useState('')
-  const [status, setStatus] = useState('open')
+  const [status, setStatus] = useState('active')
 
   const load = () => {
     setLoading(true)
     setError('')
     // The list endpoint only takes a status filter, so fetch both statuses
-    // and filter everything else client-side in this page.
+    // and filter everything else client-side in this page. "active" covers
+    // pending / matching / contacted (the Phase 1 lifecycle).
     Promise.all([
-      bloodApi.listRequests({ status: 'open' }),
+      bloodApi.listRequests({ status: 'active' }),
       bloodApi.listRequests({ status: 'fulfilled' }),
     ])
-      .then(([open, fulfilled]) => setRequests([...open, ...fulfilled]))
+      .then(([active, fulfilled]) => setRequests([...active, ...fulfilled]))
       .catch((e) => setError(e instanceof Error ? e.message : t('common.loadError')))
       .finally(() => setLoading(false))
   }
@@ -58,7 +59,10 @@ export default function BloodHome() {
   const filtered = useMemo(() => {
     const list = requests.filter(
       (r) =>
-        (status === '' || r.status === status) &&
+        (status === '' ||
+          (status === 'active'
+            ? ['pending', 'matching', 'contacted'].includes(r.status)
+            : r.status === status)) &&
         (group === '' || r.blood_group === group) &&
         (city === '' || r.city === city) &&
         (hospital === '' || r.hospital_name === hospital) &&
@@ -68,13 +72,13 @@ export default function BloodHome() {
     return [...list].sort((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)))
   }, [requests, status, group, city, hospital, urgency])
 
-  const filtersActive = group !== '' || city !== '' || hospital !== '' || urgency !== '' || status !== 'open'
+  const filtersActive = group !== '' || city !== '' || hospital !== '' || urgency !== '' || status !== 'active'
   const clearFilters = () => {
     setGroup('')
     setCity('')
     setHospital('')
     setUrgency('')
-    setStatus('open')
+    setStatus('active')
   }
 
   return (
@@ -124,7 +128,7 @@ export default function BloodHome() {
               </div>
               <div><label className="label">{t('blood.filters.status')}</label>
                 <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-                  <option value="open">{t('blood.status.open')}</option>
+                  <option value="active">{t('blood.status.open')}</option>
                   <option value="fulfilled">{t('blood.status.fulfilled')}</option>
                 </select>
               </div>
@@ -135,7 +139,7 @@ export default function BloodHome() {
           </div>
 
           <h2 className="section-title mb-3">
-            {status === 'open'
+            {status === 'active'
               ? t('blood.openRequests', { count: filtered.length })
               : t('blood.countLabel', { label: t('blood.status.fulfilled'), count: filtered.length })}
           </h2>

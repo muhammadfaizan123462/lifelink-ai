@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { formatDateTime, notificationApi, AppNotification } from '../api'
+import { formatDateTime, notificationApi, AppNotification, NotificationPreferences } from '../api'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
 import EmptyState from '../components/EmptyState'
 import LoadError from '../components/LoadError'
+
+const PREF_FIELDS = [
+  'blood_requests',
+  'donor_invitations',
+  'verification_updates',
+  'community',
+  'reminders',
+] as const
 
 export default function Notifications() {
   const { user, loading: authLoading } = useAuth()
   const { t } = useLang()
   const navigate = useNavigate()
   const [notifs, setNotifs] = useState<AppNotification[]>([])
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null)
+  const [prefsMsg, setPrefsMsg] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -18,8 +28,32 @@ export default function Notifications() {
     setLoading(true)
     setError('')
     notificationApi.list().then(setNotifs).catch((e) => setError(e instanceof Error ? e.message : t('auth.loadFailed'))).finally(() => setLoading(false))
+    notificationApi.getPreferences().then(setPrefs).catch(() => {})
   }
   useEffect(() => { if (user) load() }, [user])
+
+  const togglePref = async (field: (typeof PREF_FIELDS)[number], value: boolean) => {
+    if (!prefs) return
+    const prev = prefs
+    const next = { ...prefs, [field]: value }
+    setPrefs(next)
+    try {
+      await notificationApi.updatePreferences({ [field]: value })
+      setPrefsMsg(t('phase1.notif.saved'))
+    } catch {
+      // Revert the optimistic toggle if the save failed.
+      setPrefs(prev)
+    }
+  }
+
+  const markAllRead = async () => {
+    try {
+      await notificationApi.markAllRead()
+      setNotifs((ns) => ns.map((x) => ({ ...x, is_read: true })))
+    } catch {
+      // ignore
+    }
+  }
 
   const markRead = async (n: AppNotification) => {
     try {
@@ -38,6 +72,29 @@ export default function Notifications() {
     <div className="max-w-2xl mx-auto">
       <h1 className="page-title mb-4">{t('auth.notificationsTitle')}</h1>
       {error && <div className="mb-3"><LoadError message={error} onRetry={load} /></div>}
+      {prefs && (
+        <div className="card mb-4">
+          <h2 className="font-semibold mb-2">{t('phase1.notif.preferencesTitle')}</h2>
+          <div className="space-y-2 text-sm">
+            {PREF_FIELDS.map((field) => (
+              <label key={field} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={prefs[field]}
+                  onChange={(e) => togglePref(field, e.target.checked)}
+                />
+                {t(`phase1.notif.${field}`)}
+              </label>
+            ))}
+          </div>
+          {prefsMsg && <p className="text-sm text-green-700 mt-2">{prefsMsg}</p>}
+        </div>
+      )}
+      {notifs.length > 0 && (
+        <div className="mb-3 flex justify-end">
+          <button className="btn btn-outline btn-sm" onClick={markAllRead}>{t('phase1.notif.markAllRead')}</button>
+        </div>
+      )}
       {loading ? (
         <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : notifs.length === 0 ? (

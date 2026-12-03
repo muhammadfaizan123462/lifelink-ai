@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
+from app.donor_rules import is_eligible
 from app.models import (
     BloodBankProfile,
     BloodDonorProfile,
@@ -151,6 +152,10 @@ def match_blood(
 
     donors = []
     for profile in donor_query.all():
+        # The 90-day waiting period hides recently-donated donors even
+        # when their stored availability still says "available".
+        if not is_eligible(profile):
+            continue
         reasons = []
         if blood_group:
             reasons.append(f"Same blood group {blood_group}")

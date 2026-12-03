@@ -40,6 +40,8 @@ const SIDEBAR = [
 
 interface Verification { kind: string; id: number; name: string; status: string; city?: string | null; created_at?: string }
 interface ReportRow { id: number; post_id?: number | null; reason?: string; status?: string; reporter_name?: string | null; created_at?: string }
+interface TrustReportRow { id: number; target_type: string; target_id: number; target_label?: string | null; reason: string; status: string; reporter_name?: string | null; created_at?: string }
+interface VerificationRequestRow { id: number; kind: string; user_name?: string | null; subject_label?: string | null; status: string; created_at?: string }
 interface AdminUser { id: number; name: string; email: string; role: string; city?: string | null; is_verified?: boolean; is_suspended?: boolean; created_at?: string }
 interface AuditRow { id: number; actor_id?: number | null; action: string; entity_type?: string | null; entity_id?: number | null; created_at?: string }
 interface StaleRow { hospital_id: number; hospital_name: string; city?: string | null; is_verified?: boolean; last_inventory_update?: string | null }
@@ -57,6 +59,8 @@ export default function Admin() {
   const [stale, setStale] = useState<StaleRow[]>([])
   const [requests, setRequests] = useState<BloodRequest[]>([])
   const [emergencies, setEmergencies] = useState<EmergencyRequest[]>([])
+  const [trustReports, setTrustReports] = useState<TrustReportRow[]>([])
+  const [verificationRequests, setVerificationRequests] = useState<VerificationRequestRow[]>([])
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(true)
@@ -65,7 +69,7 @@ export default function Admin() {
     if (!user) return
     setLoading(true)
     setError('')
-    const [s, v, r, u, a, inv, req, em] = await Promise.allSettled([
+    const [s, v, r, u, a, inv, req, em, tr, vr] = await Promise.allSettled([
       adminApi.stats(),
       adminApi.verifications({}),
       adminApi.reports(),
@@ -74,6 +78,8 @@ export default function Admin() {
       adminApi.inventoryMonitor(),
       bloodApi.listRequests({}),
       emergencyApi.list({}),
+      adminApi.trustReports({ status: 'open' }),
+      adminApi.verificationRequests({ status: 'pending' }),
     ])
     if (s.status === 'fulfilled') setStats(s.value)
     else setError(s.reason instanceof Error ? s.reason.message : 'Failed to load stats')
@@ -84,6 +90,8 @@ export default function Admin() {
     if (inv.status === 'fulfilled') setStale(inv.value as StaleRow[])
     if (req.status === 'fulfilled') setRequests(byNewest(req.value).slice(0, 5))
     if (em.status === 'fulfilled') setEmergencies(byNewest(em.value).slice(0, 5))
+    if (tr.status === 'fulfilled') setTrustReports(tr.value as TrustReportRow[])
+    if (vr.status === 'fulfilled') setVerificationRequests(vr.value as VerificationRequestRow[])
     setLoading(false)
   }
   useEffect(() => { load() }, [user])
@@ -120,6 +128,28 @@ export default function Admin() {
       setMsg(`Verification ${approve ? 'approved' : 'rejected'}.`)
       const v = await adminApi.verifications({})
       setVerifications(v as Verification[])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification decision failed')
+    }
+  }
+
+  // Phase 1: trust-report resolution + verification-request decisions.
+  const resolveTrustReport = async (id: number, action: string) => {
+    try {
+      await adminApi.resolveTrustReport(id, { action })
+      setMsg(`Trust report ${action === 'action' ? 'actioned' : action === 'review' ? 'marked reviewed' : 'dismissed'}.`)
+      const tr = await adminApi.trustReports({ status: 'open' })
+      setTrustReports(tr as TrustReportRow[])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Trust report resolution failed')
+    }
+  }
+  const decideVerificationRequest = async (id: number, approve: boolean) => {
+    try {
+      await adminApi.decideVerificationRequest(id, { decision: approve ? 'approve' : 'reject' })
+      setMsg(`Verification request ${approve ? 'approved' : 'rejected'}.`)
+      const vr = await adminApi.verificationRequests({ status: 'pending' })
+      setVerificationRequests(vr as VerificationRequestRow[])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification decision failed')
     }
@@ -269,6 +299,41 @@ export default function Admin() {
                       <span className="flex gap-1">
                         <button className="btn btn-outline btn-sm" onClick={() => decide(v.kind, v.id, true)}>Approve</button>
                         <button className="btn btn-outline btn-sm" onClick={() => decide(v.kind, v.id, false)}>Reject</button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Trust reports — open ({trustReports.length})</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : trustReports.length === 0 ? <p className="text-sm text-gray-500">No open trust reports.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {trustReports.slice(0, 5).map((r) => (
+                    <li key={r.id} className="flex justify-between gap-2 flex-wrap items-center">
+                      <span>#{r.id} — {r.target_type} #{r.target_id}{r.target_label ? ` (${r.target_label})` : ''} — {r.reason}{r.reporter_name ? ` · by ${r.reporter_name}` : ''}</span>
+                      <span className="flex gap-1">
+                        <button className="btn btn-outline btn-sm" onClick={() => resolveTrustReport(r.id, 'dismiss')}>Dismiss</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => resolveTrustReport(r.id, 'review')}>Review</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => resolveTrustReport(r.id, 'action')}>Action</button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Verification requests — pending ({verificationRequests.length})</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : verificationRequests.length === 0 ? <p className="text-sm text-gray-500">No pending verification requests.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {verificationRequests.slice(0, 5).map((r) => (
+                    <li key={r.id} className="flex justify-between gap-2 flex-wrap items-center">
+                      <span><span className="capitalize text-gray-500">{r.kind}</span> — {r.subject_label || r.user_name || `#${r.id}`}</span>
+                      <span className="flex gap-1">
+                        <button className="btn btn-outline btn-sm" onClick={() => decideVerificationRequest(r.id, true)}>Approve</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => decideVerificationRequest(r.id, false)}>Reject</button>
                       </span>
                     </li>
                   ))}

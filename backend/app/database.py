@@ -36,6 +36,10 @@ def init_db():
 
     Base.metadata.create_all(bind=engine)
     _ensure_added_columns()
+    # Phase 1 on: versioned migrations (columns + data backfills).
+    from app.migrations import run_migrations
+
+    run_migrations(engine)
 
 
 # Columns added to EXISTING tables after the first release. create_all()

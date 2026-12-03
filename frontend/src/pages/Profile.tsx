@@ -2,9 +2,169 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
-import { bloodApi, formatDate, formatDateTime, healthLabApi, organApi, BloodRequest, Screening, OrganConsent } from '../api'
+import { bloodApi, emergencyApi, formatDate, formatDateTime, healthLabApi, organApi, BloodRequest, EmergencyContact, EmergencyProfile, Screening, OrganConsent } from '../api'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
+
+const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+
+// Phase 1: the user's own emergency contacts (max 3) + saved emergency
+// profile (consent-gated). Contact numbers are private to the owner.
+function EmergencyContactsSection() {
+  const { t } = useLang()
+  const [contacts, setContacts] = useState<EmergencyContact[]>([])
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [relation, setRelation] = useState('')
+  const [isWhatsapp, setIsWhatsapp] = useState(true)
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+
+  const load = () => emergencyApi.listContacts().then(setContacts).catch(() => {})
+  useEffect(() => { load() }, [])
+
+  const add = async () => {
+    setError('')
+    setMsg('')
+    if (contacts.length >= 3) {
+      setError(t('phase1.emergency.maxReached'))
+      return
+    }
+    try {
+      const c = await emergencyApi.addContact({ name, phone, relation: relation || undefined, is_whatsapp: isWhatsapp })
+      setContacts([...contacts, c])
+      setName('')
+      setPhone('')
+      setRelation('')
+      setMsg(t('phase1.emergency.contactAdded'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
+  const remove = async (id: number) => {
+    try {
+      await emergencyApi.deleteContact(id)
+      setContacts(contacts.filter((c) => c.id !== id))
+      setMsg(t('phase1.emergency.contactDeleted'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
+
+  return (
+    <div className="card mt-6">
+      <h2 className="font-semibold mb-1">{t('phase1.emergency.contactsTitle')}</h2>
+      <p className="text-sm text-gray-500 mb-3">{t('phase1.emergency.contactsIntro')}</p>
+      {contacts.length === 0 ? (
+        <p className="text-sm text-gray-500 mb-3">{t('phase1.emergency.noContacts')}</p>
+      ) : (
+        <ul className="space-y-2 text-sm mb-3">
+          {contacts.map((c) => (
+            <li key={c.id} className="flex gap-2 flex-wrap items-center justify-between">
+              <span><strong>{c.name}</strong> — {c.phone}{c.relation ? ` (${c.relation})` : ''}{c.is_whatsapp ? ' · WhatsApp' : ''}</span>
+              <button className="btn btn-outline btn-sm" onClick={() => remove(c.id)}>{t('phase1.emergency.delete')}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {contacts.length < 3 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input className="input" placeholder={t('phase1.emergency.name')} value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="input" placeholder={t('phase1.emergency.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className="input" placeholder={t('phase1.emergency.relation')} value={relation} onChange={(e) => setRelation(e.target.value)} />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={isWhatsapp} onChange={(e) => setIsWhatsapp(e.target.checked)} />
+            {t('phase1.emergency.whatsapp')}
+          </label>
+          <button className="btn btn-primary btn-sm self-start" disabled={!name.trim() || !phone.trim()} onClick={add}>{t('phase1.emergency.addContact')}</button>
+        </div>
+      )}
+      {msg && <p className="text-sm text-green-700 mt-2">{msg}</p>}
+      {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
+    </div>
+  )
+}
+
+function EmergencyProfileSection() {
+  const { t } = useLang()
+  const [profile, setProfile] = useState<EmergencyProfile | null>(null)
+  const [fullName, setFullName] = useState('')
+  const [bloodGroup, setBloodGroup] = useState('')
+  const [allergies, setAllergies] = useState('')
+  const [medications, setMedications] = useState('')
+  const [preferredHospital, setPreferredHospital] = useState('')
+  const [notes, setNotes] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    emergencyApi.getProfile()
+      .then((p) => {
+        setProfile(p)
+        setFullName(p.full_name || '')
+        setBloodGroup(p.blood_group || '')
+        setAllergies(p.allergies || '')
+        setMedications(p.medications || '')
+        setPreferredHospital(p.preferred_hospital || '')
+        setNotes(p.notes || '')
+        setConsent(p.consent_given)
+      })
+      .catch(() => {})
+  }, [])
+
+  const save = async () => {
+    setError('')
+    setMsg('')
+    if (!consent) {
+      setError(t('phase1.emergency.consentRequired'))
+      return
+    }
+    try {
+      const p = await emergencyApi.saveProfile({
+        full_name: fullName || undefined,
+        blood_group: bloodGroup || undefined,
+        allergies: allergies || undefined,
+        medications: medications || undefined,
+        preferred_hospital: preferredHospital || undefined,
+        notes: notes || undefined,
+        consent_given: true,
+      })
+      setProfile(p)
+      setMsg(t('phase1.emergency.profileSaved'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
+
+  return (
+    <div className="card mt-4">
+      <h2 className="font-semibold mb-1">{t('phase1.emergency.profileTitle')}</h2>
+      <p className="text-sm text-gray-500 mb-3">{t('phase1.emergency.profileIntro')}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input className="input" placeholder={t('phase1.emergency.fullName')} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <select className="input" value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)}>
+          <option value="">{t('phase1.emergency.bloodGroup')}</option>
+          {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <input className="input" placeholder={t('phase1.emergency.allergies')} value={allergies} onChange={(e) => setAllergies(e.target.value)} />
+        <input className="input" placeholder={t('phase1.emergency.medications')} value={medications} onChange={(e) => setMedications(e.target.value)} />
+        <input className="input" placeholder={t('phase1.emergency.preferredHospital')} value={preferredHospital} onChange={(e) => setPreferredHospital(e.target.value)} />
+        <input className="input" placeholder={t('phase1.emergency.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </div>
+      <label className="flex items-start gap-2 text-sm mt-3">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+        {t('phase1.emergency.consent')}
+      </label>
+      {profile?.consent_at && (
+        <p className="text-xs text-gray-500 mt-1">{t('auth.recorded')} {formatDateTime(profile.consent_at)}</p>
+      )}
+      <button className="btn btn-primary btn-sm mt-3" onClick={save}>{t('phase1.emergency.saveProfile')}</button>
+      {msg && <p className="text-sm text-green-700 mt-2">{msg}</p>}
+      {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
+    </div>
+  )
+}
 
 export default function Profile() {
   const { user, loading: authLoading } = useAuth()
@@ -63,6 +223,9 @@ export default function Profile() {
           )}
         </div>
       </div>
+
+      <EmergencyContactsSection />
+      <EmergencyProfileSection />
 
       <h2 className="section-title mt-6 mb-3">{t('auth.myBloodRequests')}</h2>
       {loading ? (

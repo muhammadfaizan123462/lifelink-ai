@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { bloodApi, BloodDonor, formatDate, hospitalApi, Hospital } from '../api'
+import { bloodApi, trustApi, BloodDonor, formatDate, hospitalApi, Hospital } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
 import EligibilityChecklist from '../components/EligibilityChecklist'
 import MapView, { MapMarker } from '../components/MapView'
 import EmptyState from '../components/EmptyState'
 import LoadError from '../components/LoadError'
 import Badge, { StatusBadge } from '../components/Badge'
+import { useAuth } from '../auth'
 import { useLang } from '../i18n'
 
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
@@ -14,6 +15,7 @@ const PESH = { lat: 34.008, lng: 71.578 }
 
 export default function FindDonors() {
   const { t } = useLang()
+  const { user } = useAuth()
   const [group, setGroup] = useState('O+')
   const [city, setCity] = useState('Peshawar')
   const [hospitals, setHospitals] = useState<Hospital[]>([])
@@ -25,10 +27,67 @@ export default function FindDonors() {
   const [searchedCenter, setSearchedCenter] = useState(PESH)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Phase 1: the signed-in donor's own availability (toggle + last donation
+  // + "available from" after the 90-day safe interval).
+  const [myProfile, setMyProfile] = useState<BloodDonor | null>(null)
+  const [myAvailability, setMyAvailability] = useState('available')
+  const [myLastDonation, setMyLastDonation] = useState('')
+  const [myMsg, setMyMsg] = useState('')
+  const [verificationState, setVerificationState] = useState<string | null>(null)
 
   useEffect(() => {
     hospitalApi.list({}).then(setHospitals).catch(() => {})
-  }, [])
+    if (user) {
+      bloodApi.myProfile()
+        .then((p) => {
+          setMyProfile(p)
+          setMyAvailability(p.availability_status || 'available')
+          setMyLastDonation(p.last_donation_date ? p.last_donation_date.slice(0, 10) : '')
+        })
+        .catch(() => setMyProfile(null))
+      trustApi.myVerificationRequests()
+        .then((rows) => {
+          const donor = rows.find((r) => r.kind === 'donor')
+          if (donor) setVerificationState(donor.status)
+        })
+        .catch(() => {})
+    }
+  }, [user])
+
+  const saveAvailability = async () => {
+    setMyMsg('')
+    try {
+      const p = await bloodApi.setAvailability({
+        availability_status: myAvailability,
+        last_donation_date: myLastDonation ? new Date(myLastDonation).toISOString() : null,
+      })
+      setMyProfile(p)
+      setMyMsg(t('phase1.donor.availabilitySaved'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
+  const logDonation = async () => {
+    setMyMsg('')
+    try {
+      const p = await bloodApi.logDonation({})
+      setMyProfile(p)
+      setMyLastDonation(p.last_donation_date ? p.last_donation_date.slice(0, 10) : '')
+      setMyMsg(t('phase1.donor.logDonationDone'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
+  const requestVerification = async () => {
+    setMyMsg('')
+    try {
+      await trustApi.submitVerification({ kind: 'donor' })
+      setVerificationState('pending')
+      setMyMsg(t('phase1.donor.verificationRequested'))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('common.loadError'))
+    }
+  }
 
   const search = async (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -67,6 +126,42 @@ export default function FindDonors() {
     <div>
       <h1 className="page-title mb-4">{t('blood.find.title')}</h1>
       <BloodDisclaimer />
+      {user && myProfile && (
+        <div className="card mb-4">
+          <h2 className="font-semibold mb-2">{t('phase1.donor.myAvailability')}</h2>
+          <div className="flex gap-3 flex-wrap items-end">
+            <div>
+              <label className="label">{t('blood.register.availability')}</label>
+              <select className="input" value={myAvailability} onChange={(e) => setMyAvailability(e.target.value)}>
+                <option value="available">{t('phase1.donor.available')}</option>
+                <option value="unavailable">{t('phase1.donor.unavailable')}</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">{t('phase1.donor.lastDonation')}</label>
+              <input type="date" className="input" value={myLastDonation} onChange={(e) => setMyLastDonation(e.target.value)} />
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={saveAvailability}>{t('phase1.donor.saveAvailability')}</button>
+            <button className="btn btn-outline btn-sm" onClick={logDonation}>{t('phase1.donor.logDonation')}</button>
+            {verificationState === 'pending' ? (
+              <span className="text-sm text-gray-500">{t('phase1.donor.verificationPending')}</span>
+            ) : verificationState === 'verified' ? (
+              <span className="text-sm text-gray-500">{t('phase1.donor.verificationStatus', { status: verificationState })}</span>
+            ) : (
+              <button className="btn btn-outline btn-sm" onClick={requestVerification}>{t('phase1.donor.requestVerification')}</button>
+            )}
+          </div>
+          {myProfile.available_from && (
+            <p className="text-sm text-gray-500 mt-2">{t('phase1.donor.waiting', { date: formatDate(myProfile.available_from) })}</p>
+          )}
+          {myMsg && <p className="text-sm text-green-700 mt-2">{myMsg}</p>}
+        </div>
+      )}
+      {user && !myProfile && (
+        <div className="card mb-4">
+          <p className="text-sm text-gray-500">{t('phase1.donor.noProfile')} <Link to="/blood/register" className="btn btn-outline btn-sm">{t('blood.registerDonor')}</Link></p>
+        </div>
+      )}
       <form onSubmit={search} className="card flex flex-col gap-3 mb-4">
         <div>
           <span className="label">{t('blood.filters.bloodGroup')}</span>

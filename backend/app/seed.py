@@ -458,6 +458,9 @@ def seed_demo_data(db: Session) -> dict:
             consent_to_requests=True, is_active=True, is_demo=True))
 
     # --- Blood requests ----------------------------------------------------
+    # Phase 1 lifecycle: req1 has an accepted donor -> "contacted"; req2
+    # only notified a donor -> "matching"; req3 is fulfilled. expires_at is
+    # the required-by time (see routers/blood.py).
     req1 = BloodDonationRequest(
         requester_id=patient.id, patient_ref="PAT-001",
         blood_group="O+", units=2, hospital_id=lrh.id,
@@ -465,7 +468,7 @@ def seed_demo_data(db: Session) -> dict:
         city="Peshawar", lat=34.0080, lng=71.5780,
         required_at=_now() + timedelta(hours=6), urgency="critical",
         contact_person="Bilal Ahmed", contact_phone="0300-0000006",
-        status="open", is_demo=True)
+        status="contacted", expires_at=_now() + timedelta(hours=6), is_demo=True)
     req2 = BloodDonationRequest(
         requester_id=patient.id, patient_ref="PAT-002",
         blood_group="A-", units=1, hospital_id=kth.id,
@@ -473,7 +476,7 @@ def seed_demo_data(db: Session) -> dict:
         city="Peshawar", lat=34.0151, lng=71.5249,
         required_at=_now() + timedelta(days=1), urgency="high",
         contact_person="Bilal Ahmed", contact_phone="0300-0000006",
-        status="open", is_demo=True)
+        status="matching", expires_at=_now() + timedelta(days=1), is_demo=True)
     req3 = BloodDonationRequest(
         requester_id=patient.id, patient_ref="PAT-003",
         blood_group="B+", units=1, hospital_id=lrh.id,
@@ -496,16 +499,31 @@ def seed_demo_data(db: Session) -> dict:
     ])
     db.add_all([
         BloodRequestStatusHistory(request_id=req3.id, old_status=None,
-                                  new_status="open", changed_by=patient.id,
+                                  new_status="pending", changed_by=patient.id,
                                   changed_at=_days_ago(3)),
-        BloodRequestStatusHistory(request_id=req3.id, old_status="open",
-                                  new_status="matched", changed_by=patient.id,
+        BloodRequestStatusHistory(request_id=req3.id, old_status="pending",
+                                  new_status="matching", changed_by=patient.id,
                                   changed_at=_days_ago(2)),
-        BloodRequestStatusHistory(request_id=req3.id, old_status="matched",
+        BloodRequestStatusHistory(request_id=req3.id, old_status="matching",
+                                  new_status="contacted", changed_by=patient.id,
+                                  changed_at=_days_ago(2)),
+        BloodRequestStatusHistory(request_id=req3.id, old_status="contacted",
                                   new_status="fulfilled", changed_by=staff_user.id,
                                   changed_at=_days_ago(2)),
         BloodRequestStatusHistory(request_id=req1.id, old_status=None,
-                                  new_status="open", changed_by=patient.id,
+                                  new_status="pending", changed_by=patient.id,
+                                  changed_at=_days_ago(0)),
+        BloodRequestStatusHistory(request_id=req1.id, old_status="pending",
+                                  new_status="matching", changed_by=patient.id,
+                                  changed_at=_days_ago(0)),
+        BloodRequestStatusHistory(request_id=req1.id, old_status="matching",
+                                  new_status="contacted", changed_by=patient.id,
+                                  changed_at=_days_ago(0)),
+        BloodRequestStatusHistory(request_id=req2.id, old_status=None,
+                                  new_status="pending", changed_by=patient.id,
+                                  changed_at=_days_ago(0)),
+        BloodRequestStatusHistory(request_id=req2.id, old_status="pending",
+                                  new_status="matching", changed_by=patient.id,
                                   changed_at=_days_ago(0)),
     ])
 

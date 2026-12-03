@@ -196,7 +196,9 @@ def test_journey_a_blood_request(env):
     assert req["hospital_name"] == "Lady Reading Hospital"
     assert req["city"] == "Peshawar"
     assert req["urgency"] == "critical"
-    assert req["status"] == "open"
+    # Phase 1 lifecycle: pending on create, then matching once donors are
+    # notified (donor1 is O+ / Peshawar / available, so matching runs).
+    assert req["status"] == "matching"
     request_id = req["id"]
 
     # Donor1 (O+, available, Peshawar) must have been notified.
@@ -238,12 +240,12 @@ def test_journey_a_blood_request(env):
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == "accepted"
 
-    # Request is now matched.
+    # Request is now contacted (a donor accepted).
     resp = client.get(
         f"/api/blood/requests/{request_id}", headers=patient_headers
     )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["status"] == "matched"
+    assert resp.json()["status"] == "contacted"
 
     # Patient closes it as fulfilled.
     resp = client.post(
@@ -254,13 +256,13 @@ def test_journey_a_blood_request(env):
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == "fulfilled"
 
-    # History shows open -> matched -> fulfilled, in order.
+    # History shows pending -> matching -> contacted -> fulfilled, in order.
     resp = client.get(
         f"/api/blood/requests/{request_id}/history", headers=patient_headers
     )
     assert resp.status_code == 200, resp.text
     transitions = [row["new_status"] for row in resp.json()]
-    assert transitions == ["open", "matched", "fulfilled"], transitions
+    assert transitions == ["pending", "matching", "contacted", "fulfilled"], transitions
 
 
 # ---------------------------------------------------------------------------
@@ -784,6 +786,8 @@ def test_extra_contact_privacy_and_unconfirmed_inventory(env):
     assert donors, "expected at least one O+ donor in Peshawar"
     allowed_keys = {
         "id", "name", "blood_group", "city", "availability_status", "distance_km",
+        # Phase 1: "available from" is public, non-contact availability info.
+        "available_from",
     }
     for donor in donors:
         assert set(donor.keys()) <= allowed_keys, donor

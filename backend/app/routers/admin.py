@@ -16,24 +16,35 @@ from app.models import (
     AuditLog,
     BloodDonationRequest,
     BloodDonorProfile,
+    BloodDonorResponse,
     BloodInventory,
+    BloodRequestStatusHistory,
     CommunityPost,
     CommunityReport,
     Conversation,
+    EmergencyAssistanceRequest,
     HealthScreening,
     Hospital,
     MarketplaceItem,
     MedicalSupplyInventory,
     ModerationAction,
     OrganConsent,
+    TrustReport,
     User,
     UserProfile,
+    VerificationRequest,
 )
+from app.notify import notify
+from app.routers.trust import _report_out
 from app.schemas import (
     AdminStatsOut,
     AdminVerificationOut,
     AuditLogOut,
     ResolveReportRequest,
+    TrustReportOut,
+    TrustReportResolveRequest,
+    VerificationRequestOut,
+    VerificationRequestReview,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -410,8 +421,10 @@ def stats(
         users=db.query(User).count(),
         donors=db.query(BloodDonorProfile).count(),
         hospitals=db.query(Hospital).count(),
+        # Phase 1 lifecycle: "open" no longer exists — active requests are
+        # pending / matching / contacted.
         open_blood_requests=db.query(BloodDonationRequest)
-        .filter(BloodDonationRequest.status == "open")
+        .filter(BloodDonationRequest.status.in_(("pending", "matching", "contacted")))
         .count(),
         posts=db.query(CommunityPost).count(),
         open_reports=db.query(CommunityReport)
@@ -422,3 +435,197 @@ def stats(
         conversations=db.query(Conversation).count(),
         organ_consents=db.query(OrganConsent).count(),
     )
+
+
+# ------------------------------------------------- Phase 1: trust + verification queues
+@router.get("/trust-reports", response_model=list[TrustReportOut])
+def list_trust_reports(
+    status: str | None = None,
+    current_user: User = Depends(mod_or_admin),
+    db: Session = Depends(get_db),
+):
+    """Moderation queue for user-submitted trust reports (Phase 1)."""
+    query = db.query(TrustReport)
+    if status:
+        query = query.filter(TrustReport.status == status)
+    rows = query.order_by(TrustReport.created_at.desc()).all()
+    return [_report_out(db, r) for r in rows]
+
+
+def _trust_action_effect(db: Session, report: TrustReport, actor: User) -> str | None:
+    """The real effect of an "action" resolution on a trust report's
+    target. Returns a short description for the audit log."""
+    if report.target_type == "blood_request":
+        req = db.query(BloodDonationRequest).filter(BloodDonationRequest.id == report.target_id).first()
+        if req is not None and req.status in ("pending", "matching", "contacted"):
+            old = req.status
+            req.status = "cancelled"
+            db.add(
+                BloodRequestStatusHistory(
+                    request_id=req.id, old_status=old, new_status="cancelled",
+                    changed_by=actor.id,
+                )
+            )
+            notify(
+                db, req.requester_id, "report_update",
+                "Your blood request was cancelled after a review",
+                "An admin reviewed a report about your blood request and "
+                "cancelled it. Contact support if you think this is wrong.",
+                link=f"/blood/requests/{req.id}",
+            )
+            return "blood request cancelled"
+    elif report.target_type == "blood_donor":
+        profile = db.query(BloodDonorProfile).filter(BloodDonorProfile.id == report.target_id).first()
+        if profile is not None and profile.is_active:
+            profile.is_active = False
+            notify(
+                db, profile.user_id, "report_update",
+                "Your donor profile was deactivated after a review",
+                "An admin reviewed a report about your donor profile and "
+                "deactivated it. Contact support if you think this is wrong.",
+            )
+            return "donor profile deactivated"
+    elif report.target_type == "user":
+        user = db.query(User).filter(User.id == report.target_id).first()
+        if user is not None and not user.is_suspended:
+            _set_suspended(db, user.id, True, actor)
+            return "user suspended"
+    elif report.target_type == "emergency_request":
+        row = db.query(EmergencyAssistanceRequest).filter(EmergencyAssistanceRequest.id == report.target_id).first()
+        if row is not None and row.status not in ("cancelled", "resolved"):
+            row.status = "cancelled"
+            return "emergency request cancelled"
+    return None
+
+
+@router.post("/trust-reports/{report_id}/resolve", response_model=dict)
+def resolve_trust_report(
+    report_id: int,
+    payload: TrustReportResolveRequest,
+    current_user: User = Depends(mod_or_admin),
+    db: Session = Depends(get_db),
+):
+    report = db.query(TrustReport).filter(TrustReport.id == report_id).first()
+    if report is None:
+        raise HTTPException(status_code=404, detail="Trust report not found")
+    if report.status != "open":
+        raise HTTPException(status_code=400, detail=f"Report is already {report.status}")
+    mapping = {"dismiss": "dismissed", "review": "reviewed", "action": "actioned"}
+    effect = _trust_action_effect(db, report, current_user) if payload.action == "action" else None
+    report.status = mapping[payload.action]
+    action_map = {
+        "dismiss": "dismiss_report",
+        "review": "approve_post",
+        "action": "remove_post",
+    }
+    db.add(
+        ModerationAction(
+            moderator_id=current_user.id,
+            target_type="trust_report",
+            target_id=report.id,
+            action=action_map[payload.action],
+            reason=payload.notes or payload.action,
+        )
+    )
+    _audit(
+        db,
+        current_user,
+        f"trust_report_{payload.action}",
+        "trust_report",
+        report.id,
+        {"notes": payload.notes, "target": f"{report.target_type}#{report.target_id}", "effect": effect},
+    )
+    if report.reporter_id:
+        notify(
+            db, report.reporter_id, "report_update",
+            "Your report was reviewed",
+            f"Your report about {report.target_type} #{report.target_id} was "
+            f"{report.status}" + (f" ({effect})" if effect else "") + ".",
+        )
+    db.commit()
+    return {"id": report.id, "status": report.status, "action": payload.action, "effect": effect}
+
+
+@router.get("/verification-requests", response_model=list[VerificationRequestOut])
+def list_verification_requests(
+    status: str | None = None,
+    kind: str | None = None,
+    current_user: User = Depends(mod_or_admin),
+    db: Session = Depends(get_db),
+):
+    """Verification queue (Phase 1): pending donor / hospital /
+    organization verification requests from users."""
+    query = db.query(VerificationRequest)
+    if status:
+        query = query.filter(VerificationRequest.status == status)
+    if kind:
+        query = query.filter(VerificationRequest.kind == kind)
+    out = []
+    for row in query.order_by(VerificationRequest.created_at.desc()).all():
+        user = db.query(User).filter(User.id == row.user_id).first()
+        label = None
+        if row.kind == "donor":
+            p = db.query(BloodDonorProfile).filter(BloodDonorProfile.id == row.subject_id).first()
+            label = p.full_name if p else None
+        elif row.kind == "hospital":
+            h = db.query(Hospital).filter(Hospital.id == row.subject_id).first()
+            label = h.name if h else None
+        out.append(
+            VerificationRequestOut(
+                id=row.id,
+                user_id=row.user_id,
+                user_name=user.name if user else None,
+                kind=row.kind,
+                subject_id=row.subject_id,
+                subject_label=label,
+                document_url=row.document_url,
+                note=row.note,
+                status=row.status,
+                review_note=row.review_note,
+                created_at=row.created_at,
+            )
+        )
+    return out
+
+
+@router.post("/verification-requests/{request_id}/decision", response_model=dict)
+def decide_verification_request(
+    request_id: int,
+    payload: VerificationRequestReview,
+    current_user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
+    """Decide a verification request. Approving applies the underlying
+    verification (hospital / donor / organization) via the same path as
+    the direct approve endpoint; rejecting only marks the request."""
+    row = db.query(VerificationRequest).filter(VerificationRequest.id == request_id).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Verification request not found")
+    if row.status != "pending":
+        raise HTTPException(status_code=400, detail=f"Request is already {row.status}")
+    approve = payload.decision == "approve"
+    if approve:
+        # _verify_decision commits; the request row is updated after.
+        _verify_decision(db, row.kind, row.subject_id, True, current_user)
+    row.status = "verified" if approve else "rejected"
+    row.review_note = payload.review_note
+    _audit(
+        db,
+        current_user,
+        f"verification_request_{payload.decision}",
+        "verification_request",
+        row.id,
+        {"kind": row.kind, "subject_id": row.subject_id, "note": payload.review_note},
+    )
+    notify(
+        db, row.user_id, "verification_update",
+        f"Your {row.kind} verification was {'approved' if approve else 'rejected'}",
+        payload.review_note or (
+            f"An admin reviewed your {row.kind} verification request."
+        ),
+    )
+    db.commit()
+    return {
+        "id": row.id, "kind": row.kind, "subject_id": row.subject_id,
+        "status": row.status, "approved": approve,
+    }

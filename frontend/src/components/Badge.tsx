@@ -16,11 +16,11 @@ export function StatusBadge({ status }: { status?: string }) {
   const tone =
     s === 'available' || s === 'verified' || s === 'fulfilled' || s === 'completed' || s === 'active' || s === 'matched'
       ? 'green'
-      : s === 'unavailable' || s === 'cancelled' || s === 'removed' || s === 'rejected' || s === 'suspended'
+      : s === 'unavailable' || s === 'cancelled' || s === 'removed' || s === 'rejected' || s === 'suspended' || s === 'expired'
         ? 'red'
         : s === 'critical' || s === 'high'
           ? 'red'
-          : s === 'medium' || s === 'moderate' || s === 'pending' || s === 'under_review' || s === 'unconfirmed'
+          : s === 'medium' || s === 'moderate' || s === 'pending' || s === 'under_review' || s === 'unconfirmed' || s === 'matching' || s === 'contacted'
             ? 'amber'
             : 'gray'
   return <Badge tone={tone as never}>{status}</Badge>

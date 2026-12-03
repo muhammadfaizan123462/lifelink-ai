@@ -229,6 +229,130 @@ class AuditLog(Base):
 
 
 # ---------------------------------------------------------------------------
+# Phase 1 (Dec 2026) — trust & blood loop: verification requests, trust
+# reports, notification preferences, emergency contacts + profile.
+# ---------------------------------------------------------------------------
+
+
+class VerificationRequest(Base):
+    """A user asks an admin to verify them (donor / hospital / org).
+
+    Submitting a request does NOT make anyone verified — only an admin
+    decision does. Demo data is never auto-verified.
+    """
+
+    __tablename__ = "verification_requests"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind = Column(String(50), nullable=False)
+    # donor / hospital / organization
+    subject_id = Column(Integer, nullable=True)
+    # donor profile id, hospital id, or user id depending on kind
+    document_url = Column(String(500), nullable=True)
+    note = Column(Text, nullable=True)
+    status = Column(String(50), nullable=False, default="pending")
+    # pending / approved / rejected
+    reviewed_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    review_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User", foreign_keys=[user_id])
+    reviewer = relationship("User", foreign_keys=[reviewed_by])
+
+
+class TrustReport(Base):
+    """A user flags a blood request, donor, emergency request or user as
+    spam / fake / abusive. Reviewed by admins in the moderation queue.
+    Separate from CommunityReport (which is only for posts/comments).
+    """
+
+    __tablename__ = "trust_reports"
+
+    id = Column(Integer, primary_key=True)
+    reporter_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    target_type = Column(String(50), nullable=False)
+    # blood_request / blood_donor / emergency_request / user
+    target_id = Column(Integer, nullable=False)
+    reason = Column(String(255), nullable=False)
+    details = Column(Text, nullable=True)
+    status = Column(String(50), nullable=False, default="open")
+    # open / reviewed / actioned / dismissed
+    resolved_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    resolved_at = Column(DateTime, nullable=True)
+    resolution_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    reporter = relationship("User", foreign_keys=[reporter_id])
+    resolver = relationship("User", foreign_keys=[resolved_by])
+
+
+class NotificationPreference(Base):
+    """Per-user notification preferences (all on by default)."""
+
+    __tablename__ = "notification_preferences"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    blood_requests = Column(Boolean, default=True)
+    donor_invitations = Column(Boolean, default=True)
+    verification_updates = Column(Boolean, default=True)
+    community = Column(Boolean, default=True)
+    reminders = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+class EmergencyContact(Base):
+    """One of the user's own trusted contacts (max 3 per user). Used only
+    to build WhatsApp/SMS share links from the Emergency form — the app
+    never messages them itself."""
+
+    __tablename__ = "emergency_contacts"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(200), nullable=False)
+    phone = Column(String(50), nullable=False)
+    relation = Column(String(100), nullable=True)
+    is_whatsapp = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+class EmergencyProfile(Base):
+    """The user's own saved emergency profile (one per user, optional,
+    user-controlled). Shown only to the user themselves and — with the
+    consent below — to staff handling their emergency request. This is
+    NOT a medical record and NOT a diagnosis; it is information the user
+    typed in themselves."""
+
+    __tablename__ = "emergency_profiles"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)
+    full_name = Column(String(200), nullable=True)
+    blood_group = Column(String(5), nullable=True)
+    allergies = Column(Text, nullable=True)
+    medications = Column(Text, nullable=True)
+    preferred_hospital = Column(String(255), nullable=True)
+    notes = Column(Text, nullable=True)
+    consent_given = Column(Boolean, default=False)
+    consent_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+# ---------------------------------------------------------------------------
 # Module 7 tables
 # ---------------------------------------------------------------------------
 
@@ -281,8 +405,16 @@ class BloodDonationRequest(Base):
     contact_person = Column(String(200), nullable=True)
     contact_phone = Column(String(50), nullable=True)
     document_url = Column(String(500), nullable=True)
-    status = Column(String(50), nullable=False, default="open", index=True)
-    # open / matched / fulfilled / cancelled
+    status = Column(String(50), nullable=False, default="pending", index=True)
+    # Phase 1 lifecycle: pending -> matching -> contacted -> fulfilled
+    # (or cancelled / expired). Legacy values "open" (was: just created)
+    # and "matched" (was: a donor accepted) are migrated to "pending" and
+    # "contacted" by migrations v1_phase1.
+    # expires_at: the request auto-expires after this time unless the
+    # requester confirms it is still needed. reminder_sent_at: when the
+    # "still needed?" reminder notification was last sent (once per cycle).
+    expires_at = Column(DateTime, nullable=True)
+    reminder_sent_at = Column(DateTime, nullable=True)
     is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_utcnow)
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
