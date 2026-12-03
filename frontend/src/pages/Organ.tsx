@@ -324,6 +324,29 @@ export default function Organ() {
         )}
         <p className="text-xs text-gray-500 mt-3">{t('organ.institutionsReferralNote')}</p>
       </div>
+
+      {/* ---- (4) Phase 2 — FAQ + myths (static, verified facts only) ---- */}
+      <h2 className="section-title mb-3 mt-6">{t('phase2.organ.faqTitle')}</h2>
+      <div className="space-y-2 mb-6">
+        {[1, 2, 3, 4].map((n) => (
+          <details key={n} className="card">
+            <summary className="font-semibold text-gray-900 cursor-pointer">
+              {t(`phase2.organ.faq${n}q`)}
+            </summary>
+            <p className="text-sm text-gray-700 mt-2">{t(`phase2.organ.faq${n}a`)}</p>
+          </details>
+        ))}
+      </div>
+
+      <h2 className="section-title mb-3">{t('phase2.organ.mythsTitle')}</h2>
+      <div className="space-y-2">
+        {[1, 2, 3, 4].map((n) => (
+          <div key={n} className="card">
+            <p className="text-sm font-semibold text-red-800">{t(`phase2.organ.myth${n}m`)}</p>
+            <p className="text-sm text-gray-700 mt-1">{t(`phase2.organ.myth${n}f`)}</p>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

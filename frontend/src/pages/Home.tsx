@@ -11,6 +11,8 @@ const ACTIONS = [
   { to: '/blood/register', titleKey: 'home.actions.becomeDonor.title', descKey: 'home.actions.becomeDonor.desc' },
   { to: '/hospitals', titleKey: 'home.actions.findHospital.title', descKey: 'home.actions.findHospital.desc' },
   { to: '/health-lab', titleKey: 'home.actions.screening.title', descKey: 'home.actions.screening.desc' },
+  // Phase 2 — services hub (doctors, pharmacy, labs, first aid, My Health…).
+  { to: '/services', titleKey: 'phase2.services.title', descKey: 'phase2.services.sub' },
 ] as const
 
 const STEPS = [

@@ -75,6 +75,16 @@ def _author_name(db: Session, user_id: int | None) -> str | None:
     return user.name if user else None
 
 
+def _author_is_verified(db: Session, user_id: int | None) -> bool:
+    """Phase 2: does the author hold the admin-granted verified-volunteer
+    badge? (UserProfile.is_verified, kept in sync with User.is_verified
+    by the verification flow.)"""
+    if user_id is None:
+        return False
+    user = db.query(User).filter(User.id == user_id).first()
+    return bool(user and user.is_verified)
+
+
 def _counts(db: Session, post_id: int) -> tuple[int, int, int]:
     """Single source of truth for a post's counts, from the actual rows.
 
@@ -146,6 +156,8 @@ def _post_out(
         id=post.id,
         author_id=post.author_id,
         author_name=_author_name(db, post.author_id),
+        # Phase 2: admin-granted verified-volunteer badge on the author.
+        author_is_verified=_author_is_verified(db, post.author_id),
         category=post.category,
         title=post.title,
         body=post.body,
@@ -845,6 +857,8 @@ def follow_author(
 def list_campaigns(
     city: str | None = None,
     status: str | None = None,
+    # Phase 2: blood-drive calendar filters on category="blood_drive".
+    category: str | None = None,
     db: Session = Depends(get_db),
 ):
     query = db.query(VolunteerCampaign)
@@ -852,6 +866,8 @@ def list_campaigns(
         query = query.filter(VolunteerCampaign.city.ilike(f"%{city}%"))
     if status:
         query = query.filter(VolunteerCampaign.status == status)
+    if category:
+        query = query.filter(VolunteerCampaign.category == category)
     return [
         _campaign_out(db, c, _registered_count(db, c.id))
         for c in query.order_by(VolunteerCampaign.created_at.desc()).all()
@@ -926,3 +942,159 @@ def register_volunteer(
     )
     db.commit()
     return {"registered": True, "campaign_id": campaign_id}
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 — campaign tools: cancel an RSVP, organiser dashboard
+# (registrations list + confirm), close a campaign.
+# ---------------------------------------------------------------------------
+
+
+def _campaign_or_404(db: Session, campaign_id: int) -> VolunteerCampaign:
+    campaign = (
+        db.query(VolunteerCampaign)
+        .filter(VolunteerCampaign.id == campaign_id)
+        .first()
+    )
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    return campaign
+
+
+def _require_organiser(
+    db: Session, campaign: VolunteerCampaign, user: User
+) -> None:
+    if user.is_admin or campaign.org_id == user.id:
+        return
+    raise HTTPException(
+        status_code=403,
+        detail="Only the campaign organiser or an admin can do this",
+    )
+
+
+@router.get("/campaigns/{campaign_id}/my-registration", response_model=dict)
+def my_campaign_registration(
+    campaign_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """My own RSVP state for one campaign — drives the RSVP button label.
+
+    Returns {"registered": bool, "status": str | None}. A cancelled RSVP
+    counts as not registered, so the button offers RSVP again.
+    """
+    campaign = _campaign_or_404(db, campaign_id)
+    reg = (
+        db.query(VolunteerRegistration)
+        .filter(
+            VolunteerRegistration.campaign_id == campaign.id,
+            VolunteerRegistration.user_id == current_user.id,
+            VolunteerRegistration.status.in_(["registered", "confirmed"]),
+        )
+        .first()
+    )
+    return {
+        "registered": reg is not None,
+        "status": reg.status if reg else None,
+        "campaign_id": campaign.id,
+    }
+
+
+@router.post("/campaigns/{campaign_id}/unregister", response_model=dict)
+def unregister_volunteer(
+    campaign_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Cancel my own RSVP (registered → cancelled)."""
+    campaign = _campaign_or_404(db, campaign_id)
+    reg = (
+        db.query(VolunteerRegistration)
+        .filter(
+            VolunteerRegistration.campaign_id == campaign.id,
+            VolunteerRegistration.user_id == current_user.id,
+            VolunteerRegistration.status.in_(["registered", "confirmed"]),
+        )
+        .first()
+    )
+    if reg is None:
+        raise HTTPException(status_code=404, detail="You are not registered for this campaign")
+    reg.status = "cancelled"
+    db.commit()
+    return {"registered": False, "campaign_id": campaign_id}
+
+
+@router.get("/campaigns/{campaign_id}/registrations", response_model=list[dict])
+def list_campaign_registrations(
+    campaign_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Organiser dashboard: who RSVP'd (name + status). Only the organiser
+    or an admin sees the list."""
+    campaign = _campaign_or_404(db, campaign_id)
+    _require_organiser(db, campaign, current_user)
+    regs = (
+        db.query(VolunteerRegistration)
+        .filter(
+            VolunteerRegistration.campaign_id == campaign.id,
+            # Cancelled RSVPs are history, not the current list — the
+            # organiser dashboard shows who is actually coming.
+            VolunteerRegistration.status.in_(["registered", "confirmed"]),
+        )
+        .order_by(VolunteerRegistration.created_at.asc())
+        .all()
+    )
+    out = []
+    for reg in regs:
+        user = db.query(User).filter(User.id == reg.user_id).first()
+        out.append({
+            "id": reg.id,
+            "user_id": reg.user_id,
+            "user_name": user.name if user else None,
+            "status": reg.status,
+            "created_at": reg.created_at,
+        })
+    return out
+
+
+@router.post("/campaigns/{campaign_id}/registrations/{reg_id}/confirm", response_model=dict)
+def confirm_registration(
+    campaign_id: int,
+    reg_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    campaign = _campaign_or_404(db, campaign_id)
+    _require_organiser(db, campaign, current_user)
+    reg = (
+        db.query(VolunteerRegistration)
+        .filter(
+            VolunteerRegistration.id == reg_id,
+            VolunteerRegistration.campaign_id == campaign.id,
+        )
+        .first()
+    )
+    if reg is None:
+        raise HTTPException(status_code=404, detail="Registration not found")
+    if reg.status != "registered":
+        raise HTTPException(status_code=400, detail=f"Registration is {reg.status}")
+    reg.status = "confirmed"
+    db.commit()
+    return {"id": reg.id, "status": "confirmed"}
+
+
+@router.post("/campaigns/{campaign_id}/close", response_model=CampaignOut)
+def close_campaign(
+    campaign_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    campaign = _campaign_or_404(db, campaign_id)
+    _require_organiser(db, campaign, current_user)
+    if campaign.status != "active":
+        raise HTTPException(status_code=400, detail=f"Campaign is {campaign.status}")
+    campaign.status = "closed"
+    db.commit()
+    db.refresh(campaign)
+    return _campaign_out(db, campaign, _registered_count(db, campaign.id))

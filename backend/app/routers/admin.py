@@ -184,6 +184,18 @@ def _verify_decision(
         profile.is_verified = approve
         if user is not None:
             user.is_verified = approve
+    elif kind == "volunteer":
+        # Phase 2: admin-granted verified-volunteer badge. entity_id is the
+        # volunteer's user id; approval marks their profile verified (shown
+        # as a badge on their community posts). This is NOT an official or
+        # government verification — the badge means "checked by an admin".
+        user = db.query(User).filter(User.id == entity_id).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        profile = _profile_for(db, user.id)
+        profile.is_verified = approve
+        user.is_verified = approve
+        name = user.name
     else:
         raise HTTPException(status_code=400, detail=f"Unknown verification kind: {kind}")
     _audit(
@@ -495,6 +507,20 @@ def _trust_action_effect(db: Session, report: TrustReport, actor: User) -> str |
         if row is not None and row.status not in ("cancelled", "resolved"):
             row.status = "cancelled"
             return "emergency request cancelled"
+    elif report.target_type == "marketplace_item":
+        # Phase 2: a reported listing is hidden (removed from the public
+        # listing) after review.
+        item = db.query(MarketplaceItem).filter(MarketplaceItem.id == report.target_id).first()
+        if item is not None and item.status != "removed":
+            item.status = "removed"
+            if item.donor_id:
+                notify(
+                    db, item.donor_id, "report_update",
+                    "Your marketplace listing was removed after a review",
+                    "An admin reviewed a report about your listing and removed it. "
+                    "Contact support if you think this is wrong.",
+                )
+            return "marketplace listing removed"
     return None
 
 

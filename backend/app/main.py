@@ -74,6 +74,7 @@ from app.routers import (  # noqa: E402
     chat,
     community,
     disease_predict,
+    ecosystem,
     health_lab,
     hospitals,
     marketplace,
@@ -122,6 +123,7 @@ for _router in (
     notifications,
     organ,
     trust,
+    ecosystem,
 ):
     app.include_router(_router.router, prefix="/api")
 

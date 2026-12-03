@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { communityApi, formatDate, Campaign } from '../api'
 import { useAuth } from '../auth'
 import EmptyState from '../components/EmptyState'
@@ -43,6 +44,9 @@ export default function VolunteerCampaigns() {
   return (
     <div>
       <h1 className="page-title mb-4">{t('community.campaignsTitle')}</h1>
+      <p className="text-sm mb-4">
+        <Link to="/drives">{t('phase2.drives.title')}</Link>
+      </p>
       {msg && <div className="alert alert-success mb-3">{msg}</div>}
       {error && <div className="mb-3"><LoadError message={error} onRetry={load} /></div>}
       {loading ? (

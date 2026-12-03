@@ -4,7 +4,7 @@ Flow: donor lists an item (available) -> someone requests it (pending) ->
 donor accepts (item reserved) or declines -> donor completes the handover
 (item donated, handover_status + handover_at recorded).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -41,6 +41,7 @@ def _item_out(db: Session, item: MarketplaceItem) -> MarketplaceItemOut:
         lng=item.lng,
         status=item.status,
         image_url=item.image_url,
+        expires_at=item.expires_at,
         created_at=item.created_at,
     )
 
@@ -84,6 +85,19 @@ def list_items(
         query = query.filter(MarketplaceItem.city.ilike(f"%{city}%"))
     if status:
         query = query.filter(MarketplaceItem.status == status)
+    # Phase 2 safeguard — listing expiry: an "available" item whose
+    # expires_at has passed is expired (lazy sweep, no background worker).
+    # Stored datetimes are naive UTC wall-clock — compare naive.
+    now = _now().replace(tzinfo=None)
+    stale = query.filter(
+        MarketplaceItem.status == "available",
+        MarketplaceItem.expires_at.is_not(None),
+        MarketplaceItem.expires_at < now,
+    ).all()
+    for item in stale:
+        item.status = "expired"
+    if stale:
+        db.commit()
     return [_item_out(db, i) for i in query.order_by(MarketplaceItem.created_at.desc()).all()]
 
 
@@ -93,6 +107,14 @@ def create_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Phase 2 safeguard — medicines and prescription items are never
+    # allowed on the marketplace (free / donation-based equipment only).
+    blocked = {"medicine", "medicines", "prescription", "drug", "drugs"}
+    if (payload.category or "").strip().lower() in blocked:
+        raise HTTPException(
+            status_code=400,
+            detail="Medicines and prescription items cannot be listed",
+        )
     item = MarketplaceItem(
         donor_id=current_user.id,
         title=payload.title,
@@ -104,8 +126,30 @@ def create_item(
         lng=payload.lng,
         status="available",
         image_url=payload.image_url,
+        # Listings expire 30 days after creation (see the list sweep).
+        expires_at=_now() + timedelta(days=30),
     )
     db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _item_out(db, item)
+
+
+@router.post("/items/{item_id}/mark-given", response_model=MarketplaceItemOut)
+def mark_item_given(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Phase 2 safeguard — the donor marks an item as given away directly
+    (handed to someone outside a marketplace request), so it stops showing
+    as available instead of lingering forever."""
+    item = _item_or_404(db, item_id)
+    if item.donor_id != current_user.id and not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Only the item's donor can do this")
+    if item.status not in ("available", "reserved"):
+        raise HTTPException(status_code=400, detail=f"Item is {item.status}")
+    item.status = "donated"
     db.commit()
     db.refresh(item)
     return _item_out(db, item)

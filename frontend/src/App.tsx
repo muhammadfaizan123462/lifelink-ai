@@ -35,6 +35,21 @@ import Chat from './pages/Chat'
 import ChatRoom from './pages/ChatRoom'
 import Admin from './pages/Admin'
 import Notifications from './pages/Notifications'
+// Phase 2 — healthcare ecosystem
+import Services from './pages/Services'
+import Doctors from './pages/Doctors'
+import Appointments from './pages/Appointments'
+import PharmacyPage from './pages/Pharmacy'
+import Labs from './pages/Labs'
+import Ambulance from './pages/Ambulance'
+import FirstAid from './pages/FirstAid'
+import MyHealth from './pages/MyHealth'
+import Family from './pages/Family'
+import Learn from './pages/Learn'
+import HelpRequests from './pages/HelpRequests'
+import BloodDrives from './pages/BloodDrives'
+import MaternalChild from './pages/MaternalChild'
+import ElderlyCare from './pages/ElderlyCare'
 
 function Protected({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth()
@@ -72,6 +87,20 @@ export default function App() {
         <Route path="/community/:id" element={<PostDetails />} />
         <Route path="/org/:id" element={<OrganizationProfile />} />
         <Route path="/campaigns" element={<VolunteerCampaigns />} />
+        <Route path="/services" element={<Services />} />
+        <Route path="/doctors" element={<Doctors />} />
+        <Route path="/appointments" element={<Protected><Appointments /></Protected>} />
+        <Route path="/pharmacy" element={<PharmacyPage />} />
+        <Route path="/labs" element={<Labs />} />
+        <Route path="/ambulance" element={<Ambulance />} />
+        <Route path="/first-aid" element={<FirstAid />} />
+        <Route path="/my-health" element={<Protected><MyHealth /></Protected>} />
+        <Route path="/family" element={<Protected><Family /></Protected>} />
+        <Route path="/learn" element={<Learn />} />
+        <Route path="/help" element={<HelpRequests />} />
+        <Route path="/drives" element={<BloodDrives />} />
+        <Route path="/maternal" element={<MaternalChild />} />
+        <Route path="/elderly" element={<ElderlyCare />} />
         <Route path="/admin/moderation" element={<Protected><ModerationDashboard /></Protected>} />
         {/* Extra routes */}
         <Route path="/health-lab" element={<HealthLab />} />

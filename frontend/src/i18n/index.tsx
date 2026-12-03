@@ -23,6 +23,7 @@ import { chatEn, chatUr } from './chat'
 import { adminEn, adminUr } from './admin'
 import { authEn, authUr } from './auth'
 import { phase1En, phase1Ur } from './phase1'
+import { phase2En, phase2Ur } from './phase2'
 
 export type Lang = 'ur' | 'en'
 export type Dict = Record<string, string>
@@ -42,6 +43,7 @@ const en: Dict = {
   ...adminEn,
   ...authEn,
   ...phase1En,
+  ...phase2En,
 }
 const ur: Dict = {
   ...commonUr,
@@ -58,6 +60,7 @@ const ur: Dict = {
   ...adminUr,
   ...authUr,
   ...phase1Ur,
+  ...phase2Ur,
 }
 
 const dicts: Record<Lang, Dict> = { en, ur }

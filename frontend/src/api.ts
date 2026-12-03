@@ -186,6 +186,7 @@ export interface Hospital {
   departments?: string[] | { name: string; description?: string }[]
   services?: string[]
   has_blood_bank?: boolean
+  wheelchair_accessible?: boolean
   hours?: string
   last_updated_at?: string
   is_demo?: boolean
@@ -221,6 +222,7 @@ export interface CommunityPost {
   id: number
   author_id?: number
   author_name?: string
+  author_is_verified?: boolean
   category: string
   title: string
   body: string
@@ -307,6 +309,158 @@ export interface MarketplaceItem {
 export interface MarketplaceRequestItem { id: number; item_id: number; item_title?: string; requester_id?: number; requester_name?: string; message?: string; status: string; handover_status?: string; handover_at?: string | null }
 
 export interface OrganConsent { consent_status: string; donation_intent?: string | null; consent_recorded_at?: string; referred_institution?: string | null; notes?: string }
+
+// ---------- Phase 2: healthcare ecosystem ----------
+export interface Doctor {
+  id: number
+  name: string
+  specialty: string
+  qualifications?: string | null
+  hospital_id?: number | null
+  hospital_name?: string | null
+  city: string
+  phone?: string | null
+  days?: string | null
+  hours?: string | null
+  is_verified?: boolean
+  is_demo?: boolean
+}
+export interface Appointment {
+  id: number
+  doctor_id: number
+  doctor_name?: string | null
+  doctor_specialty?: string | null
+  hospital_name?: string | null
+  user_id: number
+  user_name?: string | null
+  preferred_date?: string | null
+  preferred_time?: string | null
+  reason?: string | null
+  status: string
+  note?: string | null
+  created_at?: string
+}
+export interface Pharmacy {
+  id: number
+  name: string
+  city: string
+  address?: string | null
+  phone?: string | null
+  hours?: string | null
+  is_24h?: boolean
+  services?: string[]
+  is_verified?: boolean
+  is_demo?: boolean
+}
+export interface MedicineInfo {
+  id: number
+  name: string
+  category?: string | null
+  use_text: string
+  important_notes?: string | null
+  is_demo?: boolean
+}
+export interface Lab {
+  id: number
+  name: string
+  city: string
+  address?: string | null
+  phone?: string | null
+  hours?: string | null
+  home_sampling?: boolean
+  tests?: string[]
+  is_verified?: boolean
+  is_demo?: boolean
+}
+export interface AmbulanceProvider {
+  id: number
+  name: string
+  city: string
+  phone: string
+  areas?: string[]
+  provider_type: string
+  is_verified?: boolean
+  is_demo?: boolean
+}
+export interface VitalReading {
+  id: number
+  user_id: number
+  member_id?: number | null
+  member_name?: string | null
+  kind: string
+  systolic?: number | null
+  diastolic?: number | null
+  value?: number | null
+  unit?: string | null
+  recorded_at?: string | null
+  notes?: string | null
+  created_at?: string
+}
+export interface HealthReminder {
+  id: number
+  user_id: number
+  member_id?: number | null
+  member_name?: string | null
+  kind: string
+  title: string
+  remind_at: string
+  repeat: string
+  is_done?: boolean
+  created_at?: string
+}
+export interface FamilyMember {
+  id: number
+  user_id: number
+  name: string
+  relation?: string | null
+  birth_year?: number | null
+  blood_group?: string | null
+  notes?: string | null
+  consent_given?: boolean
+  consent_at?: string | null
+  created_at?: string
+}
+export interface EducationArticle {
+  id: number
+  title: string
+  category: string
+  summary?: string | null
+  body?: string | null
+  language: string
+  reviewed?: boolean
+  is_demo?: boolean
+  created_at?: string
+}
+export interface HelpRequest {
+  id: number
+  user_id: number
+  user_name?: string | null
+  title: string
+  kind: string
+  city?: string | null
+  details?: string | null
+  status: string
+  is_demo?: boolean
+  created_at?: string
+}
+export interface Caregiver {
+  id: number
+  user_id: number
+  name: string
+  city: string
+  skills?: string[]
+  availability?: string | null
+  is_verified?: boolean
+  is_demo?: boolean
+  created_at?: string
+}
+export interface CampaignRegistration {
+  id: number
+  user_id: number
+  user_name?: string | null
+  status: string
+  created_at?: string
+}
 export interface Institution { id?: number; name: string; city?: string; contact?: string; note?: string; is_demo?: boolean }
 export interface OrganInfoSource { label: string; url: string }
 export interface OrganCentre {
@@ -474,10 +628,22 @@ export const communityApi = {
   report: (id: number | string, data: { reason: string; details?: string }) =>
     post<unknown>(`/api/community/posts/${id}/report`, data),
   followAuthor: (id: number | string) => post<unknown>(`/api/community/posts/${id}/follow-author`, {}),
-  listCampaigns: () => get<Campaign[]>('/api/community/campaigns'),
+  listCampaigns: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<Campaign[]>(`/api/community/campaigns${q ? `?${q}` : ''}`)
+  },
   createCampaign: (data: Record<string, unknown>) => post<Campaign>('/api/community/campaigns', data),
   getCampaign: (id: number | string) => get<Campaign>(`/api/community/campaigns/${id}`),
   registerCampaign: (id: number | string) => post<unknown>(`/api/community/campaigns/${id}/register`, {}),
+  // Phase 2: cancel an RSVP + organiser dashboard.
+  unregisterCampaign: (id: number | string) => post<unknown>(`/api/community/campaigns/${id}/unregister`, {}),
+  myCampaignRegistration: (id: number | string) =>
+    get<{ registered: boolean; status: string | null; campaign_id: number }>(`/api/community/campaigns/${id}/my-registration`),
+  campaignRegistrations: (id: number | string) =>
+    get<CampaignRegistration[]>(`/api/community/campaigns/${id}/registrations`),
+  confirmRegistration: (campaignId: number | string, regId: number | string) =>
+    post<unknown>(`/api/community/campaigns/${campaignId}/registrations/${regId}/confirm`, {}),
+  closeCampaign: (id: number | string) => post<Campaign>(`/api/community/campaigns/${id}/close`, {}),
   trending: (params: Record<string, string> = {}) => {
     const q = new URLSearchParams(params).toString()
     return get<CommunityPost[]>(`/api/community/trending${q ? `?${q}` : ''}`)
@@ -646,6 +812,8 @@ export const marketplaceApi = {
   acceptRequest: (id: number | string) => post<MarketplaceRequestItem>(`/api/marketplace/requests/${id}/accept`, {}),
   declineRequest: (id: number | string) => post<MarketplaceRequestItem>(`/api/marketplace/requests/${id}/decline`, {}),
   completeRequest: (id: number | string) => post<MarketplaceRequestItem>(`/api/marketplace/requests/${id}/complete`, {}),
+  // Phase 2 safeguard: donor marks an item as given away directly.
+  markGiven: (id: number | string) => post<MarketplaceItem>(`/api/marketplace/items/${id}/mark-given`, {}),
   myRequests: () => get<MarketplaceRequestItem[]>('/api/marketplace/my-requests'),
 }
 
@@ -657,6 +825,80 @@ export const organApi = {
   withdraw: () => post<OrganConsent>('/api/organ/withdraw-consent', {}),
   institutions: () => get<{ institutions: Institution[]; note?: string }>('/api/organ/institutions'),
   info: () => get<OrganInfo>('/api/organ/info'),
+}
+
+// ---------- Phase 2: healthcare ecosystem ----------
+export const ecoApi = {
+  // Doctors + appointments
+  doctors: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<Doctor[]>(`/api/eco/doctors${q ? `?${q}` : ''}`)
+  },
+  getDoctor: (id: number | string) => get<Doctor>(`/api/eco/doctors/${id}`),
+  requestAppointment: (data: { doctor_id: number; preferred_date?: string; preferred_time?: string; reason?: string }) =>
+    post<Appointment>('/api/eco/appointments', data),
+  myAppointments: () => get<Appointment[]>('/api/eco/appointments/mine'),
+  cancelAppointment: (id: number | string) => post<Appointment>(`/api/eco/appointments/${id}/cancel`, {}),
+  decideAppointment: (id: number | string, data: { decision: string; note?: string }) =>
+    post<Appointment>(`/api/eco/appointments/${id}/decide`, data),
+  // Directories
+  pharmacies: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<Pharmacy[]>(`/api/eco/pharmacies${q ? `?${q}` : ''}`)
+  },
+  medicines: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<MedicineInfo[]>(`/api/eco/medicines${q ? `?${q}` : ''}`)
+  },
+  labs: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<Lab[]>(`/api/eco/labs${q ? `?${q}` : ''}`)
+  },
+  ambulance: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<AmbulanceProvider[]>(`/api/eco/ambulance${q ? `?${q}` : ''}`)
+  },
+  // Vitals + reminders
+  vitals: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<VitalReading[]>(`/api/eco/vitals${q ? `?${q}` : ''}`)
+  },
+  addVital: (data: Record<string, unknown>) => post<VitalReading>('/api/eco/vitals', data),
+  deleteVital: (id: number | string) => del<void>(`/api/eco/vitals/${id}`),
+  reminders: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<HealthReminder[]>(`/api/eco/reminders${q ? `?${q}` : ''}`)
+  },
+  addReminder: (data: Record<string, unknown>) => post<HealthReminder>('/api/eco/reminders', data),
+  doneReminder: (id: number | string) => post<HealthReminder>(`/api/eco/reminders/${id}/done`, {}),
+  deleteReminder: (id: number | string) => del<void>(`/api/eco/reminders/${id}`),
+  // Family
+  family: () => get<FamilyMember[]>('/api/eco/family'),
+  addFamilyMember: (data: Record<string, unknown>) => post<FamilyMember>('/api/eco/family', data),
+  updateFamilyMember: (id: number | string, data: Record<string, unknown>) =>
+    put<FamilyMember>(`/api/eco/family/${id}`, data),
+  deleteFamilyMember: (id: number | string) => del<void>(`/api/eco/family/${id}`),
+  // Education
+  education: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<EducationArticle[]>(`/api/eco/education${q ? `?${q}` : ''}`)
+  },
+  getArticle: (id: number | string) => get<EducationArticle>(`/api/eco/education/${id}`),
+  // Help requests
+  helpRequests: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<HelpRequest[]>(`/api/eco/help-requests${q ? `?${q}` : ''}`)
+  },
+  createHelpRequest: (data: Record<string, unknown>) => post<HelpRequest>('/api/eco/help-requests', data),
+  fulfillHelpRequest: (id: number | string) => post<HelpRequest>(`/api/eco/help-requests/${id}/fulfill`, {}),
+  cancelHelpRequest: (id: number | string) => post<HelpRequest>(`/api/eco/help-requests/${id}/cancel`, {}),
+  // Caregivers
+  caregivers: (params: Record<string, string> = {}) => {
+    const q = new URLSearchParams(params).toString()
+    return get<Caregiver[]>(`/api/eco/caregivers${q ? `?${q}` : ''}`)
+  },
+  createCaregiver: (data: Record<string, unknown>) => post<Caregiver>('/api/eco/caregivers', data),
+  deleteCaregiver: (id: number | string) => del<void>(`/api/eco/caregivers/${id}`),
 }
 
 // ---------- Upload / notifications / health ----------

@@ -242,6 +242,8 @@ class HospitalOut(_Out):
     services: list[Any] = []
     has_blood_bank: bool = False
     hours: Optional[str] = None
+    # Phase 2: step-free / wheelchair access (admin-entered).
+    wheelchair_accessible: bool = False
     is_demo: bool = False
 
 
@@ -449,6 +451,8 @@ class PostOut(_Out):
     id: int
     author_id: int
     author_name: Optional[str] = None
+    # Phase 2: admin-granted "verified volunteer" badge on the author.
+    author_is_verified: bool = False
     category: str
     title: str
     body: str
@@ -671,6 +675,8 @@ class MarketplaceItemOut(_Out):
     lng: Optional[float] = None
     status: str
     image_url: Optional[str] = None
+    # Phase 2 safeguards: listings expire 30 days after creation.
+    expires_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
 
@@ -781,7 +787,7 @@ class LogDonationRequest(BaseModel):
 
 
 class TrustReportCreate(BaseModel):
-    target_type: Literal["blood_request", "blood_donor", "emergency_request", "user"]
+    target_type: Literal["blood_request", "blood_donor", "emergency_request", "user", "marketplace_item"]
     target_id: int
     reason: str = Field(min_length=1, max_length=255)
     details: Optional[str] = Field(default=None, max_length=2000)
@@ -806,9 +812,9 @@ class TrustReportResolveRequest(BaseModel):
 
 
 class VerificationRequestCreate(BaseModel):
-    kind: Literal["donor", "hospital", "organization"]
-    # hospital id when kind == "hospital"; ignored otherwise (donor/org
-    # always refer to the caller themself).
+    kind: Literal["donor", "hospital", "organization", "volunteer"]
+    # hospital id when kind == "hospital"; ignored otherwise (donor/org/
+    # volunteer always refer to the caller themself).
     subject_id: Optional[int] = None
     document_url: Optional[str] = None
     note: Optional[str] = Field(default=None, max_length=1000)
@@ -894,3 +900,279 @@ class EmergencyProfileOut(_Out):
     notes: Optional[str] = None
     consent_given: bool = False
     consent_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- Phase 2:
+# healthcare ecosystem (doctors + appointments, directories, vitals,
+# reminders, family profiles, education, help requests, caregivers).
+SPECIALTIES = (
+    "Cardiology", "Paediatrics", "Gynaecology", "Medicine", "Surgery",
+    "Nephrology", "Orthopaedics", "Dermatology", "Ophthalmology", "ENT",
+    "Psychiatry", "Dentistry",
+)
+
+
+class DoctorCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    specialty: str = Field(min_length=1, max_length=100)
+    qualifications: Optional[str] = Field(default=None, max_length=255)
+    hospital_id: Optional[int] = None
+    city: str = Field(default="Peshawar", max_length=100)
+    phone: Optional[str] = Field(default=None, max_length=50)
+    days: Optional[str] = Field(default=None, max_length=255)
+    hours: Optional[str] = Field(default=None, max_length=255)
+    # Admin-only endpoint: an admin may mark the entry verified on create.
+    is_verified: bool = False
+
+
+class DoctorOut(_Out):
+    id: int
+    name: str
+    specialty: str
+    qualifications: Optional[str] = None
+    hospital_id: Optional[int] = None
+    hospital_name: Optional[str] = None
+    city: str
+    phone: Optional[str] = None
+    days: Optional[str] = None
+    hours: Optional[str] = None
+    is_verified: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class AppointmentCreate(BaseModel):
+    doctor_id: int
+    preferred_date: Optional[str] = Field(default=None, max_length=20)
+    preferred_time: Optional[str] = Field(default=None, max_length=20)
+    reason: Optional[str] = Field(default=None, max_length=2000)
+
+
+class AppointmentDecide(BaseModel):
+    decision: Literal["confirmed", "declined"]
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+
+class AppointmentOut(_Out):
+    id: int
+    doctor_id: int
+    doctor_name: Optional[str] = None
+    doctor_specialty: Optional[str] = None
+    hospital_name: Optional[str] = None
+    user_id: int
+    user_name: Optional[str] = None
+    preferred_date: Optional[str] = None
+    preferred_time: Optional[str] = None
+    reason: Optional[str] = None
+    status: str
+    note: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class PharmacyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    city: str = Field(default="Peshawar", max_length=100)
+    address: Optional[str] = Field(default=None, max_length=500)
+    phone: Optional[str] = Field(default=None, max_length=50)
+    hours: Optional[str] = Field(default=None, max_length=255)
+    is_24h: bool = False
+    services: list[str] = []
+    is_verified: bool = False
+
+
+class PharmacyOut(_Out):
+    id: int
+    name: str
+    city: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    hours: Optional[str] = None
+    is_24h: bool = False
+    services: list[Any] = []
+    is_verified: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class MedicineInfoOut(_Out):
+    id: int
+    name: str
+    category: Optional[str] = None
+    use_text: str
+    important_notes: Optional[str] = None
+    is_demo: bool = False
+
+
+class LabCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    city: str = Field(default="Peshawar", max_length=100)
+    address: Optional[str] = Field(default=None, max_length=500)
+    phone: Optional[str] = Field(default=None, max_length=50)
+    hours: Optional[str] = Field(default=None, max_length=255)
+    home_sampling: bool = False
+    tests: list[str] = []
+    is_verified: bool = False
+
+
+class LabOut(_Out):
+    id: int
+    name: str
+    city: str
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    hours: Optional[str] = None
+    home_sampling: bool = False
+    tests: list[Any] = []
+    is_verified: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class AmbulanceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    city: str = Field(default="Peshawar", max_length=100)
+    phone: str = Field(min_length=3, max_length=50)
+    areas: list[str] = []
+    provider_type: Literal["ambulance", "wheelchair_transport"] = "ambulance"
+    is_verified: bool = False
+
+
+class AmbulanceOut(_Out):
+    id: int
+    name: str
+    city: str
+    phone: str
+    areas: list[Any] = []
+    provider_type: str
+    is_verified: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class VitalCreate(BaseModel):
+    kind: Literal["bp", "sugar", "weight"]
+    member_id: Optional[int] = None
+    systolic: Optional[int] = Field(default=None, ge=40, le=300)
+    diastolic: Optional[int] = Field(default=None, ge=20, le=200)
+    value: Optional[float] = Field(default=None, ge=0)
+    unit: Optional[str] = Field(default=None, max_length=20)
+    recorded_at: Optional[datetime] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+
+class VitalOut(_Out):
+    id: int
+    user_id: int
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    kind: str
+    systolic: Optional[int] = None
+    diastolic: Optional[int] = None
+    value: Optional[float] = None
+    unit: Optional[str] = None
+    recorded_at: Optional[datetime] = None
+    notes: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class ReminderCreate(BaseModel):
+    kind: Literal["medication", "appointment", "vaccination", "checkup"] = "medication"
+    member_id: Optional[int] = None
+    title: str = Field(min_length=1, max_length=255)
+    remind_at: datetime
+    repeat: Literal["once", "daily", "weekly"] = "once"
+
+
+class ReminderOut(_Out):
+    id: int
+    user_id: int
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    kind: str
+    title: str
+    remind_at: datetime
+    repeat: str
+    is_done: bool = False
+    created_at: Optional[datetime] = None
+
+
+class FamilyMemberCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    relation: Optional[str] = Field(default=None, max_length=100)
+    birth_year: Optional[int] = Field(default=None, ge=1900, le=2100)
+    blood_group: Optional[BloodGroup] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    # The member must consent to their data being stored by this account.
+    consent_given: bool = False
+
+
+class FamilyMemberOut(_Out):
+    id: int
+    user_id: int
+    name: str
+    relation: Optional[str] = None
+    birth_year: Optional[int] = None
+    blood_group: Optional[str] = None
+    notes: Optional[str] = None
+    consent_given: bool = False
+    consent_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+
+
+class EducationArticleCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    category: str = Field(min_length=1, max_length=100)
+    summary: Optional[str] = Field(default=None, max_length=2000)
+    body: str = Field(min_length=1)
+    language: Literal["ur", "en"] = "ur"
+
+
+class EducationArticleOut(_Out):
+    id: int
+    title: str
+    category: str
+    summary: Optional[str] = None
+    body: Optional[str] = None
+    language: str
+    reviewed: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class HelpRequestCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    kind: Literal["transport", "wheelchair", "accompany", "lab", "other"] = "other"
+    city: Optional[str] = Field(default=None, max_length=100)
+    details: Optional[str] = Field(default=None, max_length=2000)
+
+
+class HelpRequestOut(_Out):
+    id: int
+    user_id: int
+    user_name: Optional[str] = None
+    title: str
+    kind: str
+    city: Optional[str] = None
+    details: Optional[str] = None
+    status: str
+    is_demo: bool = False
+    created_at: Optional[datetime] = None
+
+
+class CaregiverCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    city: str = Field(default="Peshawar", max_length=100)
+    skills: list[str] = []
+    availability: Optional[str] = Field(default=None, max_length=255)
+
+
+class CaregiverOut(_Out):
+    id: int
+    user_id: int
+    name: str
+    city: str
+    skills: list[Any] = []
+    availability: Optional[str] = None
+    is_verified: bool = False
+    is_demo: bool = False
+    created_at: Optional[datetime] = None

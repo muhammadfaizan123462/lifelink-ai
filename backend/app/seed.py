@@ -10,28 +10,38 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_password_hash
 from app.models import (
+    AmbulanceProvider,
     BloodDonationRequest,
     BloodDonorProfile,
     BloodDonorResponse,
     BloodInventory,
     BloodRequestStatusHistory,
+    Caregiver,
     Community,
     CommunityComment,
     CommunityGroup,
     CommunityMembership,
     CommunityPost,
     CommunityReport,
+    Doctor,
+    EducationArticle,
     EmergencyAssistanceRequest,
+    FamilyMember,
     GroupMembership,
+    HelpRequest,
     Hospital,
     HospitalDepartment,
     HospitalStaff,
+    Lab,
     MedicalSupplyInventory,
     MarketplaceItem,
     MarketplaceRequest,
+    MedicineInfo,
     OrganConsent,
+    Pharmacy,
     User,
     UserProfile,
+    VitalReading,
     VolunteerCampaign,
     VolunteerRegistration,
 )
@@ -294,12 +304,333 @@ def seed_communities(db: Session) -> dict:
     }
 
 
+def _add_demo_rows(db: Session, model, key: str, rows: list) -> None:
+    """Add demo rows whose key value is not already present (idempotent)."""
+    for row in rows:
+        value = getattr(row, key)
+        if db.query(model).filter(getattr(model, key) == value).first() is None:
+            db.add(row)
+
+
+def seed_phase2_demo_data(db: Session) -> None:
+    """Seed the Phase 2 ecosystem demo data (doctors, pharmacies, medicines,
+    labs, ambulance providers, education articles, caregivers, help requests
+    and the blood-drive campaign), plus the wheelchair-access backfill for
+    the two step-free hospitals.
+
+    Idempotent: every row is added only if no row with the same name/title
+    (or user, for caregivers) exists yet. Runs BEFORE the early return in
+    seed_demo_data (like seed_communities), so a database seeded before
+    Phase 2 still gets the new directories on the next startup. On a fresh
+    DB the first call fills the user-independent tables; the second call at
+    the end of seed_demo_data fills the rows that need the demo users.
+    """
+    lrh = db.query(Hospital).filter(Hospital.slug == "lady-reading-hospital").first()
+    kth = db.query(Hospital).filter(Hospital.slug == "khyber-teaching-hospital").first()
+    hmc = db.query(Hospital).filter(Hospital.slug == "hayatabad-medical-complex").first()
+    # Wheelchair backfill: the two hospitals that have step-free access.
+    for _h in (lrh, kth):
+        if _h is not None and not _h.wheelchair_accessible:
+            _h.wheelchair_accessible = True
+    # Demo-hospital service sync (additive): the seed specs gained Maternity
+    # / ICU after the first seed, and seed never updates existing rows, so
+    # a database seeded earlier would answer the service finder with stale
+    # lists. Append any missing spec services/departments; never remove
+    # anything an admin may have added.
+    _demo_specs = {
+        "lady-reading-hospital": {
+            "services": ["Emergency Care", "Blood Bank", "Surgery", "Dialysis",
+                         "Radiology", "Laboratory", "Maternity", "ICU"],
+            "departments": ["Emergency", "Surgery", "Medicine", "Paediatrics",
+                            "Gynaecology", "Orthopaedics", "Blood Bank"],
+        },
+        "khyber-teaching-hospital": {
+            "services": ["Emergency Care", "Blood Bank", "Cardiology",
+                         "Dialysis", "Laboratory", "Maternity", "ICU"],
+            "departments": ["Emergency", "Medicine", "Surgery", "Cardiology",
+                            "Nephrology", "Blood Bank"],
+        },
+        "hayatabad-medical-complex": {
+            "services": ["Emergency Care", "Outpatient Clinics", "Laboratory"],
+            "departments": ["Emergency", "Medicine", "Surgery", "Paediatrics"],
+        },
+    }
+    for _slug, _spec in _demo_specs.items():
+        _h = db.query(Hospital).filter(Hospital.slug == _slug).first()
+        if _h is None:
+            continue
+        for _field in ("services", "departments"):
+            _current = list(getattr(_h, _field) or [])
+            for _item in _spec[_field]:
+                if _item not in _current:
+                    _current.append(_item)
+            setattr(_h, _field, _current)
+
+    # --- Phase 2: healthcare ecosystem directories (all fictional demo) --
+    if lrh is not None and kth is not None and hmc is not None:
+        # Doctors (fictional names — the directory is admin-curated demo data).
+        doctors = [
+            Doctor(name="Dr. Ayesha Khan", specialty="Cardiology",
+                   qualifications="MBBS, FCPS (Cardiology)", hospital_id=lrh.id,
+                   city="Peshawar", phone="091-9211430", days="Mon, Wed, Fri",
+                   hours="10:00 AM - 1:00 PM", is_verified=True, is_demo=True),
+            Doctor(name="Dr. Bilal Afridi", specialty="Paediatrics",
+                   qualifications="MBBS, DCH", hospital_id=lrh.id,
+                   city="Peshawar", phone="091-9211430", days="Mon - Sat",
+                   hours="9:00 AM - 2:00 PM", is_verified=True, is_demo=True),
+            Doctor(name="Dr. Sana Gul", specialty="Gynaecology",
+                   qualifications="MBBS, FCPS (Gynaecology)", hospital_id=kth.id,
+                   city="Peshawar", phone="091-9224200", days="Tue, Thu, Sat",
+                   hours="11:00 AM - 3:00 PM", is_verified=True, is_demo=True),
+            Doctor(name="Dr. Usman Tariq", specialty="Medicine",
+                   qualifications="MBBS, FCPS (Medicine)", hospital_id=kth.id,
+                   city="Peshawar", phone="091-9224200", days="Mon - Fri",
+                   hours="9:00 AM - 1:00 PM", is_verified=False, is_demo=True),
+            Doctor(name="Dr. Maria Siddiqui", specialty="Nephrology",
+                   qualifications="MBBS, FCPS (Nephrology)", hospital_id=kth.id,
+                   city="Peshawar", phone="091-9224200", days="Wed, Sat",
+                   hours="10:00 AM - 12:00 PM", is_verified=True, is_demo=True),
+            Doctor(name="Dr. Kamran Shah", specialty="Surgery",
+                   qualifications="MBBS, MS (Surgery)", hospital_id=hmc.id,
+                   city="Peshawar", phone="091-9217140", days="Mon, Thu",
+                   hours="2:00 PM - 5:00 PM", is_verified=False, is_demo=True),
+        ]
+        _add_demo_rows(db, Doctor, "name", doctors)
+
+    pharmacies = [
+        Pharmacy(name="City Care Pharmacy", city="Peshawar",
+                 address="University Road, Peshawar", phone="091-5840001",
+                 hours="9:00 AM - 11:00 PM", is_24h=False,
+                 services=["Home delivery", "Blood pressure check"],
+                 is_verified=True, is_demo=True),
+        Pharmacy(name="Sehat Pharmacy", city="Peshawar",
+                 address="Saddar, Peshawar", phone="091-5270002",
+                 hours="Open 24 hours", is_24h=True,
+                 services=["Home delivery"], is_verified=True, is_demo=True),
+        Pharmacy(name="Hayatabad Medical Store", city="Peshawar",
+                 address="Phase 4, Hayatabad, Peshawar", phone="091-5810003",
+                 hours="9:00 AM - 10:00 PM", is_24h=False,
+                 services=[], is_verified=False, is_demo=True),
+        Pharmacy(name="Green Crescent Pharmacy", city="Peshawar",
+                 address="Charsadda Road, Peshawar", phone="091-2600004",
+                 hours="8:00 AM - 12:00 AM", is_24h=False,
+                 services=["Home delivery"], is_verified=True, is_demo=True),
+    ]
+    _add_demo_rows(db, Pharmacy, "name", pharmacies)
+
+    # Medicine information — educational only, NEVER a dosage.
+    medicines = [
+        MedicineInfo(name="Paracetamol", category="pain relief",
+                     use_text="Used for fever and mild to moderate pain.",
+                     important_notes="Never exceed the dose a doctor or pharmacist tells you. "
+                     "Do not use it together with other paracetamol products.",
+                     is_demo=True),
+        MedicineInfo(name="ORS (Oral Rehydration Salts)", category="dehydration",
+                     use_text="Replaces the water and salts lost in diarrhoea or vomiting.",
+                     important_notes="Mix exactly as the packet says. Seek care quickly if "
+                     "diarrhoea continues or there is blood.",
+                     is_demo=True),
+        MedicineInfo(name="Metformin", category="diabetes",
+                     use_text="Helps control blood sugar in type 2 diabetes, together with diet and exercise.",
+                     important_notes="Only on a doctor's prescription. Tell your doctor about kidney problems.",
+                     is_demo=True),
+        MedicineInfo(name="Amlodipine", category="blood pressure",
+                     use_text="Helps lower high blood pressure.",
+                     important_notes="Only on a doctor's prescription. Do not stop it suddenly.",
+                     is_demo=True),
+        MedicineInfo(name="Insulin", category="diabetes",
+                     use_text="Replaces the insulin the body does not make enough of.",
+                     important_notes="Only on a doctor's prescription. Doses are set by a doctor — never guess.",
+                     is_demo=True),
+        MedicineInfo(name="Amoxicillin", category="antibiotic",
+                     use_text="Treats certain bacterial infections.",
+                     important_notes="Only on a doctor's prescription. Finish the full course; never share antibiotics.",
+                     is_demo=True),
+        MedicineInfo(name="Omeprazole", category="stomach",
+                     use_text="Reduces stomach acid; used for acidity and ulcers.",
+                     important_notes="Only on a doctor's advice. Long-term use needs a doctor's review.",
+                     is_demo=True),
+        MedicineInfo(name="Salbutamol inhaler", category="asthma",
+                     use_text="Opens the airways during asthma symptoms.",
+                     important_notes="Only on a doctor's prescription. Keep the inhaler with you; "
+                     "seek urgent care if breathing worsens.",
+                     is_demo=True),
+    ]
+    _add_demo_rows(db, MedicineInfo, "name", medicines)
+
+    labs = [
+        Lab(name="Peshawar Diagnostic Lab", city="Peshawar",
+            address="University Road, Peshawar", phone="091-5841001",
+            hours="8:00 AM - 9:00 PM", home_sampling=True,
+            tests=["CBC", "Blood sugar", "Lipid profile", "Liver function",
+                   "Kidney function", "Thyroid"],
+            is_verified=True, is_demo=True),
+        Lab(name="Sehat Test Lab", city="Peshawar",
+            address="Saddar, Peshawar", phone="091-5271002",
+            hours="8:00 AM - 8:00 PM", home_sampling=False,
+            tests=["CBC", "Blood sugar", "Hepatitis B/C", "Urine test"],
+            is_verified=True, is_demo=True),
+        Lab(name="Hayatabad Lab & Diagnostics", city="Peshawar",
+            address="Phase 4, Hayatabad, Peshawar", phone="091-5811003",
+            hours="9:00 AM - 6:00 PM", home_sampling=True,
+            tests=["CBC", "Blood sugar", "Lipid profile"],
+            is_verified=False, is_demo=True),
+    ]
+    _add_demo_rows(db, Lab, "name", labs)
+
+    ambulance = [
+        AmbulanceProvider(name="Rescue 1122", city="Peshawar", phone="1122",
+                          areas=["Peshawar"], provider_type="ambulance",
+                          is_verified=True, is_demo=True),
+        AmbulanceProvider(name="Edhi Ambulance", city="Peshawar", phone="115",
+                          areas=["Peshawar", "Charsadda", "Nowshera"],
+                          provider_type="ambulance", is_verified=True,
+                          is_demo=True),
+        AmbulanceProvider(name="Sehat Transport Service", city="Peshawar",
+                          phone="091-5842001", areas=["Peshawar"],
+                          provider_type="wheelchair_transport",
+                          is_verified=False, is_demo=True),
+    ]
+    _add_demo_rows(db, AmbulanceProvider, "name", ambulance)
+
+    # Health education library — general information in Urdu (agent-written,
+    # NOT clinician-reviewed; every article carries the disclaimer on the
+    # page). No dosage, no treatment plan, no diagnosis.
+    articles = [
+        EducationArticle(
+            title="ذیابیطس کیا ہے اور اس سے کیسے بچا جائے؟",
+            category="diabetes", language="ur",
+            summary="ذیابیطس (شوگر) کی بنیادی معلومات، علامات اور بچاؤ کے طریقے۔",
+            body="ذیابیطس ایک ایسی حالت ہے جس میں خون میں شوگر کی مقدار زیادہ رہتی ہے۔ "
+            "اس کی عام علامات میں بار بار پیشاب آنا، زیادہ پیاس لگنا، تھکاوٹ اور وزن کم ہونا شامل ہیں۔ "
+            "بچاؤ کے لیے متوازن غذا کھائیں، روزانہ چہل قدمی کریں اور وزن قابو میں رکھیں۔ "
+            "اگر آپ کو یہ علامات ہوں تو ڈاکٹر سے شوگر کا ٹیسٹ کروائیں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="بلڈ پریشر: خاموش بیماری کو سمجھیں",
+            category="blood_pressure", language="ur",
+            summary="ہائی بلڈ پریشر کی علامات، خطرات اور روزمرہ احتیاط۔",
+            body="ہائی بلڈ پریشر کو خاموش بیماری کہا جاتا ہے کیونکہ اس کی اکثر کوئی علامت نہیں ہوتی۔ "
+            "یہ دل، گردوں اور دماغ کو نقصان پہنچا سکتا ہے۔ "
+            "نمک کم کھائیں، سگریٹ نوشی چھوڑیں، روزانہ چہل قدمی کریں اور اپنا بلڈ پریشر باقاعدگی سے ناپیں۔ "
+            "دوا صرف ڈاکٹر کی ہدایت پر لیں اور اچانک بند نہ کریں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="دل کی صحت کی حفاظت کیسے کریں؟",
+            category="heart", language="ur",
+            summary="دل کی بیماری کے خطرے کو کم کرنے کے آسان طریقے۔",
+            body="دل کی بیماری پاکستان میں موت کی بڑی وجوہات میں سے ایک ہے۔ "
+            "سگریٹ نوشی چھوڑنا، متوازن غذا، روزانہ ورزش اور وزن قابو میں رکھنا دل کی حفاظت کرتا ہے۔ "
+            "سینے میں درد، سانس پھولنا یا بے ہوشی ہو تو فوراً 1122 پر کال کریں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="گردوں کی حفاظت: پانی، نمک اور دوا",
+            category="kidney", language="ur",
+            summary="گردے کی بیماری سے بچاؤ اور اس کی ابتدائی علامات۔",
+            body="گردے خون کو صاف کرتے ہیں اور جسم میں پانی اور نمک کا توازن رکھتے ہیں۔ "
+            "ذیابیطس اور ہائی بلڈ پریشر گردوں کو نقصان پہنچانے کی بڑی وجوہات ہیں۔ "
+            "مناسب مقدار میں پانی پئیں، نمک کم کھائیں اور بغیر ڈاکٹر کی ہدایت کے درد کی دوائیں بار بار نہ لیں۔ "
+            "پیشاب میں جھاگ یا سوجن ہو تو ڈاکٹر سے رجوع کریں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="جگر کی صحت اور ہیپاٹائٹس سے بچاؤ",
+            category="liver", language="ur",
+            summary="جگر کی بیماری اور ہیپاٹائٹس بی و سی سے بچاؤ۔",
+            body="ہیپاٹائٹس بی اور سی جگر کو نقصان پہنچاتے ہیں اور اکثر بغیر علامت کے رہتے ہیں۔ "
+            "ہیپاٹائٹس بی کی ویکسین لگوائیں، سرنج یا استرا کسی سے شیئر نہ کریں اور خون کی منتقلی صرف محفوظ ذرائع سے کروائیں۔ "
+            "شراب اور بغیر ہدایت کے دوائیں جگر کو نقصان پہنچاتی ہیں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="صحت مند غذا: پلیٹ کا سادہ اصول",
+            category="nutrition", language="ur",
+            summary="روزمرہ کھانے میں توازن کیسے رکھیں۔",
+            body="صحت مند پلیٹ کا آدھا حصہ سبزیوں اور پھلوں کا ہو، ایک چوتھائی دال، انڈا، گوشت یا دالیں، اور ایک چوتھائی روٹی یا چاول۔ "
+            "چینی والے مشروبات اور تلی ہوئی چیزیں کم کھائیں۔ "
+            "بچوں کو گھر کا کھانا دیں اور پانی زیادہ پلائیں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="ماں اور بچے کی صحت: ویکسین اور دیکھ بھال",
+            category="maternal_child", language="ur",
+            summary="بچوں کی ویکسین، حمل کی دیکھ بھال اور ابتدائی علامات۔",
+            body="بچے کی ویکسین وقت پر لگوانا اسے کئی بیماریوں سے بچاتا ہے۔ "
+            "پاکستان میں بچوں کو پیدائش سے لے کر پانچ سال تک مخصوص ویکسین لگائی جاتی ہیں — اپنا ویکسین کارڈ سنبھال کر رکھیں۔ "
+            "حمل کے دوران ڈاکٹر سے باقاعدہ چیک اپ کروائیں اور آئرن کی گولیاں ڈاکٹر کی ہدایت پر لیں۔ "
+            "بچے کو تیز بخار، سانس میں دشواری یا پانی کی کمی ہو تو فوراً ڈاکٹر سے رجوع کریں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+        EducationArticle(
+            title="بچاؤ بہتر ہے علاج سے: سالانہ چیک اپ",
+            category="preventive", language="ur",
+            summary="باقاعدہ چیک اپ اور صحت مند عادات کی اہمیت۔",
+            body="بہت سی بیماریاں شروع میں بغیر علامت کے ہوتی ہیں، اس لیے سال میں ایک بار بنیادی چیک اپ کروانا فائدہ مند ہے۔ "
+            "بلڈ پریشر، شوگر اور وزن باقاعدگی سے ناپیں۔ "
+            "سگریٹ نوشی چھوڑیں، روزانہ تیس منٹ چہل قدمی کریں اور نیند پوری کریں۔ "
+            "یہ مضمون صرف عام معلومات ہے، تشخیص یا علاج نہیں۔",
+            reviewed=False, is_demo=True),
+    ]
+    _add_demo_rows(db, EducationArticle, "title", articles)
+
+
+    org = db.query(User).filter(User.email == "org@lifelink.demo").first()
+    donor1 = db.query(User).filter(User.email == "donor1@lifelink.demo").first()
+    donor2 = db.query(User).filter(User.email == "donor2@lifelink.demo").first()
+    patient = db.query(User).filter(User.email == "patient@lifelink.demo").first()
+
+    if donor1 is not None and donor2 is not None and patient is not None:
+        # Caregivers (elderly / disability assistance; contact via the app only).
+        caregivers = [
+            Caregiver(user_id=donor2.id, name="Fatima Bibi", city="Peshawar",
+                      skills=["Elderly care", "Hospital visits"],
+                      availability="Weekdays, morning", is_verified=True,
+                      is_demo=True),
+            Caregiver(user_id=donor1.id, name="Ahmed Khan", city="Peshawar",
+                      skills=["Wheelchair help", "Transport to hospital"],
+                      availability="Weekends", is_verified=False, is_demo=True),
+        ]
+        _add_demo_rows(db, Caregiver, "user_id", caregivers)
+
+        # Community help requests (moderated; no phone numbers in the text).
+        help_requests = [
+            HelpRequest(user_id=patient.id,
+                        title="Hospital jaane ke liye transport chahiye",
+                        kind="transport", city="Peshawar",
+                        details="Need a ride to Lady Reading Hospital for a follow-up visit next week.",
+                        status="open", is_demo=True),
+            HelpRequest(user_id=donor2.id,
+                        title="Wheelchair chahiye aik din ke liye",
+                        kind="wheelchair", city="Peshawar",
+                        details="Needed for an elderly family member's hospital visit.",
+                        status="fulfilled", is_demo=True),
+        ]
+        _add_demo_rows(db, HelpRequest, "title", help_requests)
+
+    # Blood-drive campaign for the drive calendar (needs the org user).
+    if org is not None and db.query(VolunteerCampaign).filter(
+        VolunteerCampaign.title == "Blood Donation Drive — Hayatabad"
+    ).first() is None:
+        db.add(VolunteerCampaign(
+            org_id=org.id, title="Blood Donation Drive — Hayatabad",
+            description="One-day blood donation drive at Hayatabad Medical Complex. "
+                        "Volunteers help with registration and donor care.",
+            category="blood_drive", city="Peshawar",
+            start_date=_now() + timedelta(days=10),
+            end_date=_now() + timedelta(days=10),
+            volunteers_needed=25, status="active", is_demo=True))
+    db.commit()
+
 def seed_demo_data(db: Session) -> dict:
     """Seed all demo data. Idempotent — returns early if users already exist."""
     # Communities first: an already-seeded database (users exist) still
     # needs the new community tables, the post backfill and the sample
     # groups/posts, so this runs before the early return below.
     seed_communities(db)
+    seed_phase2_demo_data(db)
     if db.query(User).count() > 0:
         return {"seeded": False, "reason": "users already exist"}
 
@@ -328,8 +659,8 @@ def seed_demo_data(db: Session) -> dict:
             "departments": ["Emergency", "Surgery", "Medicine", "Paediatrics",
                             "Gynaecology", "Orthopaedics", "Blood Bank"],
             "services": ["Emergency Care", "Blood Bank", "Surgery", "Dialysis",
-                         "Radiology", "Laboratory"],
-            "has_blood_bank": True,
+                         "Radiology", "Laboratory", "Maternity", "ICU"],
+            "has_blood_bank": True, "wheelchair_accessible": True,
         },
         {
             "name": "Khyber Teaching Hospital", "slug": "khyber-teaching-hospital",
@@ -339,8 +670,8 @@ def seed_demo_data(db: Session) -> dict:
             "departments": ["Emergency", "Medicine", "Surgery", "Cardiology",
                             "Nephrology", "Blood Bank"],
             "services": ["Emergency Care", "Blood Bank", "Cardiology",
-                         "Dialysis", "Laboratory"],
-            "has_blood_bank": True,
+                         "Dialysis", "Laboratory", "Maternity", "ICU"],
+            "has_blood_bank": True, "wheelchair_accessible": True,
         },
         {
             "name": "Hayatabad Medical Complex", "slug": "hayatabad-medical-complex",
@@ -349,7 +680,7 @@ def seed_demo_data(db: Session) -> dict:
             "phone": "091-9217140", "emergency_phone": None,
             "departments": ["Emergency", "Medicine", "Surgery", "Paediatrics"],
             "services": ["Emergency Care", "Outpatient Clinics", "Laboratory"],
-            "has_blood_bank": False,
+            "has_blood_bank": False, "wheelchair_accessible": False,
         },
     ]
     hospitals = {}
@@ -363,6 +694,7 @@ def seed_demo_data(db: Session) -> dict:
             emergency_phone=spec["emergency_phone"],
             departments=spec["departments"], services=spec["services"],
             has_blood_bank=spec["has_blood_bank"],
+            wheelchair_accessible=spec.get("wheelchair_accessible", False),
             hours="24 hours", last_updated_at=_now(), is_demo=True,
         )
         db.add(h)
@@ -654,6 +986,17 @@ def seed_demo_data(db: Session) -> dict:
         volunteers_needed=15, status="active", is_demo=True)
     db.add_all([camp1, camp2])
     db.flush()
+    # Phase 2: blood drive (category "blood_drive") for the drive calendar.
+    camp3 = VolunteerCampaign(
+        org_id=org.id, title="Blood Donation Drive — Hayatabad",
+        description="One-day blood donation drive at Hayatabad Medical Complex. "
+                    "Volunteers help with registration and donor care.",
+        category="blood_drive", city="Peshawar",
+        start_date=_now() + timedelta(days=10),
+        end_date=_now() + timedelta(days=10),
+        volunteers_needed=25, status="active", is_demo=True)
+    db.add(camp3)
+    db.flush()
     db.add(VolunteerRegistration(
         campaign_id=camp1.id, user_id=donor1.id, status="confirmed"))
 
@@ -676,6 +1019,11 @@ def seed_demo_data(db: Session) -> dict:
         urgency="critical", status="open",
         instructions="LifeLink AI is not an emergency service — call 1122 for real emergencies.",
         is_demo=True))
+
+    # Second call of the Phase 2 seed: the top-of-function call ran
+    # before the demo users existed, so the user-dependent rows were
+    # skipped there. Now the users exist. (Idempotent.)
+    seed_phase2_demo_data(db)
 
     # Second call: the top-of-function call ran before the demo users
     # existed, so the sample groups/posts were skipped there. Now the users

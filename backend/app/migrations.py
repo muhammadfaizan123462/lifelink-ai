@@ -86,8 +86,47 @@ def _migrate_v1_phase1(conn) -> None:
         )
 
 
+# ---------------------------------------------------------------------------
+# v1_phase2 — Phase 2 (healthcare ecosystem)
+# - hospitals gains wheelchair_accessible (admin-entered access flag).
+# - marketplace_items gains expires_at (30-day listing expiry, backfilled
+#   from created_at + 30d for pre-existing items).
+#   New Phase 2 tables come from create_all(); nothing else needs a column.
+# ---------------------------------------------------------------------------
+
+
+def _migrate_v1_phase2(conn) -> None:
+    _add_column_if_missing(conn, "hospitals", "wheelchair_accessible", "BOOLEAN")
+    _add_column_if_missing(conn, "marketplace_items", "expires_at", "DATETIME")
+
+    rows = conn.execute(
+        text(
+            "SELECT id, created_at FROM marketplace_items "
+            "WHERE expires_at IS NULL"
+        )
+    ).fetchall()
+    for row_id, created_at in rows:
+        if created_at is not None:
+            base = created_at
+            if isinstance(base, str):
+                try:
+                    base = datetime.fromisoformat(base)
+                except ValueError:
+                    base = datetime.now(timezone.utc).replace(tzinfo=None)
+            expires = base + timedelta(days=30)
+        else:
+            expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=30)
+        if isinstance(expires, datetime):
+            expires = expires.replace(tzinfo=None)
+        conn.execute(
+            text("UPDATE marketplace_items SET expires_at = :exp WHERE id = :id"),
+            {"exp": expires, "id": row_id},
+        )
+
+
 MIGRATIONS: list[tuple[str, callable]] = [
     ("v1_phase1", _migrate_v1_phase1),
+    ("v1_phase2", _migrate_v1_phase2),
 ]
 
 

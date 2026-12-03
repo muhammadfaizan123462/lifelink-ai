@@ -102,7 +102,7 @@ export default function PostDetails() {
           </div>
         )}
         <p className="text-sm text-gray-500">{categoryLabel(post.category)}{post.created_at ? ` · ${formatDateTime(post.created_at)}` : ''}</p>
-        {authorName && <p className="text-sm font-semibold mt-1">{authorName}</p>}
+        {authorName && <p className="text-sm font-semibold mt-1">{authorName}{post.author_is_verified && <span className="ml-2"><Badge tone="green">{t('phase2.community.verifiedVolunteer')}</Badge></span>}</p>}
         {post.author_id && <p className="text-sm mt-1"><Link to={`/org/${post.author_id}`}>{t('community.detailsAuthorProfile')}</Link></p>}
         <p className="text-gray-700 mt-3 whitespace-pre-wrap">{post.body}</p>
         <p className="text-xs text-gray-500 mt-3">{plural(post.likes_count ?? 0, t('common.like'), t('common.likes'))} · {plural(post.comments_count ?? comments.length, t('common.comment'), t('common.comments'))} · {plural(post.shares_count ?? 0, t('common.share'), t('common.shares'))}</p>

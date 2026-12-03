@@ -1,0 +1,144 @@
+PASS  GET /api/health -> 200  (got 200: {'ok': True, 'version': '0.1.0', 'db': 'sqlite'})
+PASS  health ok
+PASS  GET /api/health-lab/screeners -> 200  (got 200: [{'id': 'diabetes_risk', 'name': 'Diabetes Risk', 'description': 'Checks common risk factors for type 2 diabetes.', 'questions_count': 8, 'questions': [{'id': ')
+PASS  25 screeners  (got 25)
+PASS  GET /api/disease-predict/models -> 200  (got 200: [{'disease_id': 'diabetes_risk', 'name': 'Diabetes Risk', 'description': 'ML estimate of type 2 diabetes risk from lab values and age.', 'type': 'ml', 'test_acc)
+PASS  26 disease models  (got 26)
+PASS  GET /api/organ/info -> 200  (got 200: {'checked_on': '2026-12-03', 'disclaimer': 'Not legal or medical advice — confirm with the hospital or the relevant transplant authority before acting on any of)
+PASS  11 organ centres  (got 11)
+PASS  GET /api/community/communities -> 200  (got 200: [{'id': 1, 'name': 'Blood Donation', 'slug': 'blood-donation', 'kind': 'blood', 'city': None, 'description': 'Blood donation posts, requests and donors from acr)
+PASS  10 communities  (got 10)
+PASS  POST /api/auth/login -> 200  (got 200: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxNzk2OTM3OTUyfQ.ujvNVhfDRkSLPwTQQa1LqwEKBiR9S4mfbVQ_6X5idnY', 'token_type': 'beare)
+PASS  GET /api/notifications/preferences -> 200  (got 200: {'user_id': 1, 'blood_requests': True, 'donor_invitations': True, 'verification_updates': True, 'community': True, 'reminders': True})
+PASS  phase1 notif prefs ok
+PASS  POST /api/auth/register -> 201  (got 201: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNiIsImV4cCI6MTc5NjkzNzk1M30.HkY_BvOiDlEakbLuvOArj2HR2Ze0J76i2ZUZ0Z-HJN4', 'token_type': 'bear)
+PASS  POST /api/auth/register -> 201  (got 201: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxNyIsImV4cCI6MTc5NjkzNzk1M30.5jPnWzJ_P7HKAIEblu-mxGcb9mGwoQ-v_fVl99WR-Xs', 'token_type': 'bear)
+PASS  GET /api/eco/doctors -> 200  (got 200: [{'id': 1, 'name': 'Dr. Ayesha Khan', 'specialty': 'Cardiology', 'qualifications': 'MBBS, FCPS (Cardiology)', 'hospital_id': 1, 'hospital_name': 'Lady Reading H)
+PASS  6 seeded doctors  (got 6)
+PASS  doctor has hospital name
+PASS  GET /api/eco/doctors?specialty=Cardiology -> 200  (got 200: [{'id': 1, 'name': 'Dr. Ayesha Khan', 'specialty': 'Cardiology', 'qualifications': 'MBBS, FCPS (Cardiology)', 'hospital_id': 1, 'hospital_name': 'Lady Reading H)
+PASS  cardiology filter = 1  (got 1)
+PASS  GET /api/eco/doctors?specialty=NoSuch -> 200  (got 200: [])
+PASS  unknown specialty empty
+PASS  POST /api/eco/appointments -> 201  (got 201: {'id': 1, 'doctor_id': 1, 'doctor_name': 'Dr. Ayesha Khan', 'doctor_specialty': 'Cardiology', 'hospital_name': 'Lady Reading Hospital', 'user_id': 16, 'user_nam)
+PASS  appointment pending
+PASS  POST /api/eco/appointments -> 409  (got 409: {'detail': 'You already have a pending appointment request with this doctor'})
+PASS  GET /api/eco/appointments/mine -> 200  (got 200: [{'id': 1, 'doctor_id': 1, 'doctor_name': 'Dr. Ayesha Khan', 'doctor_specialty': 'Cardiology', 'hospital_name': 'Lady Reading Hospital', 'user_id': 16, 'user_na)
+PASS  my appointments = 1  (got 1)
+PASS  POST /api/eco/appointments/1/decide -> 200  (got 200: {'id': 1, 'doctor_id': 1, 'doctor_name': 'Dr. Ayesha Khan', 'doctor_specialty': 'Cardiology', 'hospital_name': 'Lady Reading Hospital', 'user_id': 16, 'user_nam)
+PASS  appointment confirmed
+PASS  POST /api/eco/appointments/1/cancel -> 200  (got 200: {'id': 1, 'doctor_id': 1, 'doctor_name': 'Dr. Ayesha Khan', 'doctor_specialty': 'Cardiology', 'hospital_name': 'Lady Reading Hospital', 'user_id': 16, 'user_nam)
+PASS  appointment cancelled
+PASS  POST /api/eco/appointments -> 404  (got 404: {'detail': 'Doctor not found'})
+PASS  POST /api/eco/appointments -> 401  (got 401: {'detail': 'Not authenticated'})
+PASS  GET /api/eco/pharmacies -> 200  (got 200: [{'id': 1, 'name': 'City Care Pharmacy', 'city': 'Peshawar', 'address': 'University Road, Peshawar', 'phone': '091-5840001', 'hours': '9:00 AM - 11:00 PM', 'is_)
+PASS  4 seeded pharmacies  (got 4)
+PASS  GET /api/eco/pharmacies?is_24h=true -> 200  (got 200: [{'id': 2, 'name': 'Sehat Pharmacy', 'city': 'Peshawar', 'address': 'Saddar, Peshawar', 'phone': '091-5270002', 'hours': 'Open 24 hours', 'is_24h': True, 'servi)
+PASS  24h filter  (got 1)
+PASS  GET /api/eco/medicines -> 200  (got 200: [{'id': 4, 'name': 'Amlodipine', 'category': 'blood pressure', 'use_text': 'Helps lower high blood pressure.', 'important_notes': "Only on a doctor's prescripti)
+PASS  8 seeded medicines  (got 8)
+PASS  medicine has no dosage field
+PASS  GET /api/eco/medicines?category=diabetes -> 200  (got 200: [{'id': 5, 'name': 'Insulin', 'category': 'diabetes', 'use_text': 'Replaces the insulin the body does not make enough of.', 'important_notes': "Only on a doctor)
+PASS  diabetes medicines = 2  (got 2)
+PASS  GET /api/eco/medicines?q=para -> 200  (got 200: [{'id': 1, 'name': 'Paracetamol', 'category': 'pain relief', 'use_text': 'Used for fever and mild to moderate pain.', 'important_notes': 'Never exceed the dose )
+PASS  medicine search paracetamol
+PASS  GET /api/eco/labs -> 200  (got 200: [{'id': 3, 'name': 'Hayatabad Lab & Diagnostics', 'city': 'Peshawar', 'address': 'Phase 4, Hayatabad, Peshawar', 'phone': '091-5811003', 'hours': '9:00 AM - 6:0)
+PASS  3 seeded labs  (got 3)
+PASS  GET /api/eco/labs?test=CBC -> 200  (got 200: [{'id': 3, 'name': 'Hayatabad Lab & Diagnostics', 'city': 'Peshawar', 'address': 'Phase 4, Hayatabad, Peshawar', 'phone': '091-5811003', 'hours': '9:00 AM - 6:0)
+PASS  CBC labs = 3  (got 3)
+PASS  GET /api/eco/labs?home_sampling=true -> 200  (got 200: [{'id': 3, 'name': 'Hayatabad Lab & Diagnostics', 'city': 'Peshawar', 'address': 'Phase 4, Hayatabad, Peshawar', 'phone': '091-5811003', 'hours': '9:00 AM - 6:0)
+PASS  home sampling labs = 2  (got 2)
+PASS  GET /api/eco/ambulance -> 200  (got 200: [{'id': 2, 'name': 'Edhi Ambulance', 'city': 'Peshawar', 'phone': '115', 'areas': ['Peshawar', 'Charsadda', 'Nowshera'], 'provider_type': 'ambulance', 'is_verif)
+PASS  3 ambulance providers  (got 3)
+PASS  GET /api/eco/ambulance?provider_type=wheelchair_transport -> 200  (got 200: [{'id': 3, 'name': 'Sehat Transport Service', 'city': 'Peshawar', 'phone': '091-5842001', 'areas': ['Peshawar'], 'provider_type': 'wheelchair_transport', 'is_ve)
+PASS  wheelchair transport = 1  (got 1)
+PASS  no availability claim on providers
+PASS  GET /api/hospitals?service=Dialysis -> 200  (got 200: [{'id': 2, 'name': 'Khyber Teaching Hospital', 'slug': 'khyber-teaching-hospital', 'is_verified': True, 'verification_status': 'verified', 'address': 'Universit)
+PASS  dialysis hospitals = 2  (got 2)
+PASS  GET /api/hospitals?service=Maternity -> 200  (got 200: [{'id': 2, 'name': 'Khyber Teaching Hospital', 'slug': 'khyber-teaching-hospital', 'is_verified': True, 'verification_status': 'verified', 'address': 'Universit)
+PASS  maternity hospitals = 2  (got 2)
+PASS  GET /api/hospitals?wheelchair_accessible=true -> 200  (got 200: [{'id': 2, 'name': 'Khyber Teaching Hospital', 'slug': 'khyber-teaching-hospital', 'is_verified': True, 'verification_status': 'verified', 'address': 'Universit)
+PASS  wheelchair hospitals = 2  (got 2)
+PASS  wheelchair flag on hospital
+PASS  POST /api/eco/vitals -> 201  (got 201: {'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'bp', 'systolic': 120, 'diastolic': 80, 'value': None, 'unit': None, 'recorded_at': '20)
+PASS  bp reading created
+PASS  POST /api/eco/vitals -> 201  (got 201: {'id': 2, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'sugar', 'systolic': None, 'diastolic': None, 'value': 110.0, 'unit': 'mg/dL', 'recorde)
+PASS  POST /api/eco/vitals -> 201  (got 201: {'id': 3, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'weight', 'systolic': None, 'diastolic': None, 'value': 70.0, 'unit': 'kg', 'recorded_a)
+PASS  GET /api/eco/vitals -> 200  (got 200: [{'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'bp', 'systolic': 120, 'diastolic': 80, 'value': None, 'unit': None, 'recorded_at': '2)
+PASS  vitals list = 3  (got 3)
+PASS  POST /api/eco/vitals -> 400  (got 400: {'detail': 'Blood pressure needs both systolic and diastolic values'})
+PASS  DELETE /api/eco/vitals/3 -> 204  (got 204: None)
+PASS  GET /api/eco/vitals -> 200  (got 200: [{'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'bp', 'systolic': 120, 'diastolic': 80, 'value': None, 'unit': None, 'recorded_at': '2)
+PASS  vitals after delete = 2  (got 2)
+PASS  POST /api/eco/reminders -> 201  (got 201: {'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'medication', 'title': 'BP tablet', 'remind_at': '2026-12-04T21:25:54.422952', 'repeat')
+PASS  reminder created
+PASS  GET /api/eco/reminders -> 200  (got 200: [{'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'medication', 'title': 'BP tablet', 'remind_at': '2026-12-04T21:25:54.422952', 'repeat)
+PASS  reminders list = 1
+PASS  POST /api/eco/reminders/1/done -> 200  (got 200: {'id': 1, 'user_id': 16, 'member_id': None, 'member_name': None, 'kind': 'medication', 'title': 'BP tablet', 'remind_at': '2026-12-04T21:25:54.422952', 'repeat')
+PASS  reminder done
+PASS  DELETE /api/eco/reminders/1 -> 204  (got 204: None)
+PASS  POST /api/eco/family -> 400  (got 400: {'detail': 'The family member must consent to their data being stored'})
+PASS  POST /api/eco/family -> 201  (got 201: {'id': 1, 'user_id': 16, 'name': 'Ammi Test', 'relation': 'mother', 'birth_year': 1970, 'blood_group': 'A+', 'notes': None, 'consent_given': True, 'consent_at':)
+PASS  family member created
+PASS  POST /api/eco/vitals -> 201  (got 201: {'id': 3, 'user_id': 16, 'member_id': 1, 'member_name': 'Ammi Test', 'kind': 'weight', 'systolic': None, 'diastolic': None, 'value': 62.0, 'unit': 'kg', 'record)
+PASS  member vital created
+PASS  GET /api/eco/family -> 200  (got 200: [{'id': 1, 'user_id': 16, 'name': 'Ammi Test', 'relation': 'mother', 'birth_year': 1970, 'blood_group': 'A+', 'notes': None, 'consent_given': True, 'consent_at')
+PASS  family list = 1
+PASS  GET /api/eco/family -> 200  (got 200: [])
+PASS  family is per-user
+PASS  PUT /api/eco/family/1 -> 200  (got 200: {'id': 1, 'user_id': 16, 'name': 'Ammi Test', 'relation': 'mother', 'birth_year': None, 'blood_group': None, 'notes': 'diabetic', 'consent_given': True, 'consen)
+PASS  family member updated
+PASS  GET /api/eco/education -> 200  (got 200: [{'id': 8, 'title': 'بچاؤ بہتر ہے علاج سے: سالانہ چیک اپ', 'category': 'preventive', 'summary': 'باقاعدہ چیک اپ اور صحت مند عادات کی اہمیت۔', 'body': None, 'lan)
+PASS  8 education articles  (got 8)
+PASS  GET /api/eco/education?category=diabetes -> 200  (got 200: [{'id': 1, 'title': 'ذیابیطس کیا ہے اور اس سے کیسے بچا جائے؟', 'category': 'diabetes', 'summary': 'ذیابیطس (شوگر) کی بنیادی معلومات، علامات اور بچاؤ کے طریقے۔',)
+PASS  diabetes articles >= 1  (got 1)
+PASS  GET /api/eco/education/8 -> 200  (got 200: {'id': 8, 'title': 'بچاؤ بہتر ہے علاج سے: سالانہ چیک اپ', 'category': 'preventive', 'summary': 'باقاعدہ چیک اپ اور صحت مند عادات کی اہمیت۔', 'body': 'بہت سی بیم)
+PASS  article has body
+PASS  article reviewed flag present
+PASS  GET /api/eco/help-requests -> 200  (got 200: [{'id': 2, 'user_id': 7, 'user_name': 'Fatima Bibi', 'title': 'Wheelchair chahiye aik din ke liye', 'kind': 'wheelchair', 'city': 'Peshawar', 'details': "Needed)
+PASS  2 seeded help requests  (got 2)
+PASS  POST /api/eco/help-requests -> 201  (got 201: {'id': 3, 'user_id': 16, 'user_name': 'P2 Verify Patient', 'title': 'Ride to LRH tomorrow', 'kind': 'transport', 'city': 'Peshawar', 'details': 'Need a ride at )
+PASS  help request created
+PASS  POST /api/eco/help-requests/3/fulfill -> 200  (got 200: {'id': 3, 'user_id': 16, 'user_name': 'P2 Verify Patient', 'title': 'Ride to LRH tomorrow', 'kind': 'transport', 'city': 'Peshawar', 'details': 'Need a ride at )
+PASS  help request fulfilled
+PASS  POST /api/eco/help-requests -> 201  (got 201: {'id': 4, 'user_id': 16, 'user_name': 'P2 Verify Patient', 'title': 'Wheelchair for a day', 'kind': 'wheelchair', 'city': 'Peshawar', 'details': None, 'status':)
+PASS  POST /api/eco/help-requests/4/cancel -> 200  (got 200: {'id': 4, 'user_id': 16, 'user_name': 'P2 Verify Patient', 'title': 'Wheelchair for a day', 'kind': 'wheelchair', 'city': 'Peshawar', 'details': None, 'status':)
+PASS  help request cancelled
+PASS  GET /api/eco/caregivers -> 200  (got 200: [{'id': 2, 'user_id': 6, 'name': 'Ahmed Khan', 'city': 'Peshawar', 'skills': ['Wheelchair help', 'Transport to hospital'], 'availability': 'Weekends', 'is_verif)
+PASS  2 seeded caregivers  (got 2)
+PASS  POST /api/eco/caregivers -> 201  (got 201: {'id': 3, 'user_id': 17, 'name': 'P2 Caregiver', 'city': 'Peshawar', 'skills': ['Elderly care'], 'availability': 'Weekdays', 'is_verified': False, 'is_demo': Fa)
+PASS  caregiver created
+PASS  POST /api/eco/caregivers -> 409  (got 409: {'detail': 'You already have a caregiver listing'})
+PASS  POST /api/marketplace/items -> 400  (got 400: {'detail': 'Medicines and prescription items cannot be listed'})
+PASS  POST /api/marketplace/items -> 201  (got 201: {'id': 6, 'donor_id': 17, 'donor_name': 'P2 Verify Donor', 'title': 'P2 E2E Wheelchair', 'category': 'wheelchair', 'description': 'manual wheelchair, good condi)
+PASS  marketplace item has expires_at  (got 2027-01-02T21:25:55.189859)
+PASS  POST /api/marketplace/items/6/mark-given -> 200  (got 200: {'id': 6, 'donor_id': 17, 'donor_name': 'P2 Verify Donor', 'title': 'P2 E2E Wheelchair', 'category': 'wheelchair', 'description': 'manual wheelchair, good condi)
+PASS  mark-given removes item
+PASS  POST /api/marketplace/items -> 201  (got 201: {'id': 7, 'donor_id': 17, 'donor_name': 'P2 Verify Donor', 'title': 'P2 E2E Oxygen', 'category': 'oxygen', 'description': 'oxygen concentrator', 'condition': No)
+PASS  POST /api/marketplace/items/7/mark-given -> 403  (got 403: {'detail': "Only the item's donor can do this"})
+PASS  GET /api/community/campaigns?category=blood_drive -> 200  (got 200: [{'id': 3, 'org_id': 9, 'org_name': 'Hope Welfare Org', 'title': 'Blood Donation Drive — Hayatabad', 'description': 'One-day blood donation drive at Hayatabad M)
+PASS  1 blood drive  (got 1)
+PASS  POST /api/community/campaigns/3/register -> 201  (got 201: {'registered': True, 'campaign_id': 3})
+PASS  drive RSVP ok
+PASS  GET /api/community/campaigns/3/my-registration -> 200  (got 200: {'registered': True, 'status': 'registered', 'campaign_id': 3})
+PASS  my-registration true
+PASS  POST /api/community/campaigns/3/register -> 201  (got 201: {'registered': True, 'campaign_id': 3, 'already': True})
+PASS  double RSVP is idempotent
+PASS  POST /api/community/campaigns/3/unregister -> 200  (got 200: {'registered': False, 'campaign_id': 3})
+PASS  RSVP cancelled
+PASS  GET /api/community/campaigns/3/my-registration -> 200  (got 200: {'registered': False, 'status': None, 'campaign_id': 3})
+PASS  my-registration false after cancel
+PASS  GET /api/community/campaigns/3/registrations -> 200  (got 200: [])
+PASS  cancelled RSVP not in dashboard
+PASS  POST /api/trust/verification-requests -> 201  (got 201: {'id': 1, 'user_id': 16, 'user_name': 'P2 Verify Patient', 'kind': 'volunteer', 'subject_id': 16, 'subject_label': 'P2 Verify Patient', 'document_url': None, 'n)
+PASS  volunteer verification request created
+PASS  POST /api/admin/verification-requests/1/decision -> 200  (got 200: {'id': 1, 'kind': 'volunteer', 'subject_id': 16, 'status': 'verified', 'approved': True})
+PASS  volunteer approved
+PASS  POST /api/community/posts -> 201  (got 201: {'id': 10, 'author_id': 16, 'author_name': 'P2 Verify Patient', 'author_is_verified': True, 'category': 'volunteer_activities', 'title': 'P2 E2E post', 'body': )
+PASS  GET /api/community/posts/10 -> 200  (got 200: {'id': 10, 'author_id': 16, 'author_name': 'P2 Verify Patient', 'author_is_verified': True, 'category': 'volunteer_activities', 'title': 'P2 E2E post', 'body': )
+PASS  author_is_verified on post  (got True)
+PASS  POST /api/trust/reports -> 201  (got 201: {'id': 1, 'reporter_id': 16, 'reporter_name': 'P2 Verify Patient', 'target_type': 'marketplace_item', 'target_id': 7, 'target_label': 'P2 E2E Oxygen (oxygen)', )
+PASS  marketplace_item report created
+PASS  cleanup removed test users  (0 left)
+
+142 passed, 0 failed

@@ -20,6 +20,24 @@ const HEALTH_NAV = [
   { to: '/health-lab', key: 'nav.healthLab' },
   { to: '/disease', key: 'nav.disease' },
 ]
+// Phase 2 — Services dropdown: the hub plus the main ecosystem pages.
+// (Maternal + Elderly live on the hub; the full list is there too.)
+const SERVICES_NAV = [
+  { to: '/services', key: 'phase2.services.title' },
+  { to: '/doctors', key: 'phase2.services.doctors' },
+  { to: '/appointments', key: 'phase2.services.appointments' },
+  { to: '/pharmacy', key: 'phase2.services.pharmacy' },
+  { to: '/labs', key: 'phase2.services.labs' },
+  { to: '/ambulance', key: 'phase2.services.ambulance' },
+  { to: '/first-aid', key: 'phase2.services.firstAid' },
+  { to: '/my-health', key: 'phase2.services.myHealth' },
+  { to: '/family', key: 'phase2.services.family' },
+  { to: '/learn', key: 'phase2.services.learn' },
+  { to: '/help', key: 'phase2.services.help' },
+  { to: '/drives', key: 'phase2.services.drives' },
+  { to: '/maternal', key: 'phase2.services.maternal' },
+  { to: '/elderly', key: 'phase2.services.elderly' },
+]
 // Everything else lives in the "More" dropdown.
 const MORE_NAV = [
   { to: '/community/blood', key: 'nav.bloodCommunity' },
@@ -111,6 +129,7 @@ export default function Layout() {
   const [bellOpen, setBellOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [healthOpen, setHealthOpen] = useState(false)
+  const [servicesOpen, setServicesOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [toasts, setToasts] = useState<{ id: number; title: string; body?: string }[]>([])
   const wsRef = useRef<WebSocket | null>(null)
@@ -131,6 +150,7 @@ export default function Layout() {
   const sheetLinks = [
     { to: '/community', key: 'nav.community' },
     ...HEALTH_NAV,
+    ...SERVICES_NAV,
     ...moreLinks,
   ]
 
@@ -234,7 +254,32 @@ export default function Layout() {
             <div className="relative shrink-0">
               <button
                 className="nav-link bg-transparent border-0 cursor-pointer flex items-center gap-1"
-                onClick={() => { setHealthOpen(!healthOpen); setMoreOpen(false); setBellOpen(false) }}
+                onClick={() => { setServicesOpen(!servicesOpen); setMoreOpen(false); setHealthOpen(false); setBellOpen(false) }}
+                aria-expanded={servicesOpen}
+                aria-haspopup="true"
+              >
+                {t('nav.services')}
+                <ChevronDown />
+              </button>
+              {servicesOpen && (
+                <div className="absolute right-0 mt-2 w-52 max-h-96 overflow-auto bg-white border border-gray-200 rounded-xl shadow-xl p-1.5 z-50">
+                  {SERVICES_NAV.map((n) => (
+                    <NavLink
+                      key={n.to}
+                      to={n.to}
+                      className={({ isActive }) => `block px-3 py-2 text-sm rounded-lg no-underline ${isActive ? 'text-brand-600 bg-brand-50 font-medium' : 'text-gray-700 hover:bg-gray-50'}`}
+                      onClick={() => setServicesOpen(false)}
+                    >
+                      {t(n.key)}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative shrink-0">
+              <button
+                className="nav-link bg-transparent border-0 cursor-pointer flex items-center gap-1"
+                onClick={() => { setHealthOpen(!healthOpen); setMoreOpen(false); setBellOpen(false); setServicesOpen(false) }}
                 aria-expanded={healthOpen}
                 aria-haspopup="true"
               >
@@ -259,7 +304,7 @@ export default function Layout() {
             <div className="relative shrink-0">
               <button
                 className="nav-link bg-transparent border-0 cursor-pointer flex items-center gap-1"
-                onClick={() => { setMoreOpen(!moreOpen); setHealthOpen(false); setBellOpen(false) }}
+                onClick={() => { setMoreOpen(!moreOpen); setHealthOpen(false); setBellOpen(false); setServicesOpen(false) }}
                 aria-expanded={moreOpen}
                 aria-haspopup="true"
               >
@@ -291,7 +336,7 @@ export default function Layout() {
             ) : user ? (
               <>
                 <div className="relative shrink-0">
-                  <button className="btn btn-secondary btn-sm relative !px-2.5" onClick={() => { setBellOpen(!bellOpen); setMoreOpen(false); setHealthOpen(false) }} aria-label={t('nav.notifications')}>
+                  <button className="btn btn-secondary btn-sm relative !px-2.5" onClick={() => { setBellOpen(!bellOpen); setMoreOpen(false); setHealthOpen(false); setServicesOpen(false) }} aria-label={t('nav.notifications')}>
                     <BellIcon />
                     {unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[11px] leading-4 font-semibold rounded-full px-1.5 min-w-5 text-center">{unread}</span>}
                   </button>

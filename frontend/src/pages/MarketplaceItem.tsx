@@ -81,6 +81,26 @@ export default function MarketplaceItem() {
       {error && <div className="alert alert-error mb-3">{error}</div>}
       {msg && <div className="alert alert-success mb-3">{msg}</div>}
 
+      {/* Phase 2 safeguard: the donor can mark an item as given away
+          directly (given to someone outside the app), so it leaves the
+          available list instead of lingering. */}
+      {isDonor && item.status === 'available' && (
+        <button
+          className="btn btn-outline mb-4"
+          onClick={async () => {
+            try {
+              await marketplaceApi.markGiven(item.id)
+              setMsg(t('marketplace.item.markedGiven'))
+              load()
+            } catch (err) {
+              setError(err instanceof Error ? err.message : t('common.loadError'))
+            }
+          }}
+        >
+          {t('marketplace.item.markGiven')}
+        </button>
+      )}
+
       {user && !isDonor && item.status === 'available' && (
         <form onSubmit={request} className="card mb-4">
           <h2 className="font-semibold mb-2">{t('marketplace.item.requestTitle')}</h2>

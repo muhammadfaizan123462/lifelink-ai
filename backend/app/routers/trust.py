@@ -16,6 +16,7 @@ from app.models import (
     BloodDonorProfile,
     EmergencyAssistanceRequest,
     HospitalStaff,
+    MarketplaceItem,
     TrustReport,
     User,
     VerificationRequest,
@@ -54,6 +55,10 @@ def _target_label(db: Session, target_type: str, target_id: int) -> str | None:
     if target_type == "user":
         u = db.query(User).filter(User.id == target_id).first()
         return u.name if u else None
+    if target_type == "marketplace_item":
+        # Phase 2: report a marketplace listing (scam / wrong item / medicine).
+        item = db.query(MarketplaceItem).filter(MarketplaceItem.id == target_id).first()
+        return f"{item.title} ({item.category})" if item else None
     return None
 
 
@@ -175,6 +180,12 @@ def submit_verification_request(
                 detail="Only staff of that hospital can request its verification",
             )
         subject_id = payload.subject_id
+    elif payload.kind == "volunteer":
+        # Phase 2: a volunteer asks for the admin-granted verified-volunteer
+        # badge. The subject is the caller themself; approval sets their
+        # profile verified (see admin._verify_decision).
+        subject_id = current_user.id
+        subject_label = current_user.name
     else:  # organization
         if current_user.role != "organization" and not current_user.is_admin:
             raise HTTPException(

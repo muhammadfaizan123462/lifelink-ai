@@ -109,7 +109,11 @@ class MarketplaceItem(Base):
     lat = Column(Float, nullable=True)
     lng = Column(Float, nullable=True)
     status = Column(String(50), nullable=False, default="available")
-    # available / reserved / donated
+    # available / reserved / donated / expired / removed
+    # Phase 2 safeguards: listings expire 30 days after creation (lazy
+    # sweep on list); "removed" is an admin moderation state. Medicines
+    # and prescription items are never allowed (blocked on create).
+    expires_at = Column(DateTime, nullable=True)
     image_url = Column(String(500), nullable=True)
     is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_utcnow)
@@ -476,6 +480,9 @@ class Hospital(Base):
     services = Column(JSON, default=list)
     has_blood_bank = Column(Boolean, default=False)
     hours = Column(String(255), nullable=True)
+    # Phase 2: step-free / wheelchair access (admin-entered, shown with a
+    # "last updated" timestamp — never presented as live or guaranteed).
+    wheelchair_accessible = Column(Boolean, default=False)
     last_updated_at = Column(DateTime, nullable=True)
     is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_utcnow)
@@ -875,6 +882,303 @@ class VolunteerCampaign(Base):
 
     org = relationship("User", foreign_keys=[org_id])
     registrations = relationship("VolunteerRegistration", back_populates="campaign")
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 (Dec 2026) — healthcare ecosystem: doctors + appointments,
+# pharmacy / lab / ambulance directories, vitals + reminders, family
+# profiles, education library, help requests, caregivers.
+#
+# Guardrails (same as Phase 1): no diagnosis / treatment / dosage anywhere;
+# no live bed / ICU / blood-stock / ambulance-availability claims; no organ
+# matching or prices; no public phone numbers for donors or caregivers
+# (contact goes through the app); every directory entry is admin-curated
+# or user-entered and labelled demo where it is demo data.
+# ---------------------------------------------------------------------------
+
+
+class Doctor(Base):
+    """A doctor in the directory. Admin-curated (admin creates them);
+    verification means an admin checked the profile, NOT a PMDC check —
+    the app never claims official registration verification."""
+
+    __tablename__ = "doctors"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(200), nullable=False)
+    specialty = Column(String(100), nullable=False, index=True)
+    # e.g. Cardiology, Paediatrics, Gynaecology, Medicine, Surgery, Nephrology
+    qualifications = Column(String(255), nullable=True)
+    hospital_id = Column(Integer, ForeignKey("hospitals.id", ondelete="SET NULL"), nullable=True)
+    city = Column(String(100), nullable=False, default="Peshawar", index=True)
+    phone = Column(String(50), nullable=True)
+    # Clinic phone only — shown so patients can call the clinic, never a
+    # personal number.
+    days = Column(String(255), nullable=True)
+    # e.g. "Mon, Wed, Fri"
+    hours = Column(String(255), nullable=True)
+    is_verified = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    hospital = relationship("Hospital")
+
+
+class AppointmentRequest(Base):
+    """A patient ASKS for an appointment — this is a request, not a booking.
+    No slot is ever guaranteed; an admin (or hospital staff) confirms or
+    declines, and the requester is notified."""
+
+    __tablename__ = "appointment_requests"
+
+    id = Column(Integer, primary_key=True)
+    doctor_id = Column(Integer, ForeignKey("doctors.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    preferred_date = Column(String(20), nullable=True)
+    # YYYY-MM-DD, kept as text so no timezone is implied
+    preferred_time = Column(String(20), nullable=True)
+    # e.g. "10:00 AM"
+    reason = Column(Text, nullable=True)
+    status = Column(String(50), nullable=False, default="pending", index=True)
+    # pending / confirmed / declined / cancelled / completed
+    note = Column(Text, nullable=True)
+    # note from whoever decided (admin / staff)
+    decided_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    doctor = relationship("Doctor")
+    user = relationship("User", foreign_keys=[user_id])
+    decider = relationship("User", foreign_keys=[decided_by])
+
+
+class Pharmacy(Base):
+    """Admin-curated pharmacy directory. No stock claims, no prices, no
+    online sale — a directory with contact info and hours only."""
+
+    __tablename__ = "pharmacies"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(255), nullable=False)
+    city = Column(String(100), nullable=False, default="Peshawar", index=True)
+    address = Column(String(500), nullable=True)
+    phone = Column(String(50), nullable=True)
+    hours = Column(String(255), nullable=True)
+    is_24h = Column(Boolean, default=False)
+    services = Column(JSON, default=list)
+    # e.g. ["Home delivery", "Blood pressure check"]
+    is_verified = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class MedicineInfo(Base):
+    """Educational medicine information — what a medicine is FOR, in plain
+    language. NEVER a dosage, never a recommendation, never a substitute
+    for a doctor or pharmacist. Admin-curated."""
+
+    __tablename__ = "medicine_info"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(255), nullable=False, index=True)
+    category = Column(String(100), nullable=True)
+    # e.g. pain relief, diabetes, blood pressure
+    use_text = Column(Text, nullable=False)
+    # plain-language purpose, e.g. "Used for fever and mild pain."
+    important_notes = Column(Text, nullable=True)
+    # e.g. "Do not take without a doctor's advice if you are pregnant."
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class Lab(Base):
+    """Admin-curated diagnostic lab directory. Test lists are informational
+    (which tests a lab offers); the app never interprets results and never
+    auto-diagnoses from uploaded reports."""
+
+    __tablename__ = "labs"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(255), nullable=False)
+    city = Column(String(100), nullable=False, default="Peshawar", index=True)
+    address = Column(String(500), nullable=True)
+    phone = Column(String(50), nullable=True)
+    hours = Column(String(255), nullable=True)
+    home_sampling = Column(Boolean, default=False)
+    tests = Column(JSON, default=list)
+    # e.g. ["CBC", "Blood sugar", "Lipid profile"]
+    is_verified = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class AmbulanceProvider(Base):
+    """Ambulance / patient-transport directory. Static contact numbers only.
+    The app NEVER shows a vehicle as available and NEVER promises a
+    response time — for an emergency, call 1122 / 115 first."""
+
+    __tablename__ = "ambulance_providers"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(255), nullable=False)
+    city = Column(String(100), nullable=False, default="Peshawar", index=True)
+    phone = Column(String(50), nullable=False)
+    areas = Column(JSON, default=list)
+    # areas served, e.g. ["Peshawar", "Charsadda"]
+    provider_type = Column(String(50), nullable=False, default="ambulance")
+    # ambulance / wheelchair_transport
+    is_verified = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class VitalReading(Base):
+    """A user-entered vital sign (blood pressure, sugar, weight). The user
+    types their own readings; the app stores them and draws a trend — it
+    never interprets them as a diagnosis."""
+
+    __tablename__ = "vital_readings"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    member_id = Column(Integer, ForeignKey("family_members.id", ondelete="SET NULL"), nullable=True)
+    # null = the account holder themself; set = a family member
+    kind = Column(String(50), nullable=False, index=True)
+    # bp / sugar / weight
+    systolic = Column(Integer, nullable=True)
+    diastolic = Column(Integer, nullable=True)
+    # blood pressure only
+    value = Column(Float, nullable=True)
+    # sugar (mg/dL) or weight (kg)
+    unit = Column(String(20), nullable=True)
+    recorded_at = Column(DateTime, nullable=False, default=_utcnow)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+
+    user = relationship("User")
+    member = relationship("FamilyMember")
+
+
+class HealthReminder(Base):
+    """A user-set reminder: medicine, appointment, vaccination or checkup.
+    The app only reminds — it never tells the user what medicine to take
+    or what dose."""
+
+    __tablename__ = "health_reminders"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    member_id = Column(Integer, ForeignKey("family_members.id", ondelete="SET NULL"), nullable=True)
+    kind = Column(String(50), nullable=False, default="medication")
+    # medication / appointment / vaccination / checkup
+    title = Column(String(255), nullable=False)
+    remind_at = Column(DateTime, nullable=False)
+    repeat = Column(String(20), nullable=False, default="once")
+    # once / daily / weekly
+    is_done = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+    member = relationship("FamilyMember")
+
+
+class FamilyMember(Base):
+    """A family health profile, added by the account holder WITH the
+    member's consent (consent_given must be true). Their vitals and
+    reminders live under this profile; only the account holder sees them."""
+
+    __tablename__ = "family_members"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(200), nullable=False)
+    relation = Column(String(100), nullable=True)
+    # mother / father / spouse / child / sibling / other
+    birth_year = Column(Integer, nullable=True)
+    blood_group = Column(String(5), nullable=True)
+    notes = Column(Text, nullable=True)
+    consent_given = Column(Boolean, default=False)
+    consent_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+class EducationArticle(Base):
+    """Health education library — general information in plain Urdu-first
+    language. NOT medical advice; every article carries the disclaimer.
+    Admin-curated; nothing here is presented as reviewed by a clinician
+    unless an admin marks it so (the seed articles are unreviewed general
+    information)."""
+
+    __tablename__ = "education_articles"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String(500), nullable=False)
+    category = Column(String(100), nullable=False, index=True)
+    # diabetes / blood_pressure / heart / kidney / liver / nutrition /
+    # maternal_child / preventive / first_aid
+    summary = Column(Text, nullable=True)
+    body = Column(Text, nullable=False)
+    language = Column(String(10), nullable=False, default="ur")
+    # ur / en
+    reviewed = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+
+class HelpRequest(Base):
+    """A community help request (transport to hospital, a wheelchair for a
+    day, someone to accompany an elderly patient, help finding a lab...).
+    Moderated like posts; NEVER exposes vulnerable people's private info —
+    no phone numbers, contact goes through the app."""
+
+    __tablename__ = "help_requests"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title = Column(String(255), nullable=False)
+    kind = Column(String(50), nullable=False, default="other")
+    # transport / wheelchair / accompany / lab / other
+    city = Column(String(100), nullable=True)
+    details = Column(Text, nullable=True)
+    status = Column(String(50), nullable=False, default="open", index=True)
+    # open / fulfilled / cancelled
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+class Caregiver(Base):
+    """A caregiver listing (elderly / disability assistance). A user offers
+    caregiving help; the listing shows skills and city only — NO phone
+    number (contact through the app). Admin-verified badge is manual."""
+
+    __tablename__ = "caregivers"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(200), nullable=False)
+    city = Column(String(100), nullable=False, default="Peshawar")
+    skills = Column(JSON, default=list)
+    # e.g. ["Elderly care", "Wheelchair help", "Hospital visits"]
+    availability = Column(String(255), nullable=True)
+    is_verified = Column(Boolean, default=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
 
 
 class VolunteerRegistration(Base):

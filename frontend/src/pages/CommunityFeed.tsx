@@ -146,7 +146,7 @@ export default function CommunityFeed({ kind }: { kind: 'blood' | 'organ' }) {
                   {p.community_name && <span className="chip">{p.community_name}</span>}
                   {p.group_name && <span className="chip">{p.group_name}</span>}
                 </div>
-                {authorName(p) && <p className="text-sm text-gray-700 mt-2">{authorName(p)}</p>}
+                {authorName(p) && <p className="text-sm text-gray-700 mt-2">{authorName(p)}{p.author_is_verified && <span className="ml-2"><Badge tone="green">{t('phase2.community.verifiedVolunteer')}</Badge></span>}</p>}
                 <p className="text-sm text-gray-500 mt-1">{categoryLabel(p.category)}</p>
                 <p className="text-sm text-gray-700 mt-1 line-clamp-3">{p.body}</p>
                 <p className="text-xs text-gray-500 mt-2">

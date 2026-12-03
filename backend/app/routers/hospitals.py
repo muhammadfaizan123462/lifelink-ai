@@ -121,6 +121,7 @@ def _hospital_out(h: Hospital) -> HospitalOut:
         services=h.services or [],
         has_blood_bank=bool(h.has_blood_bank),
         hours=h.hours,
+        wheelchair_accessible=bool(h.wheelchair_accessible),
         is_demo=bool(h.is_demo),
     )
 
@@ -151,6 +152,11 @@ def list_hospitals(
     city: str | None = None,
     verified: bool | None = None,
     has_blood_bank: bool | None = None,
+    # Phase 2 — hospital service finder ("which hospital in Peshawar
+    # provides dialysis?") + step-free access filter. `service` matches
+    # against the hospital's services list (case-insensitive, substring).
+    service: str | None = None,
+    wheelchair_accessible: bool | None = None,
     db: Session = Depends(get_db),
 ):
     query = db.query(Hospital)
@@ -160,7 +166,18 @@ def list_hospitals(
         query = query.filter(Hospital.is_verified.is_(verified))
     if has_blood_bank is not None:
         query = query.filter(Hospital.has_blood_bank.is_(has_blood_bank))
-    return [_hospital_out(h) for h in query.order_by(Hospital.name.asc()).all()]
+    if wheelchair_accessible is not None:
+        query = query.filter(Hospital.wheelchair_accessible.is_(wheelchair_accessible))
+    rows = query.order_by(Hospital.name.asc()).all()
+    if service:
+        # services is a JSON list — filter in Python (same as labs tests).
+        needle = service.strip().lower()
+        rows = [
+            h for h in rows
+            if any(needle in str(s).lower() for s in (h.services or []))
+            or any(needle in str(d).lower() for d in (h.departments or []))
+        ]
+    return [_hospital_out(h) for h in rows]
 
 
 @router.get("/hospitals/{hospital_id}", response_model=HospitalOut)
