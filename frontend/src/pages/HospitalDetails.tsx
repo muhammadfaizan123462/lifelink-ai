@@ -65,8 +65,8 @@ export default function HospitalDetails() {
           <dl className="text-sm space-y-1">
             <div><span className="text-gray-500">{t('hospitals.details.address')}: </span>{h.address || '—'}</div>
             <div><span className="text-gray-500">{t('hospitals.details.city')}: </span>{h.city}</div>
-            <div><span className="text-gray-500">{t('hospitals.details.phone')}: </span>{h.phone || '—'}</div>
-            <div><span className="text-gray-500">{t('hospitals.details.emergencyPhone')}: </span>{h.emergency_phone || '—'}</div>
+            <div><span className="text-gray-500">{t('hospitals.details.phone')}: </span>{h.phone ? <a href={`tel:${h.phone}`}>{h.phone}</a> : '—'}</div>
+            <div><span className="text-gray-500">{t('hospitals.details.emergencyPhone')}: </span>{h.emergency_phone ? <a href={`tel:${h.emergency_phone}`}>{h.emergency_phone}</a> : '—'}</div>
             <div><span className="text-gray-500">{t('hospitals.details.hours')}: </span>{h.hours || '—'}</div>
             <div><span className="text-gray-500">{t('hospitals.details.lastUpdated')}: </span>{loadingInv ? t('hospitals.details.loading') : (lastVerified ? formatDateTime(lastVerified) : '—')}</div>
           </dl>
@@ -95,7 +95,17 @@ export default function HospitalDetails() {
       <h2 className="section-title mb-2">{t('hospitals.details.bloodInventory')}</h2>
       <p className="text-xs text-gray-500 mb-2">{t('hospitals.details.stockNote')}</p>
       {loadingInv ? (
-        <div className="space-y-2 mb-4" role="status" aria-label={t('hospitals.details.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+        // Skeleton cards match the loaded blood-group cards (group + units +
+        // status + verified line), so the grid doesn't jump on load.
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4" role="status" aria-label={t('hospitals.details.loading')}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="card">
+              <div className="skeleton h-6 w-12 mb-2" />
+              <div className="skeleton h-4 w-20 mb-2" />
+              <div className="skeleton h-4 w-16" />
+            </div>
+          ))}
+        </div>
       ) : blood.length === 0 ? (
         <p className="text-sm text-gray-500 mb-4">{t('hospitals.details.noBlood')}</p>
       ) : (

@@ -45,6 +45,8 @@ export const commonEn: Record<string, string> = {
   'common.no': 'No',
   'common.loadError': 'Something went wrong while loading.',
   'common.loadTimeout': 'The request timed out. Check your connection and try again.',
+  'common.pageNotFound': 'Page not found',
+  'common.pageNotFoundBody': 'The page you asked for does not exist.',
   'common.demoData': 'Demo data',
   'common.demoDataNote':
     'Listed hospitals, donors and posts are sample data shown for demonstration. This app does not replace emergency medical care.',
@@ -52,6 +54,24 @@ export const commonEn: Record<string, string> = {
     'LifeLink AI is not an emergency service. In immediate danger, call Rescue 1122 or Edhi 115 first.',
   'common.emergencyNotice': 'Immediate danger? Call Rescue 1122 now. Do not wait for an app response.',
   'common.emergencyNumbers': 'Rescue 1122 · Edhi ambulance 115 · Police 15',
+  'common.callRescue': 'Call Rescue 1122',
+  'common.callEdhi': 'Call Edhi 115',
+  'common.callPolice': 'Call Police 15',
+  // First-visit onboarding walkthrough (3 steps, skippable, shown once).
+  'onboarding.step1.title': 'What LifeLink AI does',
+  'onboarding.step1.body':
+    'LifeLink AI connects blood donors, patients and hospitals in one place — and offers preliminary health screeners and verified organ-donation information.',
+  'onboarding.step2.title': 'How blood requests work',
+  'onboarding.step2.body':
+    'A patient or hospital posts a blood request. Matched donors are notified in the app and can accept. Phone numbers are never shown publicly — contact happens through the app.',
+  'onboarding.step3.title': 'This is demo data',
+  'onboarding.step3.body':
+    'Hospitals, donors and posts shown here are sample data for demonstration. LifeLink AI is not an emergency service — in immediate danger, call Rescue 1122 first.',
+  'onboarding.next': 'Next',
+  'onboarding.back': 'Back',
+  'onboarding.skip': 'Skip',
+  'onboarding.gotIt': 'Got it',
+  'onboarding.stepOf': 'Step {n} of 3',
   'common.footerDisclaimer':
     'LifeLink AI — listed hospitals and donors are sample data shown for demonstration. This app does not replace emergency medical care.',
   'common.sampleDataLabel': 'Sample data — for demonstration only',
@@ -108,6 +128,8 @@ export const commonUr: Record<string, string> = {
   'common.no': 'نہیں',
   'common.loadError': 'لوڈ کرتے وقت کچھ غلط ہو گیا۔',
   'common.loadTimeout': 'درخواست کا وقت ختم ہو گیا۔ اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔',
+  'common.pageNotFound': 'صفحہ نہیں ملا',
+  'common.pageNotFoundBody': 'جو صفحہ آپ نے مانگا ہے وہ موجود نہیں ہے۔',
   'common.demoData': 'نمونہ ڈیٹا',
   'common.demoDataNote':
     'درج ہسپتال، ڈونر اور پوسٹس نمونہ ڈیٹا ہیں جو صرف دکھانے کے لیے ہیں۔ یہ ایپ ہنگامی طبی مدد کی جگہ نہیں لیتی۔',
@@ -115,6 +137,24 @@ export const commonUr: Record<string, string> = {
     'لائف لنک اے آئی ہنگامی سروس نہیں ہے۔ فوری خطرے میں پہلے ریسکیو 1122 یا ایدھی 115 پر کال کریں۔',
   'common.emergencyNotice': 'فوری خطرہ ہے؟ ابھی ریسکیو 1122 پر کال کریں۔ ایپ کے جواب کا انتظار نہ کریں۔',
   'common.emergencyNumbers': 'ریسکیو 1122 · ایدھی ایمبولینس 115 · پولیس 15',
+  'common.callRescue': 'ریسکیو 1122 پر کال کریں',
+  'common.callEdhi': 'ایدھی 115 پر کال کریں',
+  'common.callPolice': 'پولیس 15 پر کال کریں',
+  // First-visit onboarding walkthrough (3 steps, skippable, shown once).
+  'onboarding.step1.title': 'لائف لنک اے آئی کیا کرتا ہے',
+  'onboarding.step1.body':
+    'لائف لنک اے آئی خون کے ڈونرز، مریضوں اور ہسپتالوں کو ایک جگہ جوڑتا ہے — اور ابتدائی صحت کی جانچیں اور اعضاء کے عطیے کی تصدیق شدہ معلومات دیتا ہے۔',
+  'onboarding.step2.title': 'خون کی درخواست کیسے کام کرتی ہے',
+  'onboarding.step2.body':
+    'مریض یا ہسپتال خون کی درخواست دیتا ہے۔ مماثل ڈونرز کو ایپ میں مطلع کیا جاتا ہے اور وہ قبول کر سکتے ہیں۔ فون نمبر کبھی عوامی طور پر نہیں دکھائے جاتے — رابطہ ایپ کے ذریعے ہوتا ہے۔',
+  'onboarding.step3.title': 'یہ نمونہ ڈیٹا ہے',
+  'onboarding.step3.body':
+    'یہاں دکھائے گئے ہسپتال، ڈونر اور پوسٹس دکھانے کے لیے نمونہ ڈیٹا ہیں۔ لائف لنک اے آئی ہنگامی سروس نہیں ہے — فوری خطرے میں پہلے ریسکیو 1122 پر کال کریں۔',
+  'onboarding.next': 'اگلا',
+  'onboarding.back': 'واپس',
+  'onboarding.skip': 'چھوڑیں',
+  'onboarding.gotIt': 'سمجھ گیا',
+  'onboarding.stepOf': 'مرحلہ {n} از 3',
   'common.footerDisclaimer':
     'لائف لنک اے آئی — درج ہسپتال اور ڈونر نمونہ ڈیٹا ہیں جو صرف دکھانے کے لیے ہیں۔ یہ ایپ ہنگامی طبی مدد کی جگہ نہیں لیتی۔',
   'common.sampleDataLabel': 'نمونہ ڈیٹا — صرف دکھانے کے لیے',

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Activity, Biohazard, HeartPulse, Package, Smile, Wind } from 'lucide-react'
 import { healthLabApi, type Screener } from '../api'
 import EmptyState from '../components/EmptyState'
 import LoadError from '../components/LoadError'
@@ -76,71 +77,23 @@ function questionCount(s: Screener): number | null {
   return qc == null ? null : qc
 }
 
-/** Small inline stroke icons (one consistent style, no emoji as UI icons). */
+/** One consistent Lucide icon family for the screener categories
+ * (stroke style, 22px) — replaces the hand-drawn inline SVGs. */
 function CategoryIcon({ id }: { id: ScreenerCategoryId }) {
-  const common = {
-    width: 22,
-    height: 22,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true,
-  }
+  const props = { width: 22, height: 22, strokeWidth: 2, 'aria-hidden': true } as const
   switch (id) {
     case 'general':
-      return (
-        <svg {...common}>
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-        </svg>
-      )
+      return <Activity {...props} />
     case 'heart':
-      return (
-        <svg {...common}>
-          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-        </svg>
-      )
+      return <HeartPulse {...props} />
     case 'respiratory':
-      return (
-        <svg {...common}>
-          <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
-          <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
-          <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
-        </svg>
-      )
+      return <Wind {...props} />
     case 'organ':
-      return (
-        <svg {...common}>
-          <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
-          <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
-          <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
-        </svg>
-      )
+      return <Package {...props} />
     case 'infectious':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="4" />
-          <line x1="12" y1="2" x2="12" y2="5" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-          <line x1="2" y1="12" x2="5" y2="12" />
-          <line x1="19" y1="12" x2="22" y2="12" />
-          <line x1="4.9" y1="4.9" x2="7" y2="7" />
-          <line x1="17" y1="17" x2="19.1" y2="19.1" />
-          <line x1="19.1" y1="4.9" x2="17" y2="7" />
-          <line x1="7" y1="17" x2="4.9" y2="19.1" />
-        </svg>
-      )
+      return <Biohazard {...props} />
     case 'mental':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-          <line x1="9" y1="9" x2="9.01" y2="9" />
-          <line x1="15" y1="9" x2="15.01" y2="9" />
-        </svg>
-      )
+      return <Smile {...props} />
   }
 }
 
@@ -212,9 +165,10 @@ export default function HealthLab() {
   return (
     <div>
       {loading ? (
+        // Header skeleton matches the loaded PageHeader (title + subtitle).
         <div className="page-head">
           <div>
-            <div className="skeleton h-7 w-44 mb-2" />
+            <div className="skeleton h-8 w-44 mb-2" />
             <div className="skeleton h-4 w-80 max-w-full" />
           </div>
         </div>
@@ -234,12 +188,15 @@ export default function HealthLab() {
         </div>
       )}
       {loading ? (
+        // Skeleton cards match the loaded screener cards (title + description
+        // + meta + button), so the grid doesn't jump when data arrives.
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Loading">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="card">
+            <div key={i} className="card flex flex-col min-h-[190px]">
               <div className="skeleton h-5 w-2/3 mb-3" />
               <div className="skeleton h-4 w-full mb-2" />
-              <div className="skeleton h-4 w-1/2" />
+              <div className="skeleton h-4 w-1/2 mb-4" />
+              <div className="skeleton h-8 w-24 mt-auto rounded-lg" />
             </div>
           ))}
         </div>

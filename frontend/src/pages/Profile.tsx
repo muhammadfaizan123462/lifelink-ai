@@ -53,7 +53,9 @@ export default function Profile() {
         <div className="card">
           <h2 className="font-semibold mb-2">{t('auth.organConsentTitle')}</h2>
           {loading ? (
-            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+            // Skeleton matches the loaded consent line (one text row), so
+            // the card doesn't shrink when the record arrives.
+            <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-5 w-3/4" /></div>
           ) : consent ? (
             <p className="text-sm">{t('auth.status')}: <StatusBadge status={consent.consent_status} />{consent.referred_institution ? ` — ${consent.referred_institution}` : ''}{consent.consent_recorded_at ? ` · ${t('auth.recorded')} ${formatDate(consent.consent_recorded_at)}` : ''}</p>
           ) : (

@@ -140,7 +140,16 @@ export default function BloodHome() {
               : t('blood.countLabel', { label: t('blood.status.fulfilled'), count: filtered.length })}
           </h2>
           {loading ? (
-            <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+            // Skeleton rows match the loaded request cards (group mark +
+            // title row + meta line), so the list doesn't jump on load.
+            <div className="space-y-2" role="status" aria-label={t('common.loading')}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="card">
+                  <div className="skeleton h-6 w-1/2 mb-2" />
+                  <div className="skeleton h-4 w-3/4" />
+                </div>
+              ))}
+            </div>
           ) : filtered.length === 0 ? (
             <EmptyState
               title={filtersActive ? t('blood.empty.title') : t('blood.empty.noRequests')}
@@ -174,6 +183,12 @@ export default function BloodHome() {
               ))}
             </div>
           )}
+          {/* Eligibility pointer — fills the page bottom when the list is short. */}
+          <div className="card mt-6">
+            <div className="font-semibold text-gray-900">{t('blood.eligibility.title')}</div>
+            <p className="text-sm text-gray-500 mt-1 leading-relaxed">{t('blood.eligibility.intro')}</p>
+            <Link to="/blood/register" className="btn btn-outline btn-sm mt-3">{t('blood.registerDonor')}</Link>
+          </div>
         </>
       )}
     </div>

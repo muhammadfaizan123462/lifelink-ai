@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { getToken, notificationApi, AppNotification } from '../api'
 import { useLang } from '../i18n'
+import Onboarding from './Onboarding'
 
 // Desktop primary nav (brief: Home, Blood, Hospitals, Emergency, Community,
 // Health, More, language, notifications, profile). "Health" is one slot that
@@ -350,6 +351,9 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      {/* First-visit onboarding walkthrough (3 steps, skippable, once). */}
+      <Onboarding />
+
       <footer className="bg-white border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-6">
@@ -360,7 +364,12 @@ export default function Layout() {
             <p className="text-xs leading-5 text-gray-500">{t('common.footerDisclaimer')}</p>
           </div>
           <p className="text-xs leading-5 text-gray-500">
-            {t('common.notEmergency')} {t('common.emergencyNumbers')}
+            {t('common.notEmergency')}{' '}
+            <a href="tel:1122">{t('common.callRescue')}</a>
+            {' · '}
+            <a href="tel:115">{t('common.callEdhi')}</a>
+            {' · '}
+            <a href="tel:15">{t('common.callPolice')}</a>
           </p>
         </div>
       </footer>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { emergencyApi, formatDateTime, hospitalApi, EmergencyRequest, Hospital } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
@@ -118,6 +119,10 @@ export default function Emergency() {
         <p className="text-sm text-red-100 mt-1">{t('common.emergencyNumbers')}</p>
         <p className="text-sm text-red-100 mt-1">{t('emergency.notService')}</p>
         <p className="text-sm text-red-100 mt-1">{t('emergency.formNote')}</p>
+        <div className="flex gap-2 flex-wrap mt-4">
+          <a className="btn btn-light btn-sm" href="tel:1122">{t('common.callRescue')}</a>
+          <a className="btn btn-outline-light btn-sm" href="tel:115">{t('common.callEdhi')}</a>
+        </div>
       </div>
       {error && <div className="alert alert-error mb-3">{error}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -184,7 +189,16 @@ export default function Emergency() {
         <div>
           <h2 className="font-semibold mb-2">{t('emergency.list.title')}</h2>
           {loading ? (
-            <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+            // Skeleton rows match the loaded request cards (title row + meta
+            // line), so the list doesn't jump when data arrives.
+            <div className="space-y-2" role="status" aria-label={t('common.loading')}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="card">
+                  <div className="skeleton h-5 w-2/3 mb-2" />
+                  <div className="skeleton h-4 w-full" />
+                </div>
+              ))}
+            </div>
           ) : listError ? (
             <LoadError message={listError} onRetry={load} />
           ) : list.length === 0 ? (
@@ -210,6 +224,31 @@ export default function Emergency() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Quick contacts + "while you wait" — fills the empty area below the
+          form/list on short pages. */}
+      <h2 className="section-title mt-8 mb-3">{t('emergency.quickContacts.title')}</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div className="card">
+          <div className="font-semibold text-gray-900">{t('emergency.quickContacts.rescue')}</div>
+          <p className="text-sm text-gray-500 mt-1 leading-relaxed">{t('emergency.quickContacts.rescueDesc')}</p>
+          <a className="btn btn-primary btn-sm mt-3" href="tel:1122">{t('emergency.quickContacts.call')}</a>
+        </div>
+        <div className="card">
+          <div className="font-semibold text-gray-900">{t('emergency.quickContacts.edhi')}</div>
+          <p className="text-sm text-gray-500 mt-1 leading-relaxed">{t('emergency.quickContacts.edhiDesc')}</p>
+          <a className="btn btn-primary btn-sm mt-3" href="tel:115">{t('emergency.quickContacts.call')}</a>
+        </div>
+        <div className="card">
+          <div className="font-semibold text-gray-900">{t('emergency.quickContacts.hospitals')}</div>
+          <p className="text-sm text-gray-500 mt-1 leading-relaxed">{t('emergency.quickContacts.hospitalsDesc')}</p>
+          <Link to="/hospitals" className="btn btn-secondary btn-sm mt-3">{t('emergency.quickContacts.viewHospitals')}</Link>
+        </div>
+      </div>
+      <div className="card">
+        <h3 className="font-semibold text-gray-900">{t('emergency.wait.title')}</h3>
+        <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">{t('emergency.wait.body')}</p>
       </div>
     </div>
   )

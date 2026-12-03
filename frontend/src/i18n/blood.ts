@@ -100,6 +100,30 @@ export const bloodEn: Record<string, string> = {
   'blood.register.saving': 'Saving…',
   'blood.register.save': 'Save donor profile',
   'blood.register.done': 'Donor profile saved. You can now receive matched blood requests in the app.',
+  // Donor eligibility checklist — a guide only, never medical clearance.
+  'blood.eligibility.title': 'Can I donate blood?',
+  'blood.eligibility.intro':
+    'A quick guide before you register. It is not a medical check — the hospital blood bank makes the final decision.',
+  'blood.eligibility.age': 'Age 18 or older',
+  'blood.eligibility.weight': 'Weight at least 50 kg',
+  'blood.eligibility.gap': 'At least 3 months since your last whole-blood donation',
+  'blood.eligibility.well': 'Feeling well today — no fever, cold or flu',
+  'blood.eligibility.conditions':
+    'No health condition that affects donation (for example diabetes, heart disease or hepatitis) — if you have one, ask the hospital first',
+  'blood.eligibility.medicines':
+    'Not taking medicines that affect donation — if you take any, ask the hospital first',
+  'blood.eligibility.recent':
+    'No recent surgery, tattoo or piercing — if in doubt, ask the hospital',
+  'blood.eligibility.pregnancy': 'Not pregnant or breastfeeding',
+  'blood.eligibility.notSure':
+    'Not sure about any of these? Ask the hospital blood bank before donating — they decide.',
+  'blood.eligibility.notClearance': 'This checklist is a guide only. It is not medical clearance.',
+  // Donation tips (Find Donors).
+  'blood.tips.title': 'Donation tips',
+  'blood.tips.eat': 'Eat a healthy meal before you donate.',
+  'blood.tips.water': 'Drink plenty of water before and after.',
+  'blood.tips.rest': 'Rest for a short while after donating.',
+  'blood.tips.id': 'Bring your ID with you to the hospital.',
 }
 
 export const bloodUr: Record<string, string> = {
@@ -198,4 +222,28 @@ export const bloodUr: Record<string, string> = {
   'blood.register.saving': 'محفوظ ہو رہا ہے…',
   'blood.register.save': 'ڈونر پروفائل محفوظ کریں',
   'blood.register.done': 'ڈونر پروفائل محفوظ ہو گیا۔ اب آپ ایپ میں مماثل خون کی درخواستیں وصول کر سکتے ہیں۔',
+  // Donor eligibility checklist — a guide only, never medical clearance.
+  'blood.eligibility.title': 'کیا میں خون دے سکتا ہوں؟',
+  'blood.eligibility.intro':
+    'رجسٹر کرنے سے پہلے ایک مختصر رہنمائی۔ یہ طبی جانچ نہیں ہے — حتمی فیصلہ ہسپتال کا بلڈ بینک کرتا ہے۔',
+  'blood.eligibility.age': 'عمر 18 سال یا اس سے زیادہ',
+  'blood.eligibility.weight': 'وزن کم از کم 50 کلو گرام',
+  'blood.eligibility.gap': 'آخری بار مکمل خون دینے کے بعد کم از کم 3 ماہ گزر چکے ہوں',
+  'blood.eligibility.well': 'آج طبیعت ٹھیک ہو — بخار، نزلہ یا فلو نہ ہو',
+  'blood.eligibility.conditions':
+    'کوئی ایسی بیماری نہ ہو جو عطیے پر اثر انداز ہو (مثلاً ذیابیطس، دل کی بیماری یا یرقان) — اگر کوئی بیماری ہے تو پہلے ہسپتال سے پوچھیں',
+  'blood.eligibility.medicines':
+    'ایسی دوائیں نہ لے رہے ہوں جو عطیے پر اثر انداز ہوں — اگر کوئی دوا لیتے ہیں تو پہلے ہسپتال سے پوچھیں',
+  'blood.eligibility.recent':
+    'حال ہی میں کوئی آپریشن، ٹیٹو یا چھید نہ کرایا ہو — اگر شک ہو تو ہسپتال سے پوچھیں',
+  'blood.eligibility.pregnancy': 'حاملہ نہ ہوں اور دودھ نہ پلا رہی ہوں',
+  'blood.eligibility.notSure':
+    'کسی بھی بات پر یقین نہیں؟ عطیہ دینے سے پہلے ہسپتال کے بلڈ بینک سے پوچھیں — وہی فیصلہ کرتے ہیں۔',
+  'blood.eligibility.notClearance': 'یہ فہرست صرف رہنمائی کے لیے ہے۔ یہ طبی منظوری نہیں ہے۔',
+  // Donation tips (Find Donors).
+  'blood.tips.title': 'عطیے کے مشورے',
+  'blood.tips.eat': 'عطیہ دینے سے پہلے صحت مند کھانا کھائیں۔',
+  'blood.tips.water': 'عطیہ سے پہلے اور بعد میں پانی زیادہ پئیں۔',
+  'blood.tips.rest': 'عطیہ کے بعد تھوڑی دیر آرام کریں۔',
+  'blood.tips.id': 'ہسپتال جاتے وقت اپنا شناختی کارڈ ساتھ لے جائیں۔',
 }

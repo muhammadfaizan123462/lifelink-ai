@@ -43,6 +43,19 @@ export const emergencyEn: Record<string, string> = {
   'emergency.list.empty': 'No emergency requests',
   'emergency.admin.dispatched': 'Mark dispatched',
   'emergency.admin.resolved': 'Mark resolved',
+  // Quick contacts + "while you wait" (fills the empty area below the form).
+  'emergency.quickContacts.title': 'Quick contacts',
+  'emergency.quickContacts.rescue': 'Rescue 1122',
+  'emergency.quickContacts.rescueDesc': 'Emergency ambulance and rescue — call first in immediate danger.',
+  'emergency.quickContacts.edhi': 'Edhi Ambulance 115',
+  'emergency.quickContacts.edhiDesc': 'Ambulance service — call for emergency transport.',
+  'emergency.quickContacts.hospitals': 'Nearby hospitals',
+  'emergency.quickContacts.hospitalsDesc': 'Hospital directory with blood banks, phone numbers and directions.',
+  'emergency.quickContacts.call': 'Call now',
+  'emergency.quickContacts.viewHospitals': 'View hospitals',
+  'emergency.wait.title': 'While you wait',
+  'emergency.wait.body':
+    'Stay with the patient and keep them comfortable and still. Note your exact location. If you know the patient’s blood group or medicines, keep that information ready for the hospital. Do not wait for an app response — call Rescue 1122 first.',
 }
 
 export const emergencyUr: Record<string, string> = {
@@ -86,4 +99,17 @@ export const emergencyUr: Record<string, string> = {
   'emergency.list.empty': 'کوئی ہنگامی درخواست نہیں ہے',
   'emergency.admin.dispatched': 'روانہ نشان زد کریں',
   'emergency.admin.resolved': 'حل شدہ نشان زد کریں',
+  // Quick contacts + "while you wait" (fills the empty area below the form).
+  'emergency.quickContacts.title': 'فوری رابطے',
+  'emergency.quickContacts.rescue': 'ریسکیو 1122',
+  'emergency.quickContacts.rescueDesc': 'ہنگامی ایمبولینس اور ریسکیو — فوری خطرے میں پہلے اسی پر کال کریں۔',
+  'emergency.quickContacts.edhi': 'ایدھی ایمبولینس 115',
+  'emergency.quickContacts.edhiDesc': 'ایمبولینس سروس — ہنگامی نقل و حمل کے لیے کال کریں۔',
+  'emergency.quickContacts.hospitals': 'قریبی ہسپتال',
+  'emergency.quickContacts.hospitalsDesc': 'ہسپتالوں کی فہرست — بلڈ بینک، فون نمبر اور راستہ۔',
+  'emergency.quickContacts.call': 'ابھی کال کریں',
+  'emergency.quickContacts.viewHospitals': 'ہسپتال دیکھیں',
+  'emergency.wait.title': 'انتظار کے دوران کیا کریں',
+  'emergency.wait.body':
+    'مریض کے ساتھ رہیں اور اسے آرام سے رکھیں۔ اپنی درست جگہ نوٹ کریں۔ اگر آپ کو مریض کا بلڈ گروپ یا دوائیں معلوم ہیں تو یہ معلومات ہسپتال کے لیے تیار رکھیں۔ ایپ کے جواب کا انتظار نہ کریں — پہلے ریسکیو 1122 پر کال کریں۔',
 }

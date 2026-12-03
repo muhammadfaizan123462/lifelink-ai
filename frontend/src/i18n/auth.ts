@@ -82,6 +82,15 @@ export const authEn: Record<string, string> = {
   'auth.department': 'Department',
   'auth.requiredBy': 'Required by',
   'auth.created': 'Created',
+  // WhatsApp share — prefilled message carries only the blood group, units,
+  // hospital, city and request reference, never personal details.
+  'auth.shareWhatsapp': 'Share on WhatsApp',
+  'auth.shareMessage':
+    'Blood needed: {group}, {units} units. Hospital: {hospital}. City: {city}. Request ref: {id}. Please share with blood donors. — LifeLink AI',
+  'auth.shareNote':
+    'Sharing sends only the blood group, units, hospital, city and request reference — never personal details.',
+  'auth.emergencyCallNote':
+    'In an emergency, call Rescue 1122 first — this app is not an emergency service.',
   // Organization profile
   'auth.campaigns': 'Campaigns',
   'auth.noCampaignsTitle': 'No campaigns',
@@ -174,6 +183,15 @@ export const authUr: Record<string, string> = {
   'auth.department': 'شعبہ',
   'auth.requiredBy': 'کب تک چاہیے',
   'auth.created': 'بنائی گئی',
+  // WhatsApp share — prefilled message carries only the blood group, units,
+  // hospital, city and request reference, never personal details.
+  'auth.shareWhatsapp': 'واٹس ایپ پر شیئر کریں',
+  'auth.shareMessage':
+    'خون چاہیے: {group}، {units} یونٹ۔ ہسپتال: {hospital}۔ شہر: {city}۔ درخواست حوالہ: {id}۔ براہ کرم خون کے ڈونرز کے ساتھ شیئر کریں۔ — LifeLink AI',
+  'auth.shareNote':
+    'شیئر کرنے پر صرف بلڈ گروپ، یونٹس، ہسپتال، شہر اور درخواست کا حوالہ بھیجا جاتا ہے — نجی تفصیلات کبھی نہیں۔',
+  'auth.emergencyCallNote':
+    'ہنگامی صورت میں پہلے ریسکیو 1122 پر کال کریں — یہ ایپ ہنگامی سروس نہیں ہے۔',
   // Organization profile
   'auth.campaigns': 'مہمات',
   'auth.noCampaignsTitle': 'کوئی مہم نہیں ہے',

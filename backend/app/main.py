@@ -184,6 +184,31 @@ if STATIC_DIR.exists():
     if _assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
 
+    # PWA files must be served with their real content types, not the SPA
+    # fallback's index.html — so they get explicit routes BEFORE the
+    # catch-all below (Starlette matches routes in registration order).
+    _pwa_files = {
+        "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+        "/sw.js": ("sw.js", "application/javascript"),
+        "/offline.html": ("offline.html", "text/html; charset=utf-8"),
+    }
+
+    def _pwa_route(filename: str, media_type: str):
+        async def _serve():
+            path = STATIC_DIR / filename
+            if not path.exists():
+                return JSONResponse({"detail": "Not found"}, status_code=404)
+            return FileResponse(path, media_type=media_type)
+
+        return _serve
+
+    for _route, (_filename, _media_type) in _pwa_files.items():
+        app.add_api_route(_route, _pwa_route(_filename, _media_type), methods=["GET"])
+
+    _icons_dir = STATIC_DIR / "icons"
+    if _icons_dir.exists():
+        app.mount("/icons", StaticFiles(directory=str(_icons_dir)), name="icons")
+
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str):
         if full_path.startswith("api"):

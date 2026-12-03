@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { bloodApi } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
+import EligibilityChecklist from '../components/EligibilityChecklist'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
 
@@ -54,6 +55,7 @@ export default function RegisterDonor() {
     <div className="max-w-lg mx-auto">
       <h1 className="page-title mb-4">{t('blood.register.title')}</h1>
       <BloodDisclaimer />
+      <div className="mb-4"><EligibilityChecklist /></div>
       <form onSubmit={submit} className="card flex flex-col gap-3">
         {error && <div className="alert alert-error">{error}</div>}
         {done && <div className="alert alert-success">{done}</div>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { bloodApi, BloodDonor, formatDate, hospitalApi, Hospital } from '../api'
 import { BloodDisclaimer } from '../components/BloodDisclaimer'
+import EligibilityChecklist from '../components/EligibilityChecklist'
 import MapView, { MapMarker } from '../components/MapView'
 import EmptyState from '../components/EmptyState'
 import LoadError from '../components/LoadError'
@@ -87,7 +88,18 @@ export default function FindDonors() {
         <button className="btn btn-primary self-start" disabled={busy}>{busy ? t('blood.find.searching') : t('common.search')}</button>
       </form>
       {error && <div className="mb-4"><LoadError message={error} onRetry={() => search()} /></div>}
-      {busy && <div className="space-y-2 mb-4" role="status" aria-label={t('blood.find.searching')}><div className="skeleton h-16" /><div className="skeleton h-16" /></div>}
+      {busy && (
+        // Skeleton rows match the loaded donor cards (name row + meta line),
+        // so the list doesn't jump when results arrive.
+        <div className="space-y-2 mb-4" role="status" aria-label={t('blood.find.searching')}>
+          {[0, 1].map((i) => (
+            <div key={i} className="card">
+              <div className="skeleton h-6 w-1/2 mb-2" />
+              <div className="skeleton h-4 w-3/4" />
+            </div>
+          ))}
+        </div>
+      )}
       {results === null && !busy && !error && (
         <EmptyState title={t('blood.find.hint')} />
       )}
@@ -124,6 +136,23 @@ export default function FindDonors() {
           )}
         </>
       )}
+      {/* Donor eligibility + donation tips — fills the empty area below the
+          search on short pages. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+        <EligibilityChecklist />
+        <div className="card">
+          <h2 className="font-semibold text-gray-900">{t('blood.tips.title')}</h2>
+          <ul className="mt-3 space-y-2 text-sm text-gray-700">
+            {[t('blood.tips.eat'), t('blood.tips.water'), t('blood.tips.rest'), t('blood.tips.id')].map((tip) => (
+              <li key={tip} className="flex gap-2 items-start">
+                <span className="text-brand-700 font-bold shrink-0" aria-hidden="true">•</span>
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+          <Link to="/blood/register" className="btn btn-primary btn-sm mt-4">{t('blood.registerDonor')}</Link>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { useAuth } from './auth'
+import { useLang } from './i18n'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -43,6 +44,7 @@ function Protected({ children }: { children: JSX.Element }) {
 }
 
 export default function App() {
+  const { t } = useLang()
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -83,7 +85,7 @@ export default function App() {
         <Route path="/chat/:id" element={<Protected><ChatRoom /></Protected>} />
         <Route path="/admin" element={<Protected><Admin /></Protected>} />
         <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
-        <Route path="*" element={<div className="card"><h1 className="section-title">Page not found</h1><p className="text-sm text-gray-500">The page you asked for does not exist.</p></div>} />
+        <Route path="*" element={<div className="card"><h1 className="section-title">{t('common.pageNotFound')}</h1><p className="text-sm text-gray-500">{t('common.pageNotFoundBody')}</p></div>} />
       </Route>
     </Routes>
   )

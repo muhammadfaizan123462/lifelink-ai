@@ -184,7 +184,9 @@ function RedFlagTriage() {
         <a className="btn btn-primary btn-sm" href="tel:1122">
           {t('disease.redFlagCall')}
         </a>
-        <span className="text-sm">{t('disease.redFlagAlso')}</span>
+        <a href="tel:115" className="text-sm font-semibold">
+          {t('disease.redFlagAlso')}
+        </a>
       </div>
     </div>
   )
@@ -816,12 +818,20 @@ export default function Disease() {
   return (
     <div>
       {loading ? (
-        <div className="page-head">
-          <div>
-            <div className="skeleton h-7 w-52 mb-2" />
-            <div className="skeleton h-4 w-80 max-w-full" />
+        // Header skeleton matches the loaded PageHeader (title + subtitle),
+        // and the tab buttons are reserved too, so nothing shifts on load.
+        <>
+          <div className="page-head">
+            <div>
+              <div className="skeleton h-8 w-52 mb-2" />
+              <div className="skeleton h-4 w-80 max-w-full" />
+            </div>
           </div>
-        </div>
+          <div className="flex gap-2 mb-5" aria-hidden="true">
+            <div className="skeleton h-10 w-40 rounded-lg" />
+            <div className="skeleton h-10 w-40 rounded-lg" />
+          </div>
+        </>
       ) : (
         <PageHeader
           title={t('disease.title')}
@@ -839,12 +849,16 @@ export default function Disease() {
         </div>
       )}
       {loading ? (
+        // Skeleton cards match the loaded model cards (badge row + title +
+        // description + button), so the grid doesn't jump when data arrives.
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Loading">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="card">
+            <div key={i} className="card flex flex-col min-h-[200px]">
+              <div className="skeleton h-5 w-24 mb-3" />
               <div className="skeleton h-5 w-2/3 mb-3" />
               <div className="skeleton h-4 w-full mb-2" />
-              <div className="skeleton h-4 w-1/2" />
+              <div className="skeleton h-4 w-1/2 mb-4" />
+              <div className="skeleton h-8 w-28 mt-auto rounded-lg" />
             </div>
           ))}
         </div>

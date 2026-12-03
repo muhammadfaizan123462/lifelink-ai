@@ -126,7 +126,17 @@ export default function Home() {
         <Link to="/campaigns" className="text-sm shrink-0">{t('home.campaigns.viewAll')}</Link>
       </div>
       {loadingCampaigns ? (
-        <div className="space-y-2 mb-8" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+        // Skeleton cards match the loaded campaign cards (title + meta +
+        // volunteers line), so the section doesn't jump when data arrives.
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8" role="status" aria-label={t('common.loading')}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card">
+              <div className="skeleton h-5 w-2/3 mb-3" />
+              <div className="skeleton h-4 w-full mb-2" />
+              <div className="skeleton h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
       ) : campaignsError ? (
         <div className="mb-8"><LoadError message={campaignsError} onRetry={loadCampaigns} /></div>
       ) : campaigns && campaigns.length > 0 ? (

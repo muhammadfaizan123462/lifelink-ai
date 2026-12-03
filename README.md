@@ -81,6 +81,46 @@ All hospital/donor/patient records are **fictional sample data shown for demonst
   /blood/donors redirects to /blood/find. API requests time out after
   10s and surface a retryable error (`LoadError`).
 
+## UI — Round 2 polish (Dec 2026)
+
+- Skeleton flash reduced: loading skeletons now match the loaded card
+  dimensions (Home stat cards + campaigns, Disease model cards + tab
+  buttons, Emergency/Profile lists, BloodHome/FindDonors lists,
+  HealthLab screener cards, HospitalDetails blood inventory). Loading
+  states are kept; no fake instant data.
+- Emergency page: quick-contact cards (Rescue 1122 `tel:1122`, Edhi 115
+  `tel:115`, nearby hospitals) + a "while you wait" note fill the space
+  below the form. Find Donors: donor eligibility checklist + donation
+  tips. BloodHome has a bottom eligibility pointer. Other main pages
+  were swept and already fill their space with content or proper empty
+  states.
+- Donor eligibility checklist (Register Donor + Find Donors, Urdu +
+  English): age, weight, last-donation gap, feeling well, health
+  conditions, medicines, recent surgery/tattoo/piercing, pregnancy —
+  with a "not sure? ask the hospital" note. A guide only, never medical
+  clearance.
+- Blood request details: WhatsApp share (`https://wa.me/?text=…`,
+  URL-encoded; message carries only blood group, units, hospital, city
+  and request reference — never personal details) + a Rescue 1122
+  click-to-call button.
+- Click-to-call: every 1122/115 mention is a `tel:` link — Emergency
+  notice + quick contacts, Disease red-flag triage (1122 + 115),
+  footer, blood request details, hospital phone + emergency phone.
+- PWA basics: `manifest.webmanifest` (crimson #991B1B, icons generated
+  from the droplet logo), minimal service worker caching the app shell +
+  `/offline.html` (emergency numbers only — no claim of full offline
+  functionality), registered in production builds only. FastAPI serves
+  `/manifest.webmanifest`, `/sw.js` and `/offline.html` with explicit
+  routes (the SPA fallback would otherwise return index.html).
+- Icons: `lucide-react` installed; HealthLab screener category icons are
+  Lucide components (Activity, HeartPulse, Wind, Package, Biohazard,
+  Smile) in one stroke style. No other icon changes.
+- Onboarding: first-visit-only 3-step walkthrough (what LifeLink does,
+  how blood requests work, demo data), skippable, dismissal persisted
+  in localStorage (`lifelink_onboarded`).
+- New bundle: `index-BRYjk7zw.js` (tsc clean, build passes, pytest
+  50/50). Live-browser visual check still pending.
+
 ## Run it
 
 ```bash

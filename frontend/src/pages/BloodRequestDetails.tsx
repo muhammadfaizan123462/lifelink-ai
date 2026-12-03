@@ -59,6 +59,17 @@ export default function BloodRequestDetails() {
   const isOwner = user && req && (user.id === (req as unknown as { requester_id?: number }).requester_id)
   const canClose = isOwner || user?.role === 'admin' || user?.role === 'hospital_staff'
   const unitsLabel = t(req.units === 1 ? 'auth.unit' : 'auth.units', { count: req.units })
+  // WhatsApp share: prefilled message carries only the blood group, units,
+  // hospital, city and request reference — never a phone number or personal
+  // details. wa.me with a URL-encoded text param.
+  const shareText = t('auth.shareMessage', {
+    group: req.blood_group,
+    units: req.units,
+    hospital: req.hospital_name || '—',
+    city: req.city,
+    id: req.id,
+  })
+  const shareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`
 
   return (
     <div>
@@ -80,6 +91,12 @@ export default function BloodRequestDetails() {
           <div><span className="text-gray-500">{t('auth.requiredBy')}: </span>{req.required_at ? formatDateTime(req.required_at) : '—'}</div>
           <div><span className="text-gray-500">{t('auth.created')}: </span>{req.created_at ? formatDateTime(req.created_at) : '—'}</div>
         </dl>
+        <div className="mt-4 flex gap-2 flex-wrap items-center">
+          <a className="btn btn-primary btn-sm" href={shareUrl} target="_blank" rel="noreferrer">{t('auth.shareWhatsapp')}</a>
+          <a className="btn btn-outline btn-sm" href="tel:1122">{t('common.callRescue')}</a>
+        </div>
+        <p className="text-xs text-gray-500 mt-2">{t('auth.shareNote')}</p>
+        <p className="text-xs text-gray-500 mt-1">{t('auth.emergencyCallNote')}</p>
       </div>
 
       <h2 className="text-lg font-bold tracking-tight mb-2">{t('auth.statusTimeline')}</h2>
