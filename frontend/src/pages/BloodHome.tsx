@@ -95,6 +95,13 @@ export default function BloodHome() {
         }
       />
       <BloodDisclaimer />
+      {/* Blood donation hub links — everything blood lives on this screen:
+          drives and the blood community, next to requests / register / find. */}
+      <div className="card mb-4 flex gap-2 flex-wrap items-center">
+        <span className="text-sm font-semibold text-gray-900">{t('blood.moreInBlood')}</span>
+        <Link to="/drives" className="btn btn-outline btn-sm">{t('phase2.services.drives')}</Link>
+        <Link to="/community/blood" className="btn btn-outline btn-sm">{t('nav.bloodCommunity')}</Link>
+      </div>
       {error ? (
         <LoadError message={error} onRetry={load} />
       ) : (

@@ -12,6 +12,7 @@ import Onboarding from './Onboarding'
 const PRIMARY = [
   { to: '/', key: 'nav.home' },
   { to: '/blood', key: 'nav.blood' },
+  { to: '/organ', key: 'nav.organ' },
   { to: '/hospitals', key: 'nav.hospitals' },
   { to: '/emergency', key: 'nav.emergency', emergency: true },
   { to: '/community', key: 'nav.community' },
@@ -38,13 +39,13 @@ const SERVICES_NAV = [
   { to: '/maternal', key: 'phase2.services.maternal' },
   { to: '/elderly', key: 'phase2.services.elderly' },
 ]
-// Everything else lives in the "More" dropdown.
+// Everything else lives in the "More" dropdown. (Organ Donation is a top-level
+// nav item now, not here — blood and organ donation each have their own place.)
 const MORE_NAV = [
   { to: '/community/blood', key: 'nav.bloodCommunity' },
   { to: '/community/organ', key: 'nav.organCommunity' },
   { to: '/campaigns', key: 'nav.campaigns' },
   { to: '/marketplace', key: 'nav.marketplace' },
-  { to: '/organ', key: 'nav.organ' },
   { to: '/chat', key: 'nav.chat' },
 ]
 
@@ -146,9 +147,12 @@ export default function Layout() {
       : []),
     ...(isModerator ? [{ to: '/admin/moderation', key: 'nav.moderation' }] : []),
   ]
-  // Mobile "More" sheet: everything not on the bottom tab bar.
+  // Mobile "More" sheet: everything not on the bottom tab bar. Organ is a
+  // top-level desktop nav item, so it is listed here explicitly (like
+  // Community) — otherwise it would vanish from the sheet on phones.
   const sheetLinks = [
     { to: '/community', key: 'nav.community' },
+    { to: '/organ', key: 'nav.organ' },
     ...HEALTH_NAV,
     ...SERVICES_NAV,
     ...moreLinks,

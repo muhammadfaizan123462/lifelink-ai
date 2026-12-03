@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { organApi, formatDate, formatDateTime, OrganConsent, OrganInfo, Institution } from '../api'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/Badge'
@@ -118,6 +119,12 @@ export default function Organ() {
       {msg && <div className="alert alert-success mb-3">{msg}</div>}
       <div className="alert alert-info mb-4">
         <strong>{t('organ.noMoneyTitle')}</strong> {t('organ.noMoneyBody')}
+      </div>
+      {/* Organ donation hub link — everything organ lives on this screen:
+          the organ community, next to the info and registration below. */}
+      <div className="card mb-4 flex gap-2 flex-wrap items-center">
+        <span className="text-sm font-semibold text-gray-900">{t('organ.moreInOrgan')}</span>
+        <Link to="/community/organ" className="btn btn-outline btn-sm">{t('nav.organCommunity')}</Link>
       </div>
 
       {/* ---- (1) Understand organ donation ---- */}

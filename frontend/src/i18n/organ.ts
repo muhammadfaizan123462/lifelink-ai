@@ -3,6 +3,7 @@
 // and still needs a native-speaker check.
 export const organEn: Record<string, string> = {
   'organ.title': 'Organ Donation',
+  'organ.moreInOrgan': 'More in organ donation:',
   'organ.sub':
     'LifeLink AI only records your interest and refers you to an authorized transplant institution. It does not match donors and recipients — matching is done only by authorized institutions.',
   'organ.noMoneyTitle': 'No money is ever involved.',
@@ -76,6 +77,7 @@ export const organEn: Record<string, string> = {
 
 export const organUr: Record<string, string> = {
   'organ.title': 'اعضاء کا عطیہ',
+  'organ.moreInOrgan': 'اعضاء کے عطیے میں مزید:',
   'organ.sub':
     'لائف لنک اے آئی صرف آپ کی دلچسپی درج کرتا ہے اور آپ کو منظور شدہ ٹرانسپلانٹ ادارے کی طرف بھیجتا ہے۔ یہ ڈونر اور وصول کنندہ کو نہیں ملاتا — یہ کام صرف منظور شدہ ادارے کرتے ہیں۔',
   'organ.noMoneyTitle': 'اس میں کبھی پیسے کا لین دین نہیں ہوتا۔',

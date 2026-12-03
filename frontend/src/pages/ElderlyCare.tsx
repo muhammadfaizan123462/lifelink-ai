@@ -116,7 +116,11 @@ export default function ElderlyCare() {
           {!user && <p className="text-sm text-gray-500 mt-2">{t('phase2.common.signInRequired')}</p>}
         </div>
       )}
-      {caregivers.length === 0 ? (
+      {/* Gated on loading: the caregiver list is empty until the fetch
+          resolves, and the empty state must not flash first. */}
+      {loading ? (
+        <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /></div>
+      ) : caregivers.length === 0 ? (
         <EmptyState title={t('phase2.elderly.caregiversEmpty')} />
       ) : (
         <div className="space-y-2 mb-6">

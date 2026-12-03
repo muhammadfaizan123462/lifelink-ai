@@ -3,6 +3,7 @@
 // and still needs a native-speaker check.
 export const bloodEn: Record<string, string> = {
   'blood.title': 'Blood Donation',
+  'blood.moreInBlood': 'More in blood donation:',
   'blood.sub':
     'Donors and patients, connected through hospitals — never directly with private contact details.',
   'blood.requestBlood': 'Request Blood',
@@ -128,6 +129,7 @@ export const bloodEn: Record<string, string> = {
 
 export const bloodUr: Record<string, string> = {
   'blood.title': 'خون کا عطیہ',
+  'blood.moreInBlood': 'خون کے عطیے میں مزید:',
   'blood.sub': 'ڈونر اور مریض، ہسپتالوں کے ذریعے جڑے ہوئے — نجی رابطہ تفصیلات براہ راست کبھی نہیں۔',
   'blood.requestBlood': 'خون کی درخواست کریں',
   'blood.registerDonor': 'ڈونر کے طور پر رجسٹر کریں',

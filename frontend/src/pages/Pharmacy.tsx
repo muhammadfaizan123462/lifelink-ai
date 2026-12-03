@@ -99,7 +99,11 @@ export default function PharmacyPage() {
         placeholder={t('phase2.medicine.searchPlaceholder')}
         aria-label={t('phase2.medicine.search')}
       />
-      {meds.length === 0 ? (
+      {/* Gated on loading: the unfiltered medicine list is empty until the
+          fetch resolves, and the empty state must not flash first. */}
+      {loading ? (
+        <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+      ) : meds.length === 0 ? (
         <EmptyState title={t('phase2.medicine.empty')} />
       ) : (
         <div className="space-y-2">
