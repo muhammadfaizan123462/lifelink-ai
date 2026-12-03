@@ -90,11 +90,12 @@ export default function Notifications() {
           {prefsMsg && <p className="text-sm text-green-700 mt-2">{prefsMsg}</p>}
         </div>
       )}
-      {notifs.length > 0 && (
-        <div className="mb-3 flex justify-end">
-          <button className="btn btn-outline btn-sm" onClick={markAllRead}>{t('phase1.notif.markAllRead')}</button>
-        </div>
-      )}
+      {/* Always visible (disabled when nothing is unread) so the control is
+          discoverable even when the list is empty — it used to render only
+          when notifications existed, which read as a missing feature. */}
+      <div className="mb-3 flex justify-end">
+        <button className="btn btn-outline btn-sm" onClick={markAllRead} disabled={notifs.filter((n) => !n.is_read).length === 0}>{t('phase1.notif.markAllRead')}</button>
+      </div>
       {loading ? (
         <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : notifs.length === 0 ? (

@@ -290,7 +290,7 @@ export default function Admin() {
             </div>
 
             <div className="card">
-              <h3 className="font-semibold mb-2">Pending verifications ({pending.length})</h3>
+              <h3 className="font-semibold mb-2">Pending verifications — donors, hospitals &amp; organisations ({pending.length})</h3>
               {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : pending.length === 0 ? <p className="text-sm text-gray-500">Nothing pending verification.</p> : (
                 <ul className="space-y-2 text-sm">
                   {pending.slice(0, 5).map((v) => (
@@ -342,7 +342,7 @@ export default function Admin() {
             </div>
 
             <div className="card">
-              <h3 className="font-semibold mb-2">Moderation queue — open reports ({openReports.length})</h3>
+              <h3 className="font-semibold mb-2">Moderation queue — community reports ({openReports.length})</h3>
               {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : openReports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
                 <ul className="space-y-2 text-sm">
                   {openReports.slice(0, 5).map((r) => (
