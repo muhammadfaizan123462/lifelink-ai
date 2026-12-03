@@ -1,10 +1,10 @@
-export const BLOOD_DISCLAIMER =
-  'Compatibility testing is done by the hospital blood bank — this app never decides compatibility.'
+import { useLang } from '../i18n'
 
 export function BloodDisclaimer() {
+  const { t } = useLang()
   return (
     <div className="alert alert-warning mb-4">
-      {BLOOD_DISCLAIMER}
+      {t('blood.disclaimer')}
     </div>
   )
 }

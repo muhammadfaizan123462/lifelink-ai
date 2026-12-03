@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { communityApi, Community, CommunityGroup } from '../api'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
 
 const CATEGORIES = [
   'blood_donation', 'general_donations', 'medical_assistance', 'organ_donation_education',
@@ -9,6 +10,7 @@ const CATEGORIES = [
 ]
 
 export default function CreatePost() {
+  const { t } = useLang()
   const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -21,6 +23,12 @@ export default function CreatePost() {
   const [groupId, setGroupId] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const categoryLabel = (c: string) => {
+    const key = `community.category.${c}`
+    const s = t(key)
+    return s === key ? c.replace(/_/g, ' ') : s
+  }
 
   // Default community: ?group= wins (the group's community), then
   // ?community=, then ?kind= (the national community of that kind),
@@ -65,40 +73,40 @@ export default function CreatePost() {
       })
       navigate(`/community/${post.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create post')
+      setError(err instanceof Error ? err.message : t('community.createFailed'))
     } finally {
       setBusy(false)
     }
   }
 
-  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
-  if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to create a post.</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+  if (!user) return <p className="text-sm text-gray-600">{t('community.createLoginBefore')} <a href="/login">{t('community.createLoginLink')}</a> {t('community.createLoginAfter')}</p>
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="page-title mb-4">Create a Post</h1>
-      <p className="alert alert-info mb-3">Posts that make medical claims (doctor, cure, guarantee, treatment) are automatically held for review.</p>
+      <h1 className="page-title mb-4">{t('community.createTitle')}</h1>
+      <p className="alert alert-info mb-3">{t('community.createReviewNote')}</p>
       <form onSubmit={submit} className="card flex flex-col gap-3">
         {error && <div className="alert alert-error">{error}</div>}
-        <div><label className="label">Title</label><input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <div><label className="label">Community</label>
+        <div><label className="label">{t('community.createTitleLabel')}</label><input className="input" required value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <div><label className="label">{t('community.createCommunityLabel')}</label>
           <select className="input" value={communityId} onChange={(e) => { setCommunityId(e.target.value); setGroupId('') }}>
             {communities.map((c) => <option key={c.id} value={c.id}>{c.name}{c.city ? ` — ${c.city}` : ''}</option>)}
           </select>
         </div>
-        <div><label className="label">Group (optional)</label>
+        <div><label className="label">{t('community.createGroupLabel')}</label>
           <select className="input" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            <option value="">No group — post to the community</option>
+            <option value="">{t('community.createNoGroup')}</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </div>
-        <div><label className="label">Category</label>
+        <div><label className="label">{t('community.createCategoryLabel')}</label>
           <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
+            {CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
           </select>
         </div>
-        <div><label className="label">Body</label><textarea className="input" rows={6} required value={body} onChange={(e) => setBody(e.target.value)} /></div>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Posting…' : 'Publish post'}</button>
+        <div><label className="label">{t('community.createBodyLabel')}</label><textarea className="input" rows={6} required value={body} onChange={(e) => setBody(e.target.value)} /></div>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('community.createPosting') : t('community.createPublish')}</button>
       </form>
     </div>
   )

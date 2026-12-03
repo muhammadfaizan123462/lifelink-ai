@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
 
 export default function Login() {
   const { login } = useAuth()
+  const { t } = useLang()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,7 +20,7 @@ export default function Login() {
       await login(email, password)
       navigate('/')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError(err instanceof Error ? err.message : t('auth.loginFailed'))
     } finally {
       setBusy(false)
     }
@@ -26,20 +28,20 @@ export default function Login() {
 
   return (
     <div className="max-w-md mx-auto">
-      <h1 className="page-title mb-4">Log in</h1>
+      <h1 className="page-title mb-4">{t('auth.loginPageTitle')}</h1>
       <form onSubmit={submit} className="card flex flex-col gap-3">
         {error && <div className="alert alert-error">{error}</div>}
         <div>
-          <label className="label">Email</label>
+          <label className="label">{t('auth.email')}</label>
           <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div>
-          <label className="label">Password</label>
+          <label className="label">{t('auth.password')}</label>
           <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('auth.loggingIn') : t('auth.login')}</button>
         <p className="text-sm text-gray-500">
-          No account? <Link to="/register">Register</Link>
+          {t('auth.noAccount')} <Link to="/register">{t('auth.register')}</Link>
         </p>
       </form>
     </div>

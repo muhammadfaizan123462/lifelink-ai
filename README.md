@@ -55,6 +55,32 @@ All hospital/donor/patient records are **fictional sample data shown for demonst
   by FastAPI at `/`. API under `/api`, WebSocket at `/ws/notifications`.
 - Tests: pytest + TestClient, temp DB per test (real DB never touched).
 
+## UI — Urdu-first redesign (Dec 2026)
+
+- Public UI is Urdu-first with an English toggle (اردو / English) in the
+  header, persisted in localStorage; Urdu sets `<html dir="rtl">`.
+  Fonts: Noto Nastaliq Urdu (headings) + Noto Naskh Arabic (body).
+- Strings live in `frontend/src/i18n/<domain>.ts` (one dict per domain,
+  `<domain>En` + `<domain>Ur`, keys namespaced like `home.hero.title`).
+  `frontend/src/i18n/index.tsx` merges them and provides `useLang()` /
+  `t(key, vars)` with English fallback. Add a key to BOTH dicts; admin
+  pages stay English-first (`i18n/admin.ts` is intentionally empty).
+  All Urdu strings are agent-written and still need a native-speaker check.
+- Layout: desktop nav with "More" menu + mobile bottom tab bar (Home,
+  Blood, Emergency, Hospitals, More); a visible amber demo-data ribbon
+  labels all sample figures. Login page shows NO demo credentials (they
+  stay documented in this README only); demo login itself still works.
+- Design tokens in `frontend/src/index.css`: clinical crimson #991B1B,
+  soft rose #FEE2E2, warm cream #FFF7ED, medical green #ECFDF5,
+  background #F8FAFC, text #1E293B; content max-width ~1200–1320px.
+- Key flows: Emergency is a 3-step form (need → where → contact) with a
+  permanent Rescue 1122 / Edhi 115 notice; Disease starts with red-flag
+  triage, then staged symptom search → body-system categories → chips;
+  Organ has three sections (understand / register interest / authorized
+  institutions) with Sadqa explained as charity, never payment;
+  /blood/donors redirects to /blood/find. API requests time out after
+  10s and surface a retryable error (`LoadError`).
+
 ## Run it
 
 ```bash
@@ -76,8 +102,8 @@ cp -r dist/* ../backend/static/   # FastAPI serves it at /
 ```bash
 cd ~/workspace/lifelink/backend
 .venv/bin/python -m pytest tests/ -q
-# 9 passed — Journeys A–F + auth/roles + contact-privacy/inventory checks
-# + notifications endpoints. (~60s; bcrypt seeding per fresh temp DB.)
+# 50 passed (journeys, disease ML, organ/community, counts), 102 warnings.
+# (~6.5 min; bcrypt seeding per fresh temp DB.)
 ```
 
 Acceptance journeys verified end-to-end (API level): A blood request O+

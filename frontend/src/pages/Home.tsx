@@ -1,78 +1,160 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StatCard from '../components/StatCard'
-import { bloodApi, healthLabApi, hospitalApi } from '../api'
+import LoadError from '../components/LoadError'
+import { bloodApi, communityApi, healthLabApi, hospitalApi, formatDate, Campaign } from '../api'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
+
+const ACTIONS = [
+  { to: '/blood', titleKey: 'home.actions.findBlood.title', descKey: 'home.actions.findBlood.desc' },
+  { to: '/blood/register', titleKey: 'home.actions.becomeDonor.title', descKey: 'home.actions.becomeDonor.desc' },
+  { to: '/hospitals', titleKey: 'home.actions.findHospital.title', descKey: 'home.actions.findHospital.desc' },
+  { to: '/health-lab', titleKey: 'home.actions.screening.title', descKey: 'home.actions.screening.desc' },
+] as const
+
+const STEPS = [
+  { n: 1, titleKey: 'home.how.step1.title', descKey: 'home.how.step1.desc' },
+  { n: 2, titleKey: 'home.how.step2.title', descKey: 'home.how.step2.desc' },
+  { n: 3, titleKey: 'home.how.step3.title', descKey: 'home.how.step3.desc' },
+] as const
 
 export default function Home() {
+  const { t } = useLang()
   const { user, loading: authLoading } = useAuth()
   const [openRequests, setOpenRequests] = useState<number | null>(null)
   const [hospitals, setHospitals] = useState<number | null>(null)
   const [screeners, setScreeners] = useState<number | null>(null)
-  const [loadingRequests, setLoadingRequests] = useState(true)
-  const [loadingHospitals, setLoadingHospitals] = useState(true)
-  const [loadingScreeners, setLoadingScreeners] = useState(true)
+  const [countsError, setCountsError] = useState('')
+  const [loadingCounts, setLoadingCounts] = useState(true)
+  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
+  const [campaignsError, setCampaignsError] = useState('')
+  const [loadingCampaigns, setLoadingCampaigns] = useState(true)
 
-  useEffect(() => {
-    bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)).catch(() => setOpenRequests(null)).finally(() => setLoadingRequests(false))
-    hospitalApi.list({}).then((h) => setHospitals(h.length)).catch(() => setHospitals(null)).finally(() => setLoadingHospitals(false))
-    healthLabApi.screeners().then((s) => setScreeners(s.length)).catch(() => setScreeners(null)).finally(() => setLoadingScreeners(false))
-  }, [])
+  const loadCounts = () => {
+    setCountsError('')
+    setLoadingCounts(true)
+    Promise.all([
+      bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)),
+      hospitalApi.list({}).then((h) => setHospitals(h.length)),
+      healthLabApi.screeners().then((s) => setScreeners(s.length)),
+    ])
+      .catch((e) => setCountsError(e instanceof Error ? e.message : t('common.loadError')))
+      .finally(() => setLoadingCounts(false))
+  }
 
-  const MODULES = [
-    { to: '/blood', title: 'Blood Donation', desc: 'Find donors, request blood, and register as a donor.' },
-    { to: '/hospitals', title: 'Hospitals', desc: 'Find verified hospitals, blood banks, and supplies near you.' },
-    { to: '/emergency', title: 'Emergency Assistance', desc: 'Request urgent help for blood, oxygen, or supplies.' },
-    { to: '/community/blood', title: 'Blood Community', desc: 'Blood donation posts, city communities and groups.' },
-    { to: '/community/organ', title: 'Organ Community', desc: 'Organ donation posts, support groups and verified transplant information.' },
-    { to: '/health-lab', title: 'AI Health Lab', desc: `${screeners === null ? 'Preliminary health screeners' : `${screeners} preliminary health screeners`} — questionnaire-based, not a diagnosis.` },
-    { to: '/disease', title: 'Disease Prediction', desc: 'ML disease risk estimates and a symptom checker — preliminary only, not a diagnosis.' },
-    { to: '/marketplace', title: 'Marketplace', desc: 'Donate or request wheelchairs, oxygen, and medical equipment.' },
-    { to: '/organ', title: 'Organ Donation', desc: 'Register interest and find authorized referral institutions.' },
-    { to: '/chat', title: 'Chat', desc: 'Message donors, hospitals, and organizations directly.' },
-  ]
+  const loadCampaigns = () => {
+    setCampaignsError('')
+    setLoadingCampaigns(true)
+    communityApi
+      .listCampaigns()
+      .then((c) => setCampaigns(c.slice(0, 3)))
+      .catch((e) => setCampaignsError(e instanceof Error ? e.message : t('common.loadError')))
+      .finally(() => setLoadingCampaigns(false))
+  }
+
+  useEffect(loadCounts, [])
+  useEffect(loadCampaigns, [])
+
+  const screeningDesc =
+    screeners === null ? t('home.actions.screening.descFallback') : t('home.actions.screening.desc', { count: screeners })
 
   return (
     <div>
-      <div className="hero mb-6">
-        <div className="eyebrow !text-red-200 mb-2">Peshawar · Blood donation network</div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">LifeLink AI</h1>
-        <p className="hero-sub mt-3 max-w-2xl text-base leading-relaxed">
-          Blood donation, hospitals, and community support for Peshawar — connecting donors, patients,
-          hospitals, and volunteers in one place.
-        </p>
+      {/* Compact hero — no oversized crimson banner. */}
+      <div className="card mb-6">
+        <div className="eyebrow mb-2">{t('home.hero.eyebrow')}</div>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900">{t('home.hero.title')}</h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-gray-600">{t('home.hero.purpose')}</p>
         <div className="mt-6 flex gap-3 flex-wrap">
-          <Link to="/blood/request" className="btn btn-light w-full sm:w-auto">Request Blood</Link>
-          <Link to="/blood/register" className="btn btn-outline-light w-full sm:w-auto">Become a Donor</Link>
-          <Link to="/emergency" className="btn btn-outline-light w-full sm:w-auto">Emergency Help</Link>
+          <Link to="/blood" className="btn btn-primary w-full sm:w-auto">{t('home.hero.findBlood')}</Link>
+          <Link to="/blood/register" className="btn btn-secondary w-full sm:w-auto">{t('home.hero.becomeDonor')}</Link>
+          <Link to="/emergency" className="btn btn-outline w-full sm:w-auto">{t('home.hero.emergencyHelp')}</Link>
         </div>
-        <p className="hero-note mt-6 text-xs leading-5">Listed hospitals and donors are sample data shown for demonstration. LifeLink AI is not an emergency service.</p>
+        <p className="text-xs leading-5 text-gray-500 mt-6">{t('common.demoDataNote')}</p>
+        <p className="text-xs leading-5 text-gray-500 mt-1">{t('common.notEmergency')}</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <StatCard label="Open blood requests" value={openRequests === null ? '—' : openRequests} sub="Live count from the API" loading={loadingRequests} />
-        <StatCard label="Hospitals listed" value={hospitals === null ? '—' : hospitals} sub="Live count from the API" loading={loadingHospitals} />
-        <StatCard label="Health screeners" value={screeners === null ? '—' : screeners} sub="Questionnaire-based, preliminary only" loading={loadingScreeners} />
-      </div>
+      {/* Trust indicators — real API counts only, labelled as demo data. */}
+      {countsError ? (
+        <div className="mb-8"><LoadError message={countsError} onRetry={loadCounts} /></div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+          <StatCard label={t('home.trust.openRequests')} value={openRequests === null ? '—' : openRequests} sub={t('home.trust.demoSub')} loading={loadingCounts} />
+          <StatCard label={t('home.trust.hospitals')} value={hospitals === null ? '—' : hospitals} sub={t('home.trust.demoSub')} loading={loadingCounts} />
+          <StatCard label={t('home.trust.screeners')} value={screeners === null ? '—' : screeners} sub={t('home.trust.screenersSub')} loading={loadingCounts} />
+        </div>
+      )}
 
-      <h2 className="section-title mb-4">What you can do here</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {MODULES.map((m) => (
+      <h2 className="section-title mb-4">{t('home.actions.title')}</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {ACTIONS.map((m) => (
           <Link key={m.to} to={m.to} className="card card-link block no-underline group">
             <div className="flex items-start justify-between gap-2">
-              <div className="font-semibold text-gray-900">{m.title}</div>
+              <div className="font-semibold text-gray-900">{t(m.titleKey)}</div>
               <span className="text-brand-600 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
             </div>
-            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{m.desc}</p>
+            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">
+              {m.descKey === 'home.actions.screening.desc' ? screeningDesc : t(m.descKey)}
+            </p>
           </Link>
         ))}
       </div>
 
+      {/* Organ donation education */}
+      <div className="card identity-organ mb-8">
+        <div className="font-semibold text-gray-900 identity-title">{t('home.organ.title')}</div>
+        <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{t('home.organ.desc')}</p>
+        <Link to="/organ" className="btn btn-outline mt-4">{t('home.organ.link')}</Link>
+      </div>
+
+      {/* How LifeLink AI works — 3 steps, no invented claims. */}
+      <h2 className="section-title mb-4">{t('home.how.title')}</h2>
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 list-none p-0 m-0">
+        {STEPS.map((s) => (
+          <li key={s.n} className="card">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-800 font-bold" aria-hidden="true">{s.n}</span>
+            <div className="font-semibold text-gray-900 mt-2">{t(s.titleKey)}</div>
+            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{t(s.descKey)}</p>
+          </li>
+        ))}
+      </ol>
+
+      {/* Featured campaigns — real records only, up to 3. */}
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h2 className="section-title">{t('home.campaigns.title')}</h2>
+        <Link to="/campaigns" className="text-sm shrink-0">{t('home.campaigns.viewAll')}</Link>
+      </div>
+      {loadingCampaigns ? (
+        <div className="space-y-2 mb-8" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+      ) : campaignsError ? (
+        <div className="mb-8"><LoadError message={campaignsError} onRetry={loadCampaigns} /></div>
+      ) : campaigns && campaigns.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          {campaigns.map((c) => (
+            <div key={c.id} className="card">
+              <div className="font-semibold text-gray-900">{c.title}</div>
+              <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">
+                {[c.org_name, c.city].filter(Boolean).join(' · ')}
+                {c.start_date ? ` · ${formatDate(c.start_date)}${c.end_date ? ` – ${formatDate(c.end_date)}` : ''}` : ''}
+              </p>
+              {c.volunteers_needed !== undefined && c.volunteers_needed !== null && (
+                <p className="text-sm text-gray-500 mt-1">{t('home.campaigns.volunteers', { count: c.volunteers_needed })}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-gray-500 mb-8">{t('home.campaigns.empty')}</p>
+      )}
+
       {!authLoading && !user && (
         <div className="card mt-6">
           <p className="text-sm text-gray-600">
-            Create an account to request blood, donate, chat, and more.{' '}
-            <Link to="/register">Register</Link> or <Link to="/login">log in</Link> to continue.
+            {t('home.auth.text')}{' '}
+            {t('home.auth.before')}{' '}
+            <Link to="/register">{t('nav.register')}</Link> {t('home.auth.or')}{' '}
+            <Link to="/login">{t('nav.login')}</Link> {t('home.auth.after')}
           </p>
         </div>
       )}

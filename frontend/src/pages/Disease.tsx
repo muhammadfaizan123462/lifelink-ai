@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   diseaseApi,
-  plural,
   type DiseaseFeature,
   type DiseaseModel,
   type DiseasePredictResult,
@@ -10,7 +9,9 @@ import {
 } from '../api'
 import Badge from '../components/Badge'
 import EmptyState from '../components/EmptyState'
+import LoadError from '../components/LoadError'
 import PageHeader from '../components/PageHeader'
+import { useLang } from '../i18n'
 
 /** Test accuracy arrives as a fraction from the API — always format it, never hardcode a number. */
 function pct(x: number | null | undefined): string {
@@ -40,12 +41,104 @@ function findModelForDisease(disease: string, models: DiseaseModel[]): DiseaseMo
   })
 }
 
+// ---------------------------------------------------------------------------
+// Symptom categories (body systems). Every one of the 132 symptoms from the
+// API symptom model (backend/app/ml_models/symptoms.json) is assigned to
+// exactly one category by keyword, first match wins; anything unmatched falls
+// back to "general" so every symptom stays reachable. Verified against the
+// real list: general 31, skin 18, digestive 24, respiratory 12, heart 12,
+// neurological 16, muscles 11, urinary 8 = 132.
+// ---------------------------------------------------------------------------
+type SymptomCategoryId =
+  | 'general'
+  | 'skin'
+  | 'digestive'
+  | 'respiratory'
+  | 'heart'
+  | 'neuro'
+  | 'muscles'
+  | 'urinary'
+
+const SYMPTOM_CATEGORY_RULES: { id: SymptomCategoryId; keywords: string[] }[] = [
+  { id: 'urinary', keywords: ['urine', 'urination', 'micturition', 'bladder', 'polyuria'] },
+  {
+    id: 'digestive',
+    keywords: [
+      'stomach', 'abdom', 'belly', 'bowel', 'anal', 'anus', 'stool', 'diarrhoea',
+      'constipation', 'acidity', 'ulcer', 'tongue', 'appetite', 'hunger', 'nausea',
+      'vomit', 'indigestion', 'liver', 'yellowish_skin', 'yellowing_of_eyes', 'gases',
+    ],
+  },
+  {
+    id: 'skin',
+    keywords: [
+      'skin', 'itch', 'rash', 'nail', 'blister', 'pimple', 'blackhead', 'scurr',
+      'peel', 'sore_around_nose', 'crust', 'ooze', 'dusting', 'dischromic',
+      'red_spots', 'lips',
+    ],
+  },
+  {
+    id: 'respiratory',
+    keywords: ['cough', 'breath', 'sneez', 'throat', 'nose', 'sinus', 'congestion', 'phlegm', 'sputum'],
+  },
+  {
+    id: 'heart',
+    keywords: [
+      'heart', 'chest_pain', 'palpitat', 'vein', 'vessel', 'swollen_legs',
+      'swollen_extremeties', 'fluid_overload', 'cold_hands', 'bruis', 'painful_walking',
+    ],
+  },
+  {
+    id: 'neuro',
+    keywords: [
+      'headache', 'dizz', 'slurred_speech', 'spinning', 'balance', 'unsteadiness',
+      'weakness_of_one_body_side', 'weakness_in_limbs', 'smell', 'sensorium', 'coma',
+      'concentration', 'visual', 'vision', 'pain_behind_the_eyes', 'movement_stiffness',
+    ],
+  },
+  {
+    id: 'muscles',
+    keywords: ['joint', 'muscle', 'knee_pain', 'hip_joint_pain', 'stiff_neck', 'neck_pain', 'back_pain', 'cramp'],
+  },
+]
+
+function symptomCategory(s: string): SymptomCategoryId {
+  for (const rule of SYMPTOM_CATEGORY_RULES) {
+    if (rule.keywords.some((k) => s.includes(k))) return rule.id
+  }
+  return 'general'
+}
+
+const SYMPTOM_CATEGORY_ORDER: SymptomCategoryId[] = [
+  'general',
+  'skin',
+  'digestive',
+  'respiratory',
+  'heart',
+  'neuro',
+  'muscles',
+  'urinary',
+]
+
+/** Common symptoms offered as quick chips — only shown when present in the real list. */
+const QUICK_SYMPTOMS = ['high_fever', 'headache', 'cough', 'fatigue']
+
 function RiskBadge({ band }: { band: string }) {
+  const { t } = useLang()
   const tone = band === 'high' ? 'red' : band === 'moderate' ? 'amber' : 'green'
-  return <Badge tone={tone}>{band} risk</Badge>
+  const label =
+    band === 'high'
+      ? t('disease.riskHigh')
+      : band === 'moderate'
+        ? t('disease.riskModerate')
+        : band === 'low'
+          ? t('disease.riskLow')
+          : `${band} risk`
+  return <Badge tone={tone}>{label}</Badge>
 }
 
 function ProbBar({ value }: { value: number }) {
+  const { t } = useLang()
   const pctVal = Math.max(0, Math.min(100, value * 100))
   const color = value >= 0.67 ? '#dc2626' : value >= 0.34 ? '#d97706' : '#16a34a'
   return (
@@ -55,7 +148,7 @@ function ProbBar({ value }: { value: number }) {
       aria-valuenow={Math.round(pctVal)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={`Probability ${pctVal.toFixed(0)} percent`}
+      aria-label={t('disease.probabilityLabel', { n: pctVal.toFixed(0) })}
     >
       <div className="h-full rounded-full" style={{ width: `${pctVal}%`, backgroundColor: color }} />
     </div>
@@ -63,10 +156,11 @@ function ProbBar({ value }: { value: number }) {
 }
 
 function SourceLine({ source }: { source: string | null }) {
+  const { t } = useLang()
   if (!source) return null
   return (
     <p className="text-xs text-gray-500 mt-1 break-words">
-      Trained on:{' '}
+      {t('disease.trainedOn')}{' '}
       <a href={source} target="_blank" rel="noreferrer" className="break-all">
         {source}
       </a>
@@ -75,29 +169,69 @@ function SourceLine({ source }: { source: string | null }) {
 }
 
 function Disclaimer({ text }: { text?: string }) {
+  const { t } = useLang()
+  return <div className="alert alert-warning">{text || t('disease.disclaimerDefault')}</div>
+}
+
+/** Red-flag triage — shown first, above everything on the Symptoms tab. */
+function RedFlagTriage() {
+  const { t } = useLang()
   return (
-    <div className="alert alert-warning">
-      {text || 'Preliminary result only — not a diagnosis. Always consult a doctor for medical decisions.'}
+    <div className="alert alert-error mb-4" role="alert">
+      <p className="font-semibold">{t('disease.redFlagTitle')}</p>
+      <p className="mt-1">{t('disease.redFlagBody')}</p>
+      <div className="flex flex-wrap items-center gap-3 mt-3">
+        <a className="btn btn-primary btn-sm" href="tel:1122">
+          {t('disease.redFlagCall')}
+        </a>
+        <span className="text-sm">{t('disease.redFlagAlso')}</span>
+      </div>
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Disease Symptoms tab: searchable checklist of 132 symptoms -> top-5 ranking
+// Disease Symptoms tab: staged selection — big search, body-system categories,
+// large selectable chips — then a "Possible causes" ranking
 // ---------------------------------------------------------------------------
 function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptomEntry: DiseaseModel }) {
+  const { t } = useLang()
   const symptoms = symptomEntry.symptoms || []
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<'all' | SymptomCategoryId>('all')
   const [selected, setSelected] = useState<string[]>([])
+  const [consented, setConsented] = useState(false)
   const [result, setResult] = useState<SymptomPredictResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<SymptomCategoryId, number> = {
+      general: 0,
+      skin: 0,
+      digestive: 0,
+      respiratory: 0,
+      heart: 0,
+      neuro: 0,
+      muscles: 0,
+      urinary: 0,
+    }
+    for (const s of symptoms) counts[symptomCategory(s)] += 1
+    return counts
+  }, [symptoms])
+
+  const categoryLabel = (id: SymptomCategoryId): string => t(`disease.cat${id[0].toUpperCase()}${id.slice(1)}`)
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return symptoms
-    return symptoms.filter((s) => prettySymptom(s).toLowerCase().includes(q) || s.toLowerCase().includes(q))
-  }, [symptoms, query])
+    return symptoms.filter((s) => {
+      if (category !== 'all' && symptomCategory(s) !== category) return false
+      if (!q) return true
+      return prettySymptom(s).toLowerCase().includes(q) || s.toLowerCase().includes(q)
+    })
+  }, [symptoms, query, category])
+
+  const quickChips = QUICK_SYMPTOMS.filter((s) => symptoms.includes(s))
 
   const toggle = (s: string) => {
     setSelected((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]))
@@ -110,7 +244,7 @@ function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptom
     try {
       setResult(await diseaseApi.predictSymptoms(selected))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Prediction failed')
+      setError(err instanceof Error ? err.message : t('disease.predictionFailed'))
     } finally {
       setBusy(false)
     }
@@ -118,67 +252,141 @@ function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptom
 
   return (
     <div>
-      <p className="text-sm text-gray-600 mb-4">
-        Tick every symptom you have, then predict. The checker ranks the conditions that best match your
-        symptoms. It is a rough guide from a model trained on symptom templates — not a diagnosis.
-      </p>
+      <RedFlagTriage />
+      <p className="text-sm text-gray-600 mb-4">{t('disease.symptomsIntro')}</p>
+
+      {/* Stage 1 — big search + common-symptom quick chips */}
       <div className="card mb-4">
         <label className="label" htmlFor="symptom-search">
-          Search symptoms
+          {t('disease.searchLabel')}
         </label>
         <input
           id="symptom-search"
           className="input"
           type="search"
-          placeholder="Type to filter, e.g. cough"
+          placeholder={t('disease.searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="flex flex-wrap items-center gap-2 mt-3">
+        {quickChips.length > 0 && (
+          <div className="mt-3">
+            <span className="text-sm font-medium text-gray-700">{t('disease.commonSymptoms')}</span>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {quickChips.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className="chip-btn"
+                  aria-pressed={selected.includes(s)}
+                  onClick={() => toggle(s)}
+                >
+                  {prettySymptom(s)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Stage 2 — categories by body system */}
+        <div className="mt-5">
+          <span className="text-sm font-medium text-gray-700">{t('disease.categoryLabel')}</span>
+          <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label={t('disease.categoryLabel')}>
+            <button
+              type="button"
+              className="chip-btn"
+              aria-pressed={category === 'all'}
+              onClick={() => setCategory('all')}
+            >
+              {t('disease.catAll')} ({symptoms.length})
+            </button>
+            {SYMPTOM_CATEGORY_ORDER.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="chip-btn"
+                aria-pressed={category === id}
+                onClick={() => setCategory(id)}
+              >
+                {categoryLabel(id)} ({categoryCounts[id]})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Stage 3 — selection */}
+        <div className="flex flex-wrap items-center gap-2 mt-5">
           <span className="text-sm font-medium text-gray-700">
-            {plural(selected.length, 'symptom')} selected
+            {t('disease.selectedCount', { n: selected.length })}
           </span>
           {selected.length > 0 && (
             <button className="btn btn-ghost btn-sm" onClick={() => setSelected([])}>
-              Clear all
+              {t('disease.clearAll')}
             </button>
           )}
-          <span className="text-xs text-gray-500 ml-auto">
-            {filtered.length} of {symptoms.length} symptoms shown
+          <span className="text-xs text-gray-500 ms-auto">
+            {t('disease.shownCount', { shown: filtered.length, total: symptoms.length })}
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 mt-3 max-h-96 overflow-y-auto pr-1">
+        <div className="flex flex-wrap gap-2 mt-3 max-h-96 overflow-y-auto pr-1">
           {filtered.map((s) => (
-            <label key={s} className="flex items-center gap-2 text-sm text-gray-700 py-1.5 cursor-pointer">
-              <input type="checkbox" checked={selected.includes(s)} onChange={() => toggle(s)} />
-              <span>{prettySymptom(s)}</span>
-            </label>
+            <button
+              key={s}
+              type="button"
+              className="chip-btn"
+              aria-pressed={selected.includes(s)}
+              onClick={() => toggle(s)}
+            >
+              {prettySymptom(s)}
+            </button>
           ))}
           {filtered.length === 0 && (
-            <p className="text-sm text-gray-500 py-2">No symptoms match “{query}”.</p>
+            <p className="text-sm text-gray-500 py-2">{t('disease.noMatch', { q: query })}</p>
           )}
         </div>
-        <div className="mt-4">
-          <button className="btn btn-primary w-full sm:w-auto" disabled={busy || selected.length === 0} onClick={predict}>
-            {busy ? 'Predicting…' : `Predict${selected.length > 0 ? ` (${selected.length})` : ''}`}
+
+        <div className="mt-5">
+          <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={consented}
+              onChange={(e) => setConsented(e.target.checked)}
+            />
+            <span>{t('disease.consent')}</span>
+          </label>
+          <button
+            className="btn btn-primary w-full sm:w-auto mt-3"
+            disabled={busy || selected.length === 0 || !consented}
+            onClick={predict}
+          >
+            {busy ? t('disease.predicting') : `${t('disease.predict')}${selected.length > 0 ? ` (${selected.length})` : ''}`}
           </button>
           {selected.length === 0 && (
-            <p className="text-xs text-gray-500 mt-2">Select at least one symptom to predict.</p>
+            <p className="text-xs text-gray-500 mt-2">{t('disease.selectAtLeastOne')}</p>
+          )}
+          {selected.length > 0 && !consented && (
+            <p className="text-xs text-gray-500 mt-2">{t('disease.consentRequired')}</p>
           )}
         </div>
       </div>
 
-      {error && <div className="alert alert-error mb-4">{error}</div>}
+      {error && (
+        <div className="mb-4">
+          <LoadError message={error} onRetry={predict} />
+        </div>
+      )}
 
       {result && (
         <div className="card">
-          <h2 className="section-title mb-1">Most likely conditions</h2>
+          <h2 className="section-title mb-1">{t('disease.resultsTitle')}</h2>
           <p className="text-sm text-gray-500 mb-4">
-            Based on {plural(result.symptoms_used.length, 'symptom')} you selected:{' '}
-            {result.symptoms_used.map(prettySymptom).join(', ')}.
+            {t('disease.resultsBasedOn', {
+              n: result.symptoms_used.length,
+              list: result.symptoms_used.map(prettySymptom).join(', '),
+            })}
           </p>
           {result.ranked.length === 0 ? (
-            <p className="text-sm text-gray-500">No matching conditions found for these symptoms.</p>
+            <p className="text-sm text-gray-500">{t('disease.noConditions')}</p>
           ) : (
             <ol className="flex flex-col gap-4">
               {result.ranked.map((r, i) => {
@@ -194,17 +402,18 @@ function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptom
                     <div className="mt-1.5">
                       <ProbBar value={r.probability} />
                     </div>
+                    <p className="text-xs text-gray-500 mt-1.5">
+                      {t('disease.matchScore')} — {t('disease.matchScoreNote')}
+                    </p>
                     {model ? (
                       <Link
                         to={`/disease?tab=prediction&model=${encodeURIComponent(model.disease_id)}`}
                         className="text-sm mt-1.5 inline-block"
                       >
-                        Open the {model.name} prediction form →
+                        {t('disease.openForm', { name: model.name })} →
                       </Link>
                     ) : (
-                      <p className="text-xs text-gray-500 mt-1.5">
-                        No prediction form exists for this condition.
-                      </p>
+                      <p className="text-xs text-gray-500 mt-1.5">{t('disease.noForm')}</p>
                     )}
                   </li>
                 )
@@ -212,9 +421,27 @@ function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptom
             </ol>
           )}
           <div className="mt-5 flex flex-col gap-3">
+            <div>
+              <h3 className="font-semibold text-sm text-gray-900">{t('disease.limitationsTitle')}</h3>
+              <p className="text-sm text-gray-600 mt-1">{t('disease.limitationsBody')}</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm text-gray-900">{t('disease.urgentCareTitle')}</h3>
+              <p className="text-sm text-gray-600 mt-1">
+                {t('disease.urgentCareBody')}{' '}
+                <a href="tel:1122" className="font-semibold">
+                  {t('disease.redFlagCall')}
+                </a>
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm text-gray-900">{t('disease.nextStepsTitle')}</h3>
+              <p className="text-sm text-gray-600 mt-1">{t('disease.nextStepsBody')}</p>
+            </div>
             <p className="text-xs text-gray-500">
-              Symptom-checker test accuracy: {pct(result.test_accuracy)}
-              {result.balanced_accuracy != null && ` · balanced accuracy ${pct(result.balanced_accuracy)}`}
+              {t('disease.symptomAccuracy', { acc: pct(result.test_accuracy) })}
+              {result.balanced_accuracy != null &&
+                ` · ${t('disease.balancedAccuracy', { acc: pct(result.balanced_accuracy) })}`}
             </p>
             <SourceLine source={result.dataset_source} />
             {result.data_note && <div className="alert alert-info">{result.data_note}</div>}
@@ -230,6 +457,7 @@ function SymptomsTab({ models, symptomEntry }: { models: DiseaseModel[]; symptom
 // ML prediction form for one disease, rendered from the API feature list
 // ---------------------------------------------------------------------------
 function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void }) {
+  const { t } = useLang()
   const features = model.features || []
   const [values, setValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {}
@@ -263,21 +491,21 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
       const raw = (values[f.key] ?? '').trim()
       if (f.input_type === 'number') {
         if (raw === '') {
-          errors[f.key] = 'Enter a value.'
+          errors[f.key] = t('disease.enterValue')
           continue
         }
         const n = Number(raw)
         if (Number.isNaN(n)) {
-          errors[f.key] = 'Enter a number.'
+          errors[f.key] = t('disease.enterNumber')
           continue
         }
-        if (f.min != null && n < f.min) errors[f.key] = `Must be at least ${f.min}.`
-        else if (f.max != null && n > f.max) errors[f.key] = `Must be at most ${f.max}.`
+        if (f.min != null && n < f.min) errors[f.key] = t('disease.atLeast', { min: f.min })
+        else if (f.max != null && n > f.max) errors[f.key] = t('disease.atMost', { max: f.max })
         else inputs[f.key] = n
       } else {
         // yes_no and choice: the option value (a number) is what the model takes.
         if (raw === '') {
-          errors[f.key] = 'Choose an option.'
+          errors[f.key] = t('disease.chooseOption')
           continue
         }
         inputs[f.key] = Number(raw)
@@ -289,7 +517,7 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
     try {
       setResult(await diseaseApi.predict(model.disease_id, inputs))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Prediction failed')
+      setError(err instanceof Error ? err.message : t('disease.predictionFailed'))
     } finally {
       setBusy(false)
     }
@@ -299,17 +527,17 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
     const opts = f.options || []
     const yes = opts.find((o) => Number(o.value) === 1)
     const no = opts.find((o) => Number(o.value) === 0)
-    return { yes: yes?.label || 'Yes', no: no?.label || 'No' }
+    return { yes: yes?.label || t('common.yes'), no: no?.label || t('common.no') }
   }
 
   if (result) {
     return (
       <div>
         <button className="btn btn-ghost btn-sm mb-3" onClick={onBack}>
-          ← All diseases
+          ← {t('disease.backAll')}
         </button>
         <div className="card">
-          <h2 className="section-title">{result.name} — your result</h2>
+          <h2 className="section-title">{t('disease.resultTitle', { name: result.name })}</h2>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-3xl font-bold tracking-tight text-gray-900">{pct(result.probability)}</span>
             <RiskBadge band={result.risk_band} />
@@ -318,18 +546,20 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
             <ProbBar value={result.probability} />
           </div>
           <p className="text-sm text-gray-700 mt-3">
-            Predicted class: <strong>{prettyLabel(result.predicted_class)}</strong>
+            {t('disease.predictedClass')} <strong>{prettyLabel(result.predicted_class)}</strong>
           </p>
           {result.top_features.length > 0 && (
             <div className="mt-4">
-              <h3 className="font-semibold text-sm text-gray-900 mb-2">What contributed most</h3>
+              <h3 className="font-semibold text-sm text-gray-900 mb-2">{t('disease.topFeatures')}</h3>
               <ul className="flex flex-col gap-2">
                 {result.top_features.map((tf) => (
                   <li key={tf.key} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                     <span className="text-gray-700">{tf.label}</span>
                     <span className="text-gray-500">
-                      value {tf.value} · contribution {tf.contribution > 0 ? '+' : ''}
-                      {tf.contribution}
+                      {t('disease.featureDetail', {
+                        value: tf.value,
+                        contribution: `${tf.contribution > 0 ? '+' : ''}${tf.contribution}`,
+                      })}
                     </span>
                   </li>
                 ))}
@@ -338,8 +568,9 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
           )}
           <div className="mt-5 flex flex-col gap-3">
             <p className="text-xs text-gray-500">
-              ML model test accuracy: {pct(result.test_accuracy)}
-              {result.balanced_accuracy != null && ` · balanced accuracy ${pct(result.balanced_accuracy)}`}
+              {t('disease.mlAccuracy', { acc: pct(result.test_accuracy) })}
+              {result.balanced_accuracy != null &&
+                ` · ${t('disease.balancedAccuracy', { acc: pct(result.balanced_accuracy) })}`}
             </p>
             <SourceLine source={result.dataset_source} />
             <Disclaimer text={result.disclaimer} />
@@ -352,10 +583,10 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
                 setError('')
               }}
             >
-              Check again
+              {t('disease.checkAgain')}
             </button>
             <button className="btn btn-secondary" onClick={onBack}>
-              Back to all diseases
+              {t('disease.backToAllDiseases')}
             </button>
           </div>
         </div>
@@ -366,26 +597,29 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
   return (
     <div className="max-w-2xl mx-auto">
       <button className="btn btn-ghost btn-sm mb-3" onClick={onBack}>
-        ← All diseases
+        ← {t('disease.backAll')}
       </button>
       <PageHeader
-        eyebrow="ML prediction"
+        eyebrow={t('disease.mlPredictionEyebrow')}
         title={model.name}
         sub={model.description}
       />
       <div className="alert alert-info mb-4">
-        ML model · test accuracy {pct(model.test_accuracy)}
-        {model.balanced_accuracy != null && ` · balanced accuracy ${pct(model.balanced_accuracy)}`}
+        {t('disease.mlBadge')} · {t('disease.testAccuracyLabel', { acc: pct(model.test_accuracy) })}
+        {model.balanced_accuracy != null &&
+          ` · ${t('disease.balancedAccuracy', { acc: pct(model.balanced_accuracy) })}`}
       </div>
       <form onSubmit={submit} className="card flex flex-col gap-4">
         {error && <div className="alert alert-error">{error}</div>}
-        {features.length === 0 && <p className="text-sm text-gray-500">This model has no input fields.</p>}
+        {features.length === 0 && <p className="text-sm text-gray-500">{t('disease.noFields')}</p>}
         {features.map((f) => (
           <div key={f.key}>
             <label className="label" htmlFor={`f-${f.key}`}>
               {f.label}
               {f.unit ? ` (${f.unit})` : ''}
-              {f.input_type === 'number' && f.min != null && f.max != null ? ` — ${f.min} to ${f.max}` : ''}
+              {f.input_type === 'number' && f.min != null && f.max != null
+                ? ` — ${t('disease.rangeLabel', { min: f.min, max: f.max })}`
+                : ''}
             </label>
             {f.input_type === 'number' && (
               <input
@@ -438,7 +672,7 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
                 value={values[f.key] ?? ''}
                 onChange={(e) => setValue(f.key, e.target.value)}
               >
-                <option value="">Select…</option>
+                <option value="">{t('common.select')}</option>
                 {(f.options || []).map((o) => (
                   <option key={String(o.value)} value={String(o.value)}>
                     {o.label}
@@ -450,7 +684,7 @@ function ModelForm({ model, onBack }: { model: DiseaseModel; onBack: () => void 
           </div>
         ))}
         <button className="btn btn-primary" disabled={busy || features.length === 0}>
-          {busy ? 'Predicting…' : 'Predict'}
+          {busy ? t('disease.predicting') : t('disease.predict')}
         </button>
         <Disclaimer />
       </form>
@@ -476,6 +710,7 @@ function PredictionTab({
   onBack: () => void
   onSymptomsTab: () => void
 }) {
+  const { t } = useLang()
   if (selectedModel) return <ModelForm model={selectedModel} onBack={onBack} />
 
   const ml = models.filter((m) => m.type === 'ml')
@@ -483,44 +718,40 @@ function PredictionTab({
 
   return (
     <div>
-      <h2 className="section-title mb-1">ML models</h2>
-      <p className="text-sm text-gray-500 mb-4">
-        {plural(ml.length, 'trained ML model')} with measured test accuracy. Enter your values and get a
-        preliminary risk estimate — not a diagnosis.
-      </p>
+      <h2 className="section-title mb-1">{t('disease.mlTitle')}</h2>
+      <p className="text-sm text-gray-500 mb-4">{t('disease.mlIntro', { n: ml.length })}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         {ml.map((m) => (
           <div key={m.disease_id} className="card flex flex-col">
             <div className="flex items-center gap-2 mb-2">
-              <Badge tone="green">ML model</Badge>
-              <span className="text-xs text-gray-500">test accuracy {pct(m.test_accuracy)}</span>
+              <Badge tone="green">{t('disease.mlBadge')}</Badge>
+              <span className="text-xs text-gray-500">
+                {t('disease.testAccuracyLabel', { acc: pct(m.test_accuracy) })}
+              </span>
             </div>
             <div className="font-semibold text-gray-900">{m.name}</div>
             <p className="text-sm text-gray-500 mt-1 flex-1">{m.description}</p>
             <SourceLine source={m.dataset_source} />
             <button className="btn btn-primary btn-sm mt-3 self-start" onClick={() => onSelectModel(m)}>
-              Open prediction form
+              {t('disease.openPredictionForm')}
             </button>
           </div>
         ))}
       </div>
 
-      <h2 className="section-title mb-1">Questionnaire screeners</h2>
-      <p className="text-sm text-gray-500 mb-4">
-        These {plural(ruleBased.length, 'disease')} have no ML model. They use the existing rule-based
-        questionnaire screeners in the AI Health Lab — they are not machine learning.
-      </p>
+      <h2 className="section-title mb-1">{t('disease.ruleTitle')}</h2>
+      <p className="text-sm text-gray-500 mb-4">{t('disease.ruleIntro', { n: ruleBased.length })}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {ruleBased.map((m) => (
           <div key={m.disease_id} className="card flex flex-col">
             <div className="flex items-center gap-2 mb-2">
-              <Badge tone="gray">Rule-based screener</Badge>
+              <Badge tone="gray">{t('disease.ruleBadge')}</Badge>
             </div>
             <div className="font-semibold text-gray-900">{m.name}</div>
             <p className="text-sm text-gray-500 mt-1 flex-1">{m.description}</p>
             {m.screener_id && (
               <Link to={`/health-lab/${m.screener_id}`} className="text-sm mt-3 inline-block">
-                Open questionnaire screener →
+                {t('disease.openScreener')} →
               </Link>
             )}
           </div>
@@ -532,7 +763,7 @@ function PredictionTab({
           <div className="font-semibold text-gray-900">{symptomEntry.name}</div>
           <p className="text-sm text-gray-500 mt-1">{symptomEntry.description}</p>
           <button className="btn btn-secondary btn-sm mt-3" onClick={onSymptomsTab}>
-            Go to the symptom checker
+            {t('disease.goToChecker')}
           </button>
         </div>
       )}
@@ -544,6 +775,7 @@ function PredictionTab({
 // Page
 // ---------------------------------------------------------------------------
 export default function Disease() {
+  const { t } = useLang()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab') === 'prediction' ? 'prediction' : 'symptoms'
   const modelId = searchParams.get('model')
@@ -551,16 +783,22 @@ export default function Disease() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
+  const loadModels = useCallback(() => {
+    setLoading(true)
+    setError('')
     diseaseApi
       .models()
       .then(setModels)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load disease models'))
+      .catch((e) => setError(e instanceof Error ? e.message : t('disease.loadFailed')))
       .finally(() => setLoading(false))
-  }, [])
+  }, [t])
 
-  const setTab = (t: 'symptoms' | 'prediction') => {
-    setSearchParams(t === 'prediction' ? { tab: 'prediction' } : {})
+  useEffect(() => {
+    loadModels()
+  }, [loadModels])
+
+  const setTab = (t2: 'symptoms' | 'prediction') => {
+    setSearchParams(t2 === 'prediction' ? { tab: 'prediction' } : {})
   }
   const selectModel = (m: DiseaseModel) => {
     setSearchParams({ tab: 'prediction', model: m.disease_id })
@@ -586,18 +824,20 @@ export default function Disease() {
         </div>
       ) : (
         <PageHeader
-          title="Disease Prediction"
+          title={t('disease.title')}
           sub={
             models
-              ? `${mlCount} ML models and ${ruleCount} rule-based questionnaire screeners, plus a symptom checker. Preliminary results only — not a diagnosis.`
-              : 'ML disease prediction and symptom checker. Preliminary results only — not a diagnosis.'
+              ? t('disease.subWithCounts', { ml: mlCount, rule: ruleCount })
+              : t('disease.subFallback')
           }
         />
       )}
-      <div className="alert alert-warning mb-4">
-        Preliminary result only — not a diagnosis. Always consult a doctor for medical decisions.
-      </div>
-      {error && <div className="alert alert-error mb-4">{error}</div>}
+      <div className="alert alert-warning mb-4">{t('disease.disclaimerDefault')}</div>
+      {error && (
+        <div className="mb-4">
+          <LoadError message={error} onRetry={loadModels} />
+        </div>
+      )}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Loading">
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -609,7 +849,7 @@ export default function Disease() {
           ))}
         </div>
       ) : !models || models.length === 0 ? (
-        <EmptyState title="No disease models available" body="Disease models will appear here." />
+        <EmptyState title={t('disease.noModels')} body={t('disease.noModelsBody')} />
       ) : (
         <>
           <div className="flex gap-2 mb-5" role="tablist" aria-label="Disease tools">
@@ -619,7 +859,7 @@ export default function Disease() {
               className={`btn ${tab === 'symptoms' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setTab('symptoms')}
             >
-              Disease Symptoms
+              {t('disease.tabSymptoms')}
             </button>
             <button
               role="tab"
@@ -627,14 +867,14 @@ export default function Disease() {
               className={`btn ${tab === 'prediction' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setTab('prediction')}
             >
-              Disease Prediction
+              {t('disease.tabPrediction')}
             </button>
           </div>
           {tab === 'symptoms' ? (
             symptomEntry ? (
               <SymptomsTab models={models} symptomEntry={symptomEntry} />
             ) : (
-              <EmptyState title="Symptom checker unavailable" body="The symptom checker did not load." />
+              <EmptyState title={t('disease.checkerUnavailable')} body={t('disease.checkerUnavailableBody')} />
             )
           ) : (
             <PredictionTab

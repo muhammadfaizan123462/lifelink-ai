@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { marketplaceApi } from '../api'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
 
 export default function MarketplaceNew() {
   const { user, loading: authLoading } = useAuth()
+  const { t } = useLang()
   const navigate = useNavigate()
   const [form, setForm] = useState({ title: '', category: 'wheelchair', description: '', condition: 'good', city: 'Peshawar' })
   const [error, setError] = useState('')
@@ -25,32 +27,32 @@ export default function MarketplaceNew() {
     }
   }
 
-  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
-  if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to donate an item.</p>
+  if (authLoading) return <div className="space-y-2" role="status" aria-label={t('marketplace.new.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+  if (!user) return <p className="text-sm text-gray-600">{t('marketplace.new.loginBefore')} <a href="/login">{t('marketplace.new.loginLink')}</a> {t('marketplace.new.loginAfter')}</p>
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="page-title mb-4">Donate a Medical Item</h1>
+      <h1 className="page-title mb-4">{t('marketplace.new.title')}</h1>
       <form onSubmit={submit} className="card flex flex-col gap-3">
         {error && <div className="alert alert-error">{error}</div>}
-        <div><label className="label">Title</label><input className="input" required placeholder="e.g. Wheelchair, good condition" value={form.title} onChange={(e) => set('title', e.target.value)} /></div>
-        <div><label className="label">Category</label>
+        <div><label className="label">{t('marketplace.new.titleLabel')}</label><input className="input" required placeholder={t('marketplace.new.titlePlaceholder')} value={form.title} onChange={(e) => set('title', e.target.value)} /></div>
+        <div><label className="label">{t('marketplace.new.category')}</label>
           <select className="input" value={form.category} onChange={(e) => set('category', e.target.value)}>
-            <option value="wheelchair">Wheelchair</option>
-            <option value="oxygen">Oxygen equipment</option>
-            <option value="crutches">Crutches</option>
-            <option value="hospital_bed">Hospital bed</option>
-            <option value="other">Other</option>
+            <option value="wheelchair">{t('marketplace.new.categoryWheelchair')}</option>
+            <option value="oxygen">{t('marketplace.new.categoryOxygen')}</option>
+            <option value="crutches">{t('marketplace.new.categoryCrutches')}</option>
+            <option value="hospital_bed">{t('marketplace.new.categoryHospitalBed')}</option>
+            <option value="other">{t('marketplace.new.categoryOther')}</option>
           </select>
         </div>
-        <div><label className="label">Description</label><textarea className="input" rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
-        <div><label className="label">Condition</label>
+        <div><label className="label">{t('marketplace.new.description')}</label><textarea className="input" rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
+        <div><label className="label">{t('marketplace.new.condition')}</label>
           <select className="input" value={form.condition} onChange={(e) => set('condition', e.target.value)}>
-            <option value="new">New</option><option value="good">Good</option><option value="used">Used</option>
+            <option value="new">{t('marketplace.new.conditionNew')}</option><option value="good">{t('marketplace.new.conditionGood')}</option><option value="used">{t('marketplace.new.conditionUsed')}</option>
           </select>
         </div>
-        <div><label className="label">City</label><input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} /></div>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Listing…' : 'List item'}</button>
+        <div><label className="label">{t('marketplace.new.city')}</label><input className="input" value={form.city} onChange={(e) => set('city', e.target.value)} /></div>
+        <button className="btn btn-primary" disabled={busy}>{busy ? t('marketplace.new.listing') : t('marketplace.new.listItem')}</button>
       </form>
     </div>
   )

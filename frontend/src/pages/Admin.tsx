@@ -1,54 +1,341 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { adminApi, AdminStats } from '../api'
+import { adminApi, bloodApi, emergencyApi, formatDateTime, AdminStats, BloodRequest, EmergencyRequest } from '../api'
 import { useAuth } from '../auth'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
+import { StatusBadge } from '../components/Badge'
+
+// Admin dashboard — English-first by design (admin pages do not use t()).
+// Server-side role enforcement (/admin, JWT + RBAC) is untouched; this page
+// only renders what the admin endpoints return. No time-series data exists:
+// adminApi.stats() returns totals only, so the analytics section shows the
+// verification-status breakdown and engagement totals instead of charts.
+
+const STAT_LABELS: Record<string, string> = {
+  users: 'Users',
+  donors: 'Donors',
+  hospitals: 'Hospitals',
+  open_blood_requests: 'Open blood requests',
+  posts: 'Community posts',
+  open_reports: 'Open reports',
+  screenings: 'Health screenings',
+  marketplace_items: 'Marketplace items',
+  conversations: 'Conversations',
+  organ_consents: 'Organ consents',
+}
+
+const SIDEBAR = [
+  { label: 'Overview', to: '/admin' },
+  { label: 'Users', to: '/admin/moderation' },
+  { label: 'Donors', to: '/blood/find' },
+  { label: 'Hospitals', to: '/hospitals' },
+  { label: 'Blood requests', to: '/blood' },
+  { label: 'Organ consents', to: '/organ' },
+  { label: 'Moderation', to: '/admin/moderation' },
+  { label: 'Marketplace', to: '/marketplace' },
+  { label: 'Campaigns', to: '/campaigns' },
+  { label: 'Audit logs', to: '/admin#audit-logs' },
+]
+
+interface Verification { kind: string; id: number; name: string; status: string; city?: string | null; created_at?: string }
+interface ReportRow { id: number; post_id?: number | null; reason?: string; status?: string; reporter_name?: string | null; created_at?: string }
+interface AdminUser { id: number; name: string; email: string; role: string; city?: string | null; is_verified?: boolean; is_suspended?: boolean; created_at?: string }
+interface AuditRow { id: number; actor_id?: number | null; action: string; entity_type?: string | null; entity_id?: number | null; created_at?: string }
+interface StaleRow { hospital_id: number; hospital_name: string; city?: string | null; is_verified?: boolean; last_inventory_update?: string | null }
+
+const byNewest = <T extends { created_at?: string }>(rows: T[]) =>
+  [...rows].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
 
 export default function Admin() {
   const { user, loading: authLoading } = useAuth()
   const [stats, setStats] = useState<AdminStats | null>(null)
+  const [verifications, setVerifications] = useState<Verification[]>([])
+  const [reports, setReports] = useState<ReportRow[]>([])
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [audit, setAudit] = useState<AuditRow[]>([])
+  const [stale, setStale] = useState<StaleRow[]>([])
+  const [requests, setRequests] = useState<BloodRequest[]>([])
+  const [emergencies, setEmergencies] = useState<EmergencyRequest[]>([])
   const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
+  const load = async () => {
     if (!user) return
-    adminApi.stats().then(setStats).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load stats')).finally(() => setLoading(false))
-  }, [user])
+    setLoading(true)
+    setError('')
+    const [s, v, r, u, a, inv, req, em] = await Promise.allSettled([
+      adminApi.stats(),
+      adminApi.verifications({}),
+      adminApi.reports(),
+      adminApi.users({}),
+      adminApi.auditLog(),
+      adminApi.inventoryMonitor(),
+      bloodApi.listRequests({}),
+      emergencyApi.list({}),
+    ])
+    if (s.status === 'fulfilled') setStats(s.value)
+    else setError(s.reason instanceof Error ? s.reason.message : 'Failed to load stats')
+    if (v.status === 'fulfilled') setVerifications(v.value as Verification[])
+    if (r.status === 'fulfilled') setReports(r.value as ReportRow[])
+    if (u.status === 'fulfilled') setUsers(u.value as unknown as AdminUser[])
+    if (a.status === 'fulfilled') setAudit(a.value as AuditRow[])
+    if (inv.status === 'fulfilled') setStale(inv.value as StaleRow[])
+    if (req.status === 'fulfilled') setRequests(byNewest(req.value).slice(0, 5))
+    if (em.status === 'fulfilled') setEmergencies(byNewest(em.value).slice(0, 5))
+    setLoading(false)
+  }
+  useEffect(() => { load() }, [user])
 
   if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
   if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a>.</p>
   if (!(user.role === 'admin' || user.is_admin)) return <EmptyState title="Admin only" body="This page is for administrators." />
 
   const entries = stats ? Object.entries(stats) : []
+  const pending = verifications.filter((v) => v.status === 'pending')
+  const openReports = reports.filter((r) => r.status === 'open')
+  const newDonors = verifications.filter((v) => v.kind === 'donor').slice(0, 5)
+
+  // Verification-status breakdown, derived from the verifications endpoint.
+  const kinds = ['hospital', 'organization', 'donor'] as const
+  const breakdown = kinds.map((kind) => {
+    const rows = verifications.filter((v) => v.kind === kind)
+    const count = (status: string) => rows.filter((v) => v.status === status).length
+    return { kind, total: rows.length, verified: count('verified'), pending: count('pending'), rejected: count('rejected') }
+  })
+  const engagement = stats
+    ? [
+        { label: 'Community posts', value: stats.posts },
+        { label: 'Conversations', value: stats.conversations },
+        { label: 'Health screenings', value: stats.screenings },
+        { label: 'Marketplace items', value: stats.marketplace_items },
+      ]
+    : []
+
+  const decide = async (kind: string, idv: number, approve: boolean) => {
+    try {
+      if (approve) await adminApi.approveVerification(kind, idv)
+      else await adminApi.rejectVerification(kind, idv)
+      setMsg(`Verification ${approve ? 'approved' : 'rejected'}.`)
+      const v = await adminApi.verifications({})
+      setVerifications(v as Verification[])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification decision failed')
+    }
+  }
 
   return (
-    <div>
-      <h1 className="page-title mb-4">Admin</h1>
-      {error && <div className="alert alert-error mb-3">{error}</div>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {loading ? (
-          [0, 1, 2, 3].map((i) => (
-            <div key={i} className="card" role="status" aria-label="Loading">
-              <div className="skeleton h-4 w-24 mb-2" />
-              <div className="skeleton h-9 w-16" />
-            </div>
-          ))
-        ) : entries.length === 0 && !error ? (
-          <p className="text-sm text-gray-500">No stats returned by the API.</p>
-        ) : (
-          entries.map(([k, v]) => (
-            <StatCard key={k} label={k.replace(/_/g, ' ')} value={typeof v === 'object' ? JSON.stringify(v) : String(v)} />
-          ))
-        )}
-      </div>
-      <div className="card">
-        <h2 className="font-semibold mb-2">Admin tools</h2>
-        <div className="flex gap-2 flex-wrap">
-          <Link to="/admin/moderation" className="btn btn-primary">Moderation dashboard</Link>
-          <Link to="/hospitals" className="btn btn-outline">Hospitals</Link>
-          <Link to="/community" className="btn btn-outline">Community</Link>
+    <div className="lg:flex lg:gap-6 lg:items-start">
+      {/* Admin sidebar — visually separate from the public nav. */}
+      <aside className="hidden lg:block w-52 shrink-0 sticky top-4" aria-label="Admin sections">
+        <div className="card p-0 overflow-hidden">
+          <div className="px-4 py-3 bg-gray-900 text-white text-xs font-bold uppercase tracking-wider">Admin</div>
+          <nav className="py-1">
+            {SIDEBAR.map((item) => (
+              <Link key={item.label} to={item.to} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 no-underline">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* Darker header strip marks this as the admin area. */}
+        <div className="rounded-xl bg-gray-900 text-white px-5 py-4 mb-6">
+          <div className="text-xs font-bold uppercase tracking-widest text-red-300">Admin</div>
+          <h1 className="text-2xl font-bold tracking-tight mt-1">Admin dashboard</h1>
+          <p className="text-sm text-gray-300 mt-1">Key metrics, verification status and operational activity. Counts are live totals from the current database.</p>
+        </div>
+        {error && (
+          <div className="alert alert-error mb-4" role="alert">
+            <p>{error}</p>
+            <button className="btn btn-outline btn-sm mt-3" onClick={load}>Try again</button>
+          </div>
+        )}
+        {msg && <div className="alert alert-success mb-4">{msg}</div>}
+
+        {/* Top: key metrics from adminApi.stats() — labels from the keys the API returns. */}
+        <section id="overview" aria-label="Key metrics">
+          <h2 className="section-title mb-3">Key metrics</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            {loading ? (
+              [0, 1, 2, 3].map((i) => (
+                <div key={i} className="card" role="status" aria-label="Loading">
+                  <div className="skeleton h-4 w-24 mb-2" />
+                  <div className="skeleton h-9 w-16" />
+                </div>
+              ))
+            ) : entries.length === 0 && !error ? (
+              <p className="text-sm text-gray-500">No stats returned by the API.</p>
+            ) : (
+              entries.map(([k, v]) => (
+                <StatCard key={k} label={STAT_LABELS[k] || k.replace(/_/g, ' ')} value={typeof v === 'object' ? JSON.stringify(v) : String(v)} />
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Middle: analytics — what the API actually provides. */}
+        <section aria-label="Analytics" className="mb-6">
+          <h2 className="section-title mb-3">Analytics</h2>
+          <p className="text-sm text-gray-500 mb-3">
+            No time-series data is available: the admin API returns totals only, so blood requests over time and
+            registrations over time cannot be charted. Shown instead: the verification-status breakdown and
+            engagement totals from the data the API does return.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="card">
+              <h3 className="font-semibold mb-2">Verification status</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : verifications.length === 0 ? (
+                <p className="text-sm text-gray-500">No verifications returned by the API.</p>
+              ) : (
+                <div className="space-y-2 text-sm">
+                  {breakdown.map((b) => (
+                    <div key={b.kind} className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                      <span className="font-semibold capitalize">{b.kind}s <span className="font-normal text-gray-500">({b.total})</span></span>
+                      <span className="flex gap-2 flex-wrap">
+                        <StatusBadge status="verified" /> {b.verified}
+                        <StatusBadge status="pending" /> {b.pending}
+                        <StatusBadge status="rejected" /> {b.rejected}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Engagement (totals)</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : engagement.length === 0 ? (
+                <p className="text-sm text-gray-500">No engagement totals returned by the API.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  {engagement.map((e) => (
+                    <div key={e.label} className="flex justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                      <dt className="text-gray-600">{e.label}</dt>
+                      <dd className="font-bold">{typeof e.value === 'object' ? JSON.stringify(e.value) : String(e.value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Bottom: operational activity. */}
+        <section aria-label="Operational activity">
+          <h2 className="section-title mb-3">Operational activity</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="card">
+              <h3 className="font-semibold mb-2">Recent blood requests</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : requests.length === 0 ? <p className="text-sm text-gray-500">No blood requests.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {requests.map((r) => (
+                    <li key={r.id}>
+                      <Link to={`/blood/requests/${r.id}`} className="font-semibold text-gray-900">{r.blood_group} — {r.units} {r.units === 1 ? 'unit' : 'units'}</Link>{' '}
+                      <StatusBadge status={r.status} /> <span className="text-gray-500">· {r.city}{r.created_at ? ` · ${formatDateTime(r.created_at)}` : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">New donors</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : newDonors.length === 0 ? <p className="text-sm text-gray-500">No donor verifications.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {newDonors.map((v) => (
+                    <li key={`${v.kind}-${v.id}`} className="flex justify-between gap-2 flex-wrap">
+                      <span>{v.name}{v.city ? ` · ${v.city}` : ''}</span>
+                      <StatusBadge status={v.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Pending verifications ({pending.length})</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : pending.length === 0 ? <p className="text-sm text-gray-500">Nothing pending verification.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {pending.slice(0, 5).map((v) => (
+                    <li key={`${v.kind}-${v.id}`} className="flex justify-between gap-2 flex-wrap items-center">
+                      <span><span className="capitalize text-gray-500">{v.kind}</span> — {v.name}{v.city ? ` · ${v.city}` : ''}</span>
+                      <span className="flex gap-1">
+                        <button className="btn btn-outline btn-sm" onClick={() => decide(v.kind, v.id, true)}>Approve</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => decide(v.kind, v.id, false)}>Reject</button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Moderation queue — open reports ({openReports.length})</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : openReports.length === 0 ? <p className="text-sm text-gray-500">No open reports.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {openReports.slice(0, 5).map((r) => (
+                    <li key={r.id}>Report #{r.id} — {r.reason || ''}{r.reporter_name ? ` · by ${r.reporter_name}` : ''}{r.created_at ? ` · ${formatDateTime(r.created_at)}` : ''}</li>
+                  ))}
+                </ul>
+              )}
+              <Link to="/admin/moderation" className="btn btn-outline btn-sm mt-3">Open moderation dashboard</Link>
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Emergency requests</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : emergencies.length === 0 ? <p className="text-sm text-gray-500">No emergency requests.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {emergencies.map((e) => (
+                    <li key={e.id}>{e.emergency_type} <StatusBadge status={e.status} /> <span className="text-gray-500">{e.blood_group ? `· ${e.blood_group}` : ''}{e.created_at ? ` · ${formatDateTime(e.created_at)}` : ''}</span></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Recent users</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : users.length === 0 ? <p className="text-sm text-gray-500">No users returned by the API.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {users.slice(0, 5).map((u) => (
+                    <li key={u.id} className="flex justify-between gap-2 flex-wrap">
+                      <span>{u.name} — {u.email} ({u.role})</span>
+                      {u.is_suspended ? <StatusBadge status="suspended" /> : u.is_verified ? <StatusBadge status="verified" /> : <StatusBadge status="pending" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 className="font-semibold mb-2">Stale hospital inventory ({stale.length})</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : stale.length === 0 ? <p className="text-sm text-gray-500">All hospitals updated their inventory in the last 7 days.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {stale.slice(0, 5).map((s) => (
+                    <li key={s.hospital_id}>{s.hospital_name}{s.city ? ` · ${s.city}` : ''} <span className="text-gray-500">{s.last_inventory_update ? `· last update ${formatDateTime(s.last_inventory_update)}` : '· no inventory recorded'}</span></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="card" id="audit-logs">
+              <h3 className="font-semibold mb-2">Audit log</h3>
+              {loading ? <div className="skeleton h-16" role="status" aria-label="Loading" /> : audit.length === 0 ? <p className="text-sm text-gray-500">No audit entries.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {audit.slice(0, 8).map((a) => (
+                    <li key={a.id}>{a.action}{a.entity_type ? ` — ${a.entity_type}${a.entity_id != null ? ` #${a.entity_id}` : ''}` : ''}<span className="text-gray-500">{a.created_at ? ` · ${formatDateTime(a.created_at)}` : ''}</span></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   )

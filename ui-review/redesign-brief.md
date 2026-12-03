@@ -1,0 +1,57 @@
+# LifeLink AI — UI Upgrade Brief (ChatGPT + Claude advice, user approved 2026-12-03)
+
+User decision: "Aap upgrade kardein" — apply the full redesign (Phases 1+2 below). Nothing was applied before this brief.
+
+## Source advice (full text lives in the chats — read them, do not guess)
+- ChatGPT — "Review UI UX Roadmap": https://chatgpt.com/c/6b11aa01-8308-83ec-a104-cb96e21a527d
+  (includes section 7: a master redesign prompt — follow it, it is the main spec)
+- Claude — "LifeLink AI UI/UX review": https://claude.ai/chat/ac560537-ae34-4305-9aac-5c8b71913233
+
+## Hard rules
+- Do NOT rebuild from scratch. Inspect the existing project first; preserve all working functionality, routes, APIs and data structures. No behaviour/API changes except where this brief says so.
+- NEVER invent hospital verification, credentials, model validation, or real-world impact statistics. Demo figures must be labelled as demo data.
+- No organ buying/selling/pricing/matching, no donor phone/email exposure, no diagnosis claims. All medical disclaimers stay.
+- Code is written fresh in this repo. Advice text may guide design; never paste outside code.
+
+## Corrections — do NOT act on these claims (verified wrong)
+- Claude "skeletons never resolve" — FALSE. Screenshots + live checks show skeletons resolve after a few seconds. Do not "fix" this non-bug. DO add an 8–10s timeout that turns into an error state with a "Try again" button (ChatGPT's real suggestion).
+- Claude "/blood/donors returns 404" — that route never existed; celia guessed it. Real route is /blood/find. DO add a harmless redirect /blood/donors → /blood/find for robustness.
+- Claude's Home/Blood/Hospitals specifics (hero headline "Donate blood. Save a life…", hospitals in Lahore/Karachi/Islamabad, "Blood Needed Today" vs "Urgent Blood Requests", patient names Sana/Ahmed/Usman, Shifa/AKU distances 2.5/4.8 km in Peshawar) — NONE of these appear in the app. They are invented. Verify any data claim against the actual seed/API before changing copy.
+- Feeds: blood and organ communities ARE already separated by kind (verified: blood feed 8 / organ feed 7, no cross-leakage). The shared posts on both pages come from city communities (kind "both") — by design. Do NOT re-split. Make the separation clearer in the UI instead (distinct section identities, clear labels).
+- Admin /admin IS enforced server-side by role (JWT + RBAC) — Claude's worry about front-end-only hiding is already handled. Keep it that way.
+
+## Phase 1 — Must fix (do all of these)
+1. Responsive navigation: desktop nav with a "More" menu (Home, Blood, Hospitals, Emergency, Community, Health, More, language, notifications, profile); mobile bottom tab bar with 4–5 items (Home, Blood, Emergency, Hospitals, More). Emergency prominent and visually distinct. Test at 360px.
+2. Urdu-first + English, full RTL: visible language switcher (اردو / English) in header, persisted across visits; dir="rtl" for Urdu; CSS logical properties so layout mirrors; Noto Nastaliq Urdu for headings, Noto Naskh for dense body text (generous line-height ~1.9–2.2 for Nastaliq); translate ALL public user-facing strings (Home, Blood, Find Donors, Hospitals, Emergency, Community, Health Lab, Disease, Organ, Marketplace, Campaigns, Chat, auth pages); Urdu validation messages + simple Urdu medical explanations; large tap targets (≥48px). Admin pages may stay English-first.
+3. Homepage redesign: compact header; two-column hero (purpose in one line — "Saving lives through connected communities, blood donation and accessible health information" — + Find Blood / Become a Donor actions; Emergency Help as prominent secondary); trust indicators ONLY from real API counts, labelled as demo data; 4 large primary action cards (Find blood, Become a donor, Find a hospital, Get health screening); organ donation education section; "How LifeLink AI works" in 3 illustrated steps; featured campaigns; footer with emergency + medical disclaimers. Drop the 10 equal feature cards and the oversized crimson banner.
+4. Emergency: permanent notice "Immediate danger? Call Rescue 1122. Do not wait for an app response." (verify 1122 + Edhi 115 by web search before shipping); split the form into 3 short steps with progress indicator (1. What is needed — type, blood group, units; 2. Where — location, hospital, supply; 3. Contact — person, phone, notes); submit visible at each step; preserve input when going back; after submit show confirmation + reference number + who receives it + that submission does not confirm a donor/supply. Keep admin actions (Mark Dispatched / Mark Resolved) out of the public view.
+5. Disease page: red-flag triage FIRST (chest pain, trouble breathing, heavy bleeding → call 1122 now); staged symptom selection — Stage 1 big search ("What symptoms are you experiencing?" + Urdu), Stage 2 categories by body system (General, Skin/hair, Digestive, Respiratory, Heart/circulation, Neurological, Muscles/joints, Urinary), Stage 3 large selectable symptom chips/cards with visible selected count; results labelled "possible causes", never "a confirmed diagnosis", with model limitations + next steps + what needs urgent care; add a privacy/consent note before submit. Keep the API contract unchanged (probabilities stay in the API; presentation changes only).
+6. Donor search (/blood/find): visual blood-group selector buttons, city + hospital filters, results as structured cards (availability, blood group, city, last confirmation, verified status, contact via platform/hospital only — never public phone numbers); useful empty state.
+7. Organ page: three sections — (1) Understand organ donation (simple Urdu + English, what consent means, registering interest does not guarantee donation or a match); (2) Register your interest (type of interest, preferred institution, read consent statement, confirm understanding, submit; explicit withdraw/update option); explain "Sadqa" so it cannot imply payment; (3) Authorized institutions (name, location, website, verified referral status + verification date, contact — never call an institution verified without checking). Keep the existing legal info + sources, with links to authoritative legislation.
+8. Routes: redirect /blood/donors → /blood/find; verify every nav path works on direct load/refresh/bookmark; test back navigation and unauthorized /admin access.
+9. Demo-data clarity: visible "Demo data" indicator (not a tiny grey footer line); label all demo figures clearly; never present sample data as real impact.
+
+## Phase 2 — Professional appearance (do all of these)
+- Full design system: keep clinical crimson #991B1B identity; palette soft rose #FEE2E2, warm cream #FFF7ED, medical green #ECFDF5, background #F8FAFC, text #1E293B; typography Inter or Plus Jakarta Sans + Urdu fonts above; 16–18px body, 24–32px headings, 14px only for secondary info; consistent spacing, rounded cards, subtle borders, one icon family (Lucide); centred content container max-width ~1200–1320px (no full 1919px stretch).
+- Meaningful visuals where legitimate (licensed photography / illustrations, never misleading AI imagery); consistent loading skeletons (matching card dimensions) + error/retry states; useful empty states on every list page (Blood, Donors, Community, Chat, Marketplace, Campaigns, Disease); consistent badges/status; toast notifications; breadcrumbs where useful; accessible modals; proper page titles.
+- Blood + hospital cards redesigned (large blood-group badge, units, hospital, city, date/time, urgency + verification badges, filters by blood group/city/hospital/urgency/open-fulfilled); hospitals: desktop map left ~55% / list right ~45%, mobile list first + map toggle; hospital icon markers (not red plus signs); cards with Call / Directions / View details + verified badge + blood-bank availability.
+- Health Lab: 5 visual categories with icons + subtle accents (General, Heart/blood, Respiratory, Organ, Infectious, Mental wellbeing); each card shows what it checks, question count, estimated time, Start button; disclaimer visible but not dominant.
+- Community: two visually distinct sections (Blood crimson, Organ calm teal/blue); city selection as chips/search instead of 8 equal cards; "Be the first to join" for empty communities; Create Community moved to admin area (admin-only creation already enforced — keep it).
+- Blood community: post hierarchy (author/verified org, category, title, description, date, engagement, report); filters (requests, availability, awareness, events, education); replace Trending sidebar with nearby campaigns / verified hospitals / donation drives; the "doctor guarantees a cure for diabetes" post gets a moderation warning + restricted distribution + review before it can look like trusted guidance.
+- Marketplace: item photos (real photos where available, otherwise clean placeholders — never fake "medically safe" signals), condition + availability prominent, filters (category, city, condition, available/reserved/donated), equipment safety/inspection info; rename only if the listings are not blood/organ related (they are medical equipment — keep the name, keep it clearly separate from blood/organ flows).
+- Campaigns: image, org, location, dates, volunteers needed/registered + progress only when backed by real records, Register button.
+- Chat: desktop sidebar (conversations) + right panel; mobile list-first; empty state "You haven't started a conversation yet" + "Find a hospital" button; privacy note + reporting/blocking + verified org indicators; no emergency medical advice via chat.
+- Admin: key metrics top, analytics middle (requests over time, registrations, verification status, engagement), operational activity bottom (recent requests, donors, pending verifications, moderation queue, reports, emergencies); admin sidebar; visually separate from public app while keeping the design language.
+- Claude's valid security point: REMOVE the public demo admin credentials (admin@lifelink.demo / Demo1234!) from the live login page UI. Demo accounts keep working (credentials stay documented in README.md only, and the user already knows them from chat). Do not break the demo login itself.
+
+## Phase 3 — NOT in scope (skip)
+Audio instructions, voice symptom search, PWA, notifications, onboarding walkthrough, personalized dashboard, campaign progress beyond real records. Do not add new features.
+
+## Verify before reporting done
+- pytest in backend/ passes (state count); tsc --noEmit clean; npm run build passes; frontend rebuilt into backend/static/.
+- Serve locally: / 200 + every main page loads; Urdu toggle flips the whole public UI to RTL (check Home, Blood, Disease, Emergency); Emergency 3-step flow works end-to-end; Disease chips + red-flag triage render; /blood/donors redirects to /blood/find; login page shows NO demo credentials; /admin still role-enforced (401/403 without admin).
+- A fresh live-browser visual check of Home, Disease and Emergency at 360px mobile width and 1440px desktop (use a browser task for this).
+- Grep: no hardcoded English-only strings left on public pages (all through the i18n system), no invented hospital/verification claims, no demo credentials in frontend/src.
+
+## Report back
+What changed per page, files changed, verification evidence (tests + smoke + mobile/desktop checks), and honest limits (e.g. any Urdu strings that still need a native-speaker check — the translations are agent-written). Do NOT push to GitHub, do NOT deploy to Vercel — the parent does that after verifying.

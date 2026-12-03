@@ -55,6 +55,7 @@ export default function App() {
         <Route path="/blood/register" element={<Protected><RegisterDonor /></Protected>} />
         <Route path="/blood/request" element={<Protected><RequestBlood /></Protected>} />
         <Route path="/blood/find" element={<FindDonors />} />
+        <Route path="/blood/donors" element={<Navigate to="/blood/find" replace />} />
         <Route path="/blood/requests/:id" element={<BloodRequestDetails />} />
         <Route path="/hospitals" element={<HospitalFinder />} />
         <Route path="/hospitals/:id" element={<HospitalDetails />} />

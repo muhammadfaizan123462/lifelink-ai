@@ -9,6 +9,11 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
+// Requests time out after 10 seconds and turn into a retryable error instead
+// of a skeleton that never resolves (see LoadError). Callers show the error
+// message and a "Try again" button.
+const REQUEST_TIMEOUT_MS = 10_000
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) }
   const token = getToken()
@@ -16,7 +21,19 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json'
   }
-  const res = await fetch(path, { ...options, headers })
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(path, { ...options, headers, signal: controller.signal })
+  } catch (err) {
+    clearTimeout(timer)
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Request timed out. Check your connection and try again.')
+    }
+    throw err
+  }
+  clearTimeout(timer)
   if (!res.ok) {
     let msg = `Request failed (${res.status})`
     try {
@@ -258,18 +275,22 @@ export interface AdminStats { [key: string]: unknown }
 
 // ---------- Shared formatting ----------
 // ONE date formatter for every user-facing date. Never render a raw ISO
-// timestamp (e.g. 2026-12-01T17:28:33.963370) to users.
+// timestamp (e.g. 2026-12-01T17:28:33.963370) to users. Dates follow the
+// current UI language (ur-PK in Urdu, en-GB in English).
+function dateLocale(): string {
+  return document.documentElement.lang === 'ur' ? 'ur-PK' : 'en-GB'
+}
 export function formatDate(value?: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 export function plural(count: number, singular: string, pluralForm?: string): string {
   return `${count} ${count === 1 ? singular : pluralForm ?? singular + 's'}`

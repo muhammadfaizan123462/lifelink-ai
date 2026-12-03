@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { formatDateTime, hospitalApi, InventoryItem } from '../api'
 import { useAuth } from '../auth'
+import { useLang } from '../i18n'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
 import PageHeader from '../components/PageHeader'
@@ -11,6 +12,7 @@ const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 export default function HospitalInventory() {
   const { id } = useParams()
   const { user, loading: authLoading } = useAuth()
+  const { t } = useLang()
   const [blood, setBlood] = useState<Record<string, { units: string; status: string }>>({})
   const [supplies, setSupplies] = useState<InventoryItem[]>([])
   const [msg, setMsg] = useState('')
@@ -36,9 +38,9 @@ export default function HospitalInventory() {
   }, [id])
 
   const allowed = user && (user.role === 'hospital_staff' || user.role === 'admin' || user.is_admin)
-  if (authLoading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
-  if (!user) return <p className="text-sm text-gray-600">Please <a href="/login">log in</a> to update inventory.</p>
-  if (!allowed) return <EmptyState title="Staff or admin only" body="Only hospital staff and admins can update inventory." />
+  if (authLoading) return <div className="space-y-2" role="status" aria-label={t('hospitals.inventory.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+  if (!user) return <p className="text-sm text-gray-600">{t('hospitals.inventory.loginBefore')} <a href="/login">{t('hospitals.inventory.loginLink')}</a> {t('hospitals.inventory.loginAfter')}</p>
+  if (!allowed) return <EmptyState title={t('hospitals.inventory.staffOnlyTitle')} body={t('hospitals.inventory.staffOnlyBody')} />
 
   const saveBlood = async () => {
     if (!id) return
@@ -53,7 +55,7 @@ export default function HospitalInventory() {
           status: blood[g]?.status || 'unconfirmed',
         })),
       })
-      setMsg('Blood inventory updated — verified now.')
+      setMsg(t('hospitals.inventory.saved'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Update failed')
     } finally {
@@ -64,17 +66,17 @@ export default function HospitalInventory() {
   return (
     <div>
       <PageHeader
-        title="Update Inventory"
-        sub="Only report stock you have actually verified. Anything unverified must stay “unconfirmed” — never invent stock."
+        title={t('hospitals.inventory.title')}
+        sub={t('hospitals.inventory.sub')}
       />
       {error && <div className="alert alert-error mb-3">{error}</div>}
       {msg && <div className="alert alert-success mb-3">{msg}</div>}
-      <h2 className="text-lg font-bold tracking-tight mb-2">Blood groups</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">{t('hospitals.inventory.bloodGroups')}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         {GROUPS.map((g) => (
           <div key={g} className="card">
             <div className="font-bold text-red-700">{g}</div>
-            <label className="label mt-2">Units available</label>
+            <label className="label mt-2">{t('hospitals.inventory.units')}</label>
             <input
               className="input"
               type="number"
@@ -82,26 +84,26 @@ export default function HospitalInventory() {
               value={blood[g]?.units ?? '0'}
               onChange={(e) => setBlood((b) => ({ ...b, [g]: { units: e.target.value, status: b[g]?.status || 'unconfirmed' } }))}
             />
-            <label className="label mt-2">Status</label>
+            <label className="label mt-2">{t('hospitals.inventory.status')}</label>
             <select
               className="input"
               value={blood[g]?.status || 'unconfirmed'}
               onChange={(e) => setBlood((b) => ({ ...b, [g]: { units: b[g]?.units ?? '0', status: e.target.value } }))}
             >
-              <option value="available">available</option>
-              <option value="unavailable">unavailable</option>
-              <option value="unconfirmed">unconfirmed</option>
+              <option value="available">{t('hospitals.inventory.statusAvailable')}</option>
+              <option value="unavailable">{t('hospitals.inventory.statusUnavailable')}</option>
+              <option value="unconfirmed">{t('hospitals.inventory.statusUnconfirmed')}</option>
             </select>
           </div>
         ))}
       </div>
-      <button className="btn btn-primary mb-6" onClick={saveBlood} disabled={busy}>{busy ? 'Saving…' : 'Save blood inventory'}</button>
+      <button className="btn btn-primary mb-6" onClick={saveBlood} disabled={busy}>{busy ? t('hospitals.inventory.saving') : t('hospitals.inventory.save')}</button>
 
-      <h2 className="text-lg font-bold tracking-tight mb-2">Medical supplies (current)</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">{t('hospitals.inventory.suppliesHeading')}</h2>
       {loading ? (
-        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+        <div className="space-y-2" role="status" aria-label={t('hospitals.inventory.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : supplies.length === 0 ? (
-        <p className="text-sm text-gray-500">No supplies recorded for this hospital.</p>
+        <p className="text-sm text-gray-500">{t('hospitals.inventory.noSupplies')}</p>
       ) : (
         <div className="space-y-2">
           {supplies.map((s, i) => (
@@ -109,12 +111,12 @@ export default function HospitalInventory() {
               <span className="font-semibold">{s.item_name}</span>
               <span className="text-gray-500">qty {s.quantity ?? '—'}</span>
               <StatusBadge status={s.status} />
-              <span className="text-xs text-gray-500">Verified: {s.verified_at ? formatDateTime(s.verified_at) : 'not verified'}</span>
+              <span className="text-xs text-gray-500">{t('hospitals.inventory.verified')}: {s.verified_at ? formatDateTime(s.verified_at) : t('hospitals.inventory.notVerified')}</span>
             </div>
           ))}
         </div>
       )}
-      <p className="text-xs text-gray-500 mt-4">Supply updates use the same inventory endpoint; add supplies through the hospital staff dashboard flow when the API supports it.</p>
+      <p className="text-xs text-gray-500 mt-4">{t('hospitals.inventory.suppliesNote')}</p>
     </div>
   )
 }

@@ -5,11 +5,21 @@ export interface MapMarker {
   lat: number
   lng: number
   label: string
-  /** 'donor' (crimson "+" pin) by default; 'place' (slate pin) for the searched city/location. */
-  kind?: 'donor' | 'place'
+  /** 'donor' (crimson "+" pin) by default; 'place' (slate pin) for the searched city/location; 'hospital' (white "H" on a crimson circle). */
+  kind?: 'donor' | 'place' | 'hospital'
 }
 
-function markerIcon(kind: 'donor' | 'place') {
+function markerIcon(kind: 'donor' | 'place' | 'hospital') {
+  if (kind === 'hospital') {
+    // White "H" on a deep-crimson circle — deliberately NOT a "+" sign, which
+    // is already used for donors and reads as an "add" button.
+    return L.divIcon({
+      className: '',
+      html: `<div style="background:#991b1b;color:#fff;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px;">H</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    })
+  }
   if (kind === 'place') {
     return L.divIcon({
       className: '',
@@ -45,7 +55,13 @@ export default function MapView({ markers, center, zoom = 12, height = 360 }: { 
     tiles.on('tileerror', () => setTilesLoaded(true))
     tiles.addTo(map)
     mapRef.current = map
+    // The map can be mounted inside a container that is hidden on small
+    // screens (e.g. the hospital finder's desktop column); re-check its size
+    // whenever the viewport changes so it never stays stuck at 0px.
+    const onResize = () => map.invalidateSize()
+    window.addEventListener('resize', onResize)
     return () => {
+      window.removeEventListener('resize', onResize)
       map.remove()
       mapRef.current = null
     }

@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { communityApi, formatDateTime, plural, CommunityGroup, CommunityPost } from '../api'
 import { useAuth } from '../auth'
+import LoadError from '../components/LoadError'
 import PageHeader from '../components/PageHeader'
+import { useLang } from '../i18n'
 
 export default function GroupPage() {
+  const { t } = useLang()
   const { id } = useParams()
   const { user } = useAuth()
   const [group, setGroup] = useState<CommunityGroup | null>(null)
@@ -13,6 +16,12 @@ export default function GroupPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const categoryLabel = (c: string) => {
+    const key = `community.category.${c}`
+    const s = t(key)
+    return s === key ? c.replace(/_/g, ' ') : s
+  }
+
   const load = async () => {
     if (!id) return
     setLoading(true)
@@ -20,7 +29,7 @@ export default function GroupPage() {
       setGroup(await communityApi.getGroup(id))
       setPosts(await communityApi.listPosts({ group_id: id }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load group')
+      setError(err instanceof Error ? err.message : t('community.groupLoadFailed'))
     } finally {
       setLoading(false)
     }
@@ -35,15 +44,15 @@ export default function GroupPage() {
       else await communityApi.joinGroup(id)
       load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update membership')
+      setError(err instanceof Error ? err.message : t('community.groupJoinFailed'))
     } finally {
       setBusy(false)
     }
   }
 
-  if (loading) return <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
-  if (error && !group) return <div className="alert alert-error">{error}</div>
-  if (!group) return <div className="alert alert-error">Group not found.</div>
+  if (loading) return <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+  if (error && !group) return <LoadError message={error} onRetry={load} />
+  if (!group) return <div className="alert alert-error">{t('community.groupNotFound')}</div>
 
   return (
     <div>
@@ -53,34 +62,39 @@ export default function GroupPage() {
         actions={
           user ? (
             <button className="btn btn-primary" disabled={busy} onClick={toggleJoin}>
-              {group.is_member ? 'Leave group' : 'Join group'}
+              {group.is_member ? t('community.groupLeave') : t('community.groupJoin')}
             </button>
           ) : (
-            <Link to="/login" className="btn btn-primary">Log in to join</Link>
+            <Link to="/login" className="btn btn-primary">{t('community.groupLoginToJoin')}</Link>
           )
         }
       />
       {error && <div className="alert alert-error mb-4">{error}</div>}
       <p className="text-sm text-gray-500 mb-4">
-        {plural(group.member_count ?? 0, 'member')}
-        {group.community_name && <> · Community: <Link to="/community">{group.community_name}</Link></>}
+        {t('community.groupMemberCount', { count: group.member_count ?? 0 })}
+        {group.community_name && <> · {t('community.groupCommunityLabel')} <Link to="/community">{group.community_name}</Link></>}
       </p>
       <div className="mb-4">
-        <Link to={`/community/new?group=${group.id}`} className="btn btn-outline">Create a post in this group</Link>
+        <Link to={`/community/new?group=${group.id}`} className="btn btn-outline">{t('community.groupCreatePost')}</Link>
       </div>
       <div className="space-y-3">
         {posts.length === 0 ? (
-          <p className="text-sm text-gray-500">No posts in this group yet.</p>
+          <p className="text-sm text-gray-500">{t('community.groupNoPosts')}</p>
         ) : (
           posts.map((p) => (
-            <Link key={p.id} to={`/community/${p.id}`} className="card card-link block no-underline">
-              <span className="font-semibold text-gray-900">{p.title}</span>
-              <p className="text-sm text-gray-500 mt-1">{p.category.replace(/_/g, ' ')}</p>
+            <article key={p.id} className={`card ${p.status === 'under_review' ? 'post-under-review' : ''}`}>
+              {p.status === 'under_review' && (
+                <div className="moderation-warning mb-3" role="alert">
+                  {t('community.feedModerationWarning')}
+                </div>
+              )}
+              <Link to={`/community/${p.id}`} className="font-semibold text-gray-900 no-underline">{p.title}</Link>
+              <p className="text-sm text-gray-500 mt-1">{categoryLabel(p.category)}</p>
               <p className="text-sm text-gray-700 mt-1 line-clamp-3">{p.body}</p>
               <p className="text-xs text-gray-500 mt-2">
-                {plural(p.likes_count ?? 0, 'like')} · {plural(p.comments_count ?? 0, 'comment')} · {plural(p.shares_count ?? 0, 'share')}{p.created_at ? ` · ${formatDateTime(p.created_at)}` : ''}
+                {plural(p.likes_count ?? 0, t('common.like'), t('common.likes'))} · {plural(p.comments_count ?? 0, t('common.comment'), t('common.comments'))} · {plural(p.shares_count ?? 0, t('common.share'), t('common.shares'))}{p.created_at ? ` · ${formatDateTime(p.created_at)}` : ''}
               </p>
-            </Link>
+            </article>
           ))
         )}
       </div>

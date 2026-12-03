@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { communityApi, plural, Community, CommunityGroup } from '../api'
+import { communityApi, Community, CommunityGroup } from '../api'
 import { useAuth } from '../auth'
+import LoadError from '../components/LoadError'
 import PageHeader from '../components/PageHeader'
+import { useLang } from '../i18n'
 
 export default function CommunitiesHub() {
+  const { t } = useLang()
   const { user } = useAuth()
   const [communities, setCommunities] = useState<Community[]>([])
   const [myGroups, setMyGroups] = useState<CommunityGroup[]>([])
@@ -18,11 +21,14 @@ export default function CommunitiesHub() {
   const [description, setDescription] = useState('')
   const [createError, setCreateError] = useState('')
   const [createMsg, setCreateMsg] = useState('')
+  const [citySearch, setCitySearch] = useState('')
+  const [selectedCity, setSelectedCity] = useState('')
 
   const isAdmin = !!user && (user.role === 'admin' || user.is_admin)
 
   const load = async () => {
     setLoading(true)
+    setError('')
     try {
       const list = await communityApi.communities()
       setCommunities(list)
@@ -35,7 +41,7 @@ export default function CommunitiesHub() {
         setMyGroups([])
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load communities')
+      setError(err instanceof Error ? err.message : t('community.hubLoadFailed'))
     } finally {
       setLoading(false)
     }
@@ -51,7 +57,7 @@ export default function CommunitiesHub() {
       const list = await communityApi.communities()
       setCommunities(list)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update membership')
+      setError(err instanceof Error ? err.message : t('community.hubJoinFailed'))
     } finally {
       setBusyId(null)
     }
@@ -65,11 +71,11 @@ export default function CommunitiesHub() {
       const c = await communityApi.createCommunity({
         name, kind, city: city || undefined, description: description || undefined,
       })
-      setCreateMsg(`Community "${c.name}" created.`)
+      setCreateMsg(t('community.hubCreated', { name: c.name }))
       setName(''); setCity(''); setDescription(''); setKind('both'); setShowCreate(false)
       load()
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create community')
+      setCreateError(err instanceof Error ? err.message : t('community.hubCreateFailed'))
     }
   }
 
@@ -78,10 +84,22 @@ export default function CommunitiesHub() {
   const blood = national.find((c) => c.kind === 'blood')
   const organ = national.find((c) => c.kind === 'organ')
 
+  // City selection: a search input plus a chip row; both filter the city list.
+  const cityNames = [...new Set(cities.map((c) => c.city ?? ''))].filter(Boolean).sort()
+  const query = citySearch.trim().toLowerCase()
+  const visibleCities = cities.filter((c) => {
+    if (selectedCity && c.city !== selectedCity) return false
+    if (!query) return true
+    return (c.name ?? '').toLowerCase().includes(query) || (c.city ?? '').toLowerCase().includes(query)
+  })
+
+  const countsLine = (c: Community) =>
+    `${t('community.hubMemberCount', { count: c.member_count ?? 0 })} · ${t('community.hubGroupCount', { count: c.group_count ?? 0 })}`
+
   const joinButton = (c: Community) => {
     const isJoined = !!c.is_member
     if (!user) {
-      return <Link to="/login" className="btn btn-outline btn-sm">Log in to join</Link>
+      return <Link to="/login" className="btn btn-outline btn-sm">{t('community.hubLoginToJoin')}</Link>
     }
     return (
       <button
@@ -89,7 +107,7 @@ export default function CommunitiesHub() {
         disabled={busyId === c.id}
         onClick={() => toggleJoin(c.id, isJoined)}
       >
-        {busyId === c.id ? '…' : isJoined ? 'Joined' : 'Join'}
+        {busyId === c.id ? '…' : isJoined ? t('community.hubJoined') : t('community.hubJoin')}
       </button>
     )
   }
@@ -97,66 +115,108 @@ export default function CommunitiesHub() {
   return (
     <div>
       <PageHeader
-        title="Community"
-        sub="Join the blood or organ donation community, find your city community, or join a group."
+        title={t('community.hubTitle')}
+        sub={t('community.hubSub')}
       />
-      {error && <div className="alert alert-error mb-4">{error}</div>}
+      {error && <div className="mb-4"><LoadError message={error} onRetry={load} /></div>}
       {createMsg && <div className="alert alert-success mb-4">{createMsg}</div>}
       {loading ? (
-        <div className="space-y-2" role="status" aria-label="Loading"><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
+        <div className="space-y-2" role="status" aria-label={t('common.loading')}><div className="skeleton h-16" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <Link to="/community/blood" className="card card-link block no-underline">
-              <div className="font-semibold text-gray-900 text-lg">Blood Donation Community</div>
+            <Link to="/community/blood" className="card card-link block no-underline identity-blood">
+              <div className="font-semibold text-gray-900 text-lg">{t('community.hubBloodTitle')}</div>
               <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-                {blood?.description ?? 'Blood donation posts, city communities and groups.'}
+                {blood?.description ?? t('community.hubBloodDesc')}
               </p>
               <p className="text-xs text-gray-500 mt-2">
-                {blood ? `${plural(blood.member_count ?? 0, 'member')} · ${plural(blood.group_count ?? 0, 'group')}` : ''}
+                {blood ? countsLine(blood) : ''}
               </p>
             </Link>
-            <Link to="/community/organ" className="card card-link block no-underline">
-              <div className="font-semibold text-gray-900 text-lg">Organ Donation Community</div>
+            <Link to="/community/organ" className="card card-link block no-underline identity-organ">
+              <div className="font-semibold text-lg identity-title">{t('community.hubOrganTitle')}</div>
               <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-                {organ?.description ?? 'Organ donation posts, support groups and verified transplant information.'}
+                {organ?.description ?? t('community.hubOrganDesc')}
               </p>
               <p className="text-xs text-gray-500 mt-2">
-                {organ ? `${plural(organ.member_count ?? 0, 'member')} · ${plural(organ.group_count ?? 0, 'group')}` : ''}
+                {organ ? countsLine(organ) : ''}
               </p>
             </Link>
           </div>
 
-          <h2 className="section-title mb-3">City communities</h2>
+          <h2 className="section-title mb-3">{t('community.hubCitiesTitle')}</h2>
           {cities.length === 0 ? (
-            <p className="text-sm text-gray-500 mb-6">No city communities yet.</p>
+            <p className="text-sm text-gray-500 mb-6">{t('community.hubNoCities')}</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              {cities.map((c) => (
-                <div key={c.id} className="card">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold text-gray-900">{c.name}</div>
-                    <span className="chip">blood + organ</span>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-1">{c.city}</p>
-                  <p className="text-xs text-gray-500 mt-1">{plural(c.member_count ?? 0, 'member')} · {plural(c.group_count ?? 0, 'group')}</p>
-                  <div className="mt-3">{joinButton(c)}</div>
+            <>
+              <div className="card mb-4">
+                <label className="label" htmlFor="city-search">{t('community.hubCitySearchLabel')}</label>
+                <input
+                  id="city-search"
+                  className="input"
+                  type="search"
+                  placeholder={t('community.hubCitySearchPlaceholder')}
+                  value={citySearch}
+                  onChange={(e) => setCitySearch(e.target.value)}
+                />
+                <div className="flex gap-2 flex-wrap mt-3">
+                  <button
+                    type="button"
+                    className={`chip-btn ${selectedCity === '' ? 'chip-btn-selected' : ''}`}
+                    aria-pressed={selectedCity === ''}
+                    onClick={() => setSelectedCity('')}
+                  >
+                    {t('common.all')}
+                  </button>
+                  {cityNames.map((cityName) => (
+                    <button
+                      key={cityName}
+                      type="button"
+                      className={`chip-btn ${selectedCity === cityName ? 'chip-btn-selected' : ''}`}
+                      aria-pressed={selectedCity === cityName}
+                      onClick={() => setSelectedCity(selectedCity === cityName ? '' : cityName)}
+                    >
+                      {cityName}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+              {visibleCities.length === 0 ? (
+                <p className="text-sm text-gray-500 mb-6">{t('community.hubNoCitiesMatch')}</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  {visibleCities.map((c) => (
+                    <div key={c.id} className="card">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-semibold text-gray-900">{c.name}</div>
+                        <span className="chip">{t('community.hubBothKinds')}</span>
+                      </div>
+                      <p className="text-sm text-gray-500 mt-1">{c.city}</p>
+                      {(c.member_count ?? 0) === 0 ? (
+                        <p className="text-xs text-gray-500 mt-1">{t('community.hubBeFirst', { city: c.city ?? c.name })}</p>
+                      ) : (
+                        <p className="text-xs text-gray-500 mt-1">{countsLine(c)}</p>
+                      )}
+                      <div className="mt-3">{joinButton(c)}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
-          <h2 className="section-title mb-3">Your groups</h2>
+          <h2 className="section-title mb-3">{t('community.hubYourGroups')}</h2>
           {!user ? (
-            <p className="text-sm text-gray-500 mb-6"><Link to="/login">Log in</Link> to see the groups you have joined.</p>
+            <p className="text-sm text-gray-500 mb-6"><Link to="/login">{t('community.hubLoginLink')}</Link> {t('community.hubLoginGroupsRest')}</p>
           ) : myGroups.length === 0 ? (
-            <p className="text-sm text-gray-500 mb-6">You have not joined any groups yet. Join one from a community feed or create your own.</p>
+            <p className="text-sm text-gray-500 mb-6">{t('community.hubNoGroups')}</p>
           ) : (
             <div className="space-y-2 mb-6">
               {myGroups.map((g) => (
                 <Link key={g.id} to={`/community/groups/${g.id}`} className="card card-link block no-underline">
                   <span className="font-semibold text-gray-900">{g.name}</span>
-                  <span className="text-sm text-gray-500 block">{g.community_name} · {plural(g.member_count ?? 0, 'member')}</span>
+                  <span className="text-sm text-gray-500 block">{g.community_name} · {t('community.hubMemberCount', { count: g.member_count ?? 0 })}</span>
                 </Link>
               ))}
             </div>
@@ -165,26 +225,26 @@ export default function CommunitiesHub() {
           {isAdmin && (
             <div className="card">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold">Create a community</h2>
+                <h2 className="font-semibold">{t('community.hubCreateTitle')}</h2>
                 <button className="btn btn-outline btn-sm" onClick={() => setShowCreate(!showCreate)}>
-                  {showCreate ? 'Cancel' : 'New community'}
+                  {showCreate ? t('common.cancel') : t('community.hubNewCommunity')}
                 </button>
               </div>
-              <p className="text-sm text-gray-500 mt-1">Admin only. The URL slug is made from the name.</p>
+              <p className="text-sm text-gray-500 mt-1">{t('community.hubCreateAdminNote')}</p>
               {showCreate && (
                 <form onSubmit={createCommunity} className="mt-3 flex flex-col gap-3">
                   {createError && <div className="alert alert-error">{createError}</div>}
-                  <div><label className="label">Name</label><input className="input" required value={name} onChange={(e) => setName(e.target.value)} /></div>
-                  <div><label className="label">Kind</label>
+                  <div><label className="label">{t('community.hubNameLabel')}</label><input className="input" required value={name} onChange={(e) => setName(e.target.value)} /></div>
+                  <div><label className="label">{t('community.hubKindLabel')}</label>
                     <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
-                      <option value="blood">Blood</option>
-                      <option value="organ">Organ</option>
-                      <option value="both">Both (city community)</option>
+                      <option value="blood">{t('community.hubKindBlood')}</option>
+                      <option value="organ">{t('community.hubKindOrgan')}</option>
+                      <option value="both">{t('community.hubKindBoth')}</option>
                     </select>
                   </div>
-                  <div><label className="label">City (optional)</label><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></div>
-                  <div><label className="label">Description (optional)</label><textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-                  <button className="btn btn-primary">Create community</button>
+                  <div><label className="label">{t('community.hubCityLabel')}</label><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></div>
+                  <div><label className="label">{t('community.hubDescLabel')}</label><textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+                  <button className="btn btn-primary">{t('community.hubCreateButton')}</button>
                 </form>
               )}
             </div>
