@@ -41,6 +41,7 @@ export const emergencyEn: Record<string, string> = {
   'emergency.confirm.new': 'Create another request',
   'emergency.list.title': 'Open emergency requests',
   'emergency.list.empty': 'No emergency requests',
+  'emergency.list.signInToSee': 'Sign in to see open emergency requests',
   'emergency.admin.dispatched': 'Mark dispatched',
   'emergency.admin.resolved': 'Mark resolved',
   // Quick contacts + "while you wait" (fills the empty area below the form).
@@ -97,6 +98,7 @@ export const emergencyUr: Record<string, string> = {
   'emergency.confirm.new': 'ایک اور درخواست بنائیں',
   'emergency.list.title': 'ہنگامی درخواستیں',
   'emergency.list.empty': 'کوئی ہنگامی درخواست نہیں ہے',
+  'emergency.list.signInToSee': 'کھلی ہنگامی درخواستیں دیکھنے کے لیے لاگ ان کریں',
   'emergency.admin.dispatched': 'روانہ نشان زد کریں',
   'emergency.admin.resolved': 'حل شدہ نشان زد کریں',
   // Quick contacts + "while you wait" (fills the empty area below the form).

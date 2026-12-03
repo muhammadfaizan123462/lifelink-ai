@@ -304,7 +304,10 @@ export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  // hour12: true in BOTH languages — en-GB defaults to 24-hour ("19:27")
+  // while ur-PK defaults to 12-hour ("07:27 PM"), so times looked
+  // inconsistent after a language switch.
+  return d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
 }
 export function plural(count: number, singular: string, pluralForm?: string): string {
   return `${count} ${count === 1 ? singular : pluralForm ?? singular + 's'}`

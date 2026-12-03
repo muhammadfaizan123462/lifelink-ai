@@ -26,6 +26,7 @@ export default function Home() {
   const [hospitals, setHospitals] = useState<number | null>(null)
   const [screeners, setScreeners] = useState<number | null>(null)
   const [countsError, setCountsError] = useState('')
+  const [countsAuthRequired, setCountsAuthRequired] = useState(false)
   const [loadingCounts, setLoadingCounts] = useState(true)
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
   const [campaignsError, setCampaignsError] = useState('')
@@ -33,9 +34,16 @@ export default function Home() {
 
   const loadCounts = () => {
     setCountsError('')
+    setCountsAuthRequired(false)
     setLoadingCounts(true)
     Promise.all([
-      bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)),
+      // Open requests need sign-in (401 when signed out) — that is not an
+      // error for a visitor: show the other counts and a sign-in hint
+      // instead of a red error box on the home page.
+      bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)).catch((e) => {
+        if ((e as Error & { status?: number }).status === 401) setCountsAuthRequired(true)
+        else throw e
+      }),
       hospitalApi.list({}).then((h) => setHospitals(h.length)),
       healthLabApi.screeners().then((s) => setScreeners(s.length)),
     ])
@@ -80,7 +88,7 @@ export default function Home() {
         <div className="mb-8"><LoadError message={countsError} onRetry={loadCounts} /></div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-          <StatCard label={t('home.trust.openRequests')} value={openRequests === null ? '—' : openRequests} sub={t('home.trust.demoSub')} loading={loadingCounts} />
+          <StatCard label={t('home.trust.openRequests')} value={openRequests === null ? '—' : openRequests} sub={countsAuthRequired ? t('home.trust.signInToSee') : t('home.trust.demoSub')} loading={loadingCounts} />
           <StatCard label={t('home.trust.hospitals')} value={hospitals === null ? '—' : hospitals} sub={t('home.trust.demoSub')} loading={loadingCounts} />
           <StatCard label={t('home.trust.screeners')} value={screeners === null ? '—' : screeners} sub={t('home.trust.screenersSub')} loading={loadingCounts} />
         </div>

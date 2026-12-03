@@ -25,6 +25,7 @@ export default function Emergency() {
   const [list, setList] = useState<EmergencyRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState('')
+  const [listAuthRequired, setListAuthRequired] = useState(false)
   const [hospitals, setHospitals] = useState<Hospital[]>([])
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
@@ -40,7 +41,13 @@ export default function Emergency() {
   const load = () => {
     setLoading(true)
     setListError('')
-    emergencyApi.list({}).then(setList).catch((e) => setListError(e instanceof Error ? e.message : t('common.loadError'))).finally(() => setLoading(false))
+    setListAuthRequired(false)
+    // Open requests need sign-in (401 when signed out) — show a friendly
+    // sign-in hint, not a red error box, to a signed-out visitor.
+    emergencyApi.list({}).then(setList).catch((e) => {
+      if ((e as Error & { status?: number }).status === 401) setListAuthRequired(true)
+      else setListError(e instanceof Error ? e.message : t('common.loadError'))
+    }).finally(() => setLoading(false))
     hospitalApi.list({}).then(setHospitals).catch(() => {})
   }
   useEffect(load, [])
@@ -198,6 +205,11 @@ export default function Emergency() {
                   <div className="skeleton h-4 w-full" />
                 </div>
               ))}
+            </div>
+          ) : listAuthRequired ? (
+            <div className="card text-sm">
+              <p className="text-gray-700">{t('emergency.list.signInToSee')}</p>
+              <Link to="/login" className="btn btn-outline btn-sm mt-3">{t('nav.login')}</Link>
             </div>
           ) : listError ? (
             <LoadError message={listError} onRetry={load} />
