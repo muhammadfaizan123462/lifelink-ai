@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { user, login } = useAuth()
   const { t } = useLang()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -25,6 +25,9 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  // Already signed in — the login form is not for you.
+  if (user) return <Navigate to="/" replace />
 
   return (
     <div className="max-w-md mx-auto">

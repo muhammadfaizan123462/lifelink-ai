@@ -58,7 +58,7 @@ const ur: Dict = {
 }
 
 const dicts: Record<Lang, Dict> = { en, ur }
-const STORAGE_KEY = 'lifelink_lang'
+export const LANG_STORAGE_KEY = 'lifelink_lang'
 
 interface LangCtx {
   lang: Lang
@@ -81,7 +81,7 @@ export function useLang(): LangCtx {
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY)
+      const saved = localStorage.getItem(LANG_STORAGE_KEY)
       if (saved === 'en' || saved === 'ur') return saved
     } catch {
       // storage unavailable — fall through to the default
@@ -92,7 +92,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLang = (l: Lang) => {
     setLangState(l)
     try {
-      localStorage.setItem(STORAGE_KEY, l)
+      localStorage.setItem(LANG_STORAGE_KEY, l)
     } catch {
       // storage unavailable — the choice just doesn't persist
     }

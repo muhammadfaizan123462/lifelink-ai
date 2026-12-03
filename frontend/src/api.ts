@@ -1,4 +1,6 @@
 // LifeLink AI API client — same origin, API under /api, token in localStorage.
+import { LANG_STORAGE_KEY } from './i18n'
+
 const TOKEN_KEY = 'lifelink_token'
 
 export function getToken(): string | null {
@@ -278,6 +280,18 @@ export interface AdminStats { [key: string]: unknown }
 // timestamp (e.g. 2026-12-01T17:28:33.963370) to users. Dates follow the
 // current UI language (ur-PK in Urdu, en-GB in English).
 function dateLocale(): string {
+  // Read the language from localStorage, NOT from <html lang>: setLang writes
+  // localStorage synchronously before React re-renders, while <html lang> is
+  // only updated in an effect AFTER the render — so reading the DOM here
+  // formatted dates in the PREVIOUS language for one render after every
+  // language switch (dates stayed Urdu after switching back to English).
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY)
+    if (saved === 'en') return 'en-GB'
+    if (saved === 'ur') return 'ur-PK'
+  } catch {
+    // storage unavailable — fall through to <html lang>
+  }
   return document.documentElement.lang === 'ur' ? 'ur-PK' : 'en-GB'
 }
 export function formatDate(value?: string | null): string {

@@ -125,7 +125,7 @@ export default function Emergency() {
         </div>
       </div>
       {error && <div className="alert alert-error mb-3">{error}</div>}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {createdId !== null ? (
           <div className="card flex flex-col gap-3">
             <h2 className="font-semibold">{t('emergency.confirm.title')}</h2>

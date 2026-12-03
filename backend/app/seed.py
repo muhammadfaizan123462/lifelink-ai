@@ -459,7 +459,7 @@ def seed_demo_data(db: Session) -> dict:
 
     # --- Blood requests ----------------------------------------------------
     req1 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref PAT-001",
+        requester_id=patient.id, patient_ref="PAT-001",
         blood_group="O+", units=2, hospital_id=lrh.id,
         hospital_name="Lady Reading Hospital", department="Emergency",
         city="Peshawar", lat=34.0080, lng=71.5780,
@@ -467,7 +467,7 @@ def seed_demo_data(db: Session) -> dict:
         contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         status="open", is_demo=True)
     req2 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref PAT-002",
+        requester_id=patient.id, patient_ref="PAT-002",
         blood_group="A-", units=1, hospital_id=kth.id,
         hospital_name="Khyber Teaching Hospital", department="Surgery",
         city="Peshawar", lat=34.0151, lng=71.5249,
@@ -475,7 +475,7 @@ def seed_demo_data(db: Session) -> dict:
         contact_person="Bilal Ahmed", contact_phone="0300-0000006",
         status="open", is_demo=True)
     req3 = BloodDonationRequest(
-        requester_id=patient.id, patient_ref="Patient ref PAT-003",
+        requester_id=patient.id, patient_ref="PAT-003",
         blood_group="B+", units=1, hospital_id=lrh.id,
         hospital_name="Lady Reading Hospital", department="Medicine",
         city="Peshawar", lat=34.0080, lng=71.5780,

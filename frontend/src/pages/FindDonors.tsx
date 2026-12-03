@@ -140,7 +140,7 @@ export default function FindDonors() {
           search on short pages. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
         <EligibilityChecklist />
-        <div className="card">
+        <div className="card h-fit">
           <h2 className="font-semibold text-gray-900">{t('blood.tips.title')}</h2>
           <ul className="mt-3 space-y-2 text-sm text-gray-700">
             {[t('blood.tips.eat'), t('blood.tips.water'), t('blood.tips.rest'), t('blood.tips.id')].map((tip) => (
