@@ -41,8 +41,11 @@ export default function Home() {
     Promise.all([
       // Open requests need sign-in (401 when signed out) — that is not an
       // error for a visitor: show the other counts and a sign-in hint
-      // instead of a red error box on the home page.
-      bloodApi.listRequests({ status: 'open' }).then((r) => setOpenRequests(r.length)).catch((e) => {
+      // instead of a red error box on the home page. NOTE: the filter is
+      // 'active' (pending/matching/contacted) — the old 'open' status was
+      // renamed in Phase 1 and returns 0 rows, which made Home show 0
+      // while /blood showed the real count.
+      bloodApi.listRequests({ status: 'active' }).then((r) => setOpenRequests(r.length)).catch((e) => {
         if ((e as Error & { status?: number }).status === 401) {
           setCountsAuthRequired(true)
           setOpenRequests(null) // dash, not a stale number, after sign-out
