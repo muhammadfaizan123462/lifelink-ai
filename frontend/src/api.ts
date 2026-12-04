@@ -90,6 +90,9 @@ export interface BloodDonor {
   available_from?: string | null
   consent_to_requests?: boolean
   is_demo?: boolean
+  // Phase 3 — lifetime donation count + thank-you badges (public row).
+  donation_count?: number
+  badges?: string[]
 }
 export interface BloodRequest {
   id: number
@@ -150,6 +153,8 @@ export interface NotificationPreferences {
   verification_updates: boolean
   community: boolean
   reminders: boolean
+  // Phase 3 — web push (browser notifications for reminders).
+  web_push?: boolean
 }
 export interface EmergencyContact {
   id: number
@@ -492,7 +497,9 @@ export interface AdminStats { [key: string]: unknown }
 // ---------- Shared formatting ----------
 // ONE date formatter for every user-facing date. Never render a raw ISO
 // timestamp (e.g. 2026-12-01T17:28:33.963370) to users. Dates follow the
-// current UI language (ur-PK in Urdu, en-GB in English).
+// current UI language: ur-PK in Urdu, en-GB in English and Roman Urdu
+// (Latin script, so Urdu-script month names would be unreadable there),
+// ps-AF in Pashto.
 function dateLocale(): string {
   // Read the language from localStorage, NOT from <html lang>: setLang writes
   // localStorage synchronously before React re-renders, while <html lang> is
@@ -501,12 +508,16 @@ function dateLocale(): string {
   // language switch (dates stayed Urdu after switching back to English).
   try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY)
-    if (saved === 'en') return 'en-GB'
+    if (saved === 'en' || saved === 'ur-roman') return 'en-GB'
     if (saved === 'ur') return 'ur-PK'
+    if (saved === 'ps') return 'ps-AF'
   } catch {
     // storage unavailable — fall through to <html lang>
   }
-  return document.documentElement.lang === 'ur' ? 'ur-PK' : 'en-GB'
+  const htmlLang = document.documentElement.lang
+  if (htmlLang === 'ur') return 'ur-PK'
+  if (htmlLang === 'ps') return 'ps-AF'
+  return 'en-GB'
 }
 export function formatDate(value?: string | null): string {
   if (!value) return '—'
@@ -920,4 +931,79 @@ export const notificationApi = {
 }
 export const healthApi = {
   check: () => get<{ ok: boolean; version?: string; db?: string }>('/api/health'),
+}
+
+// ---------- Phase 3: intelligence ----------
+// Assistant answers are rule-based (no LLM): navigation + general info
+// only, red-flag escalation, and a refusal for anything clinical.
+export interface AssistantAnswer {
+  answer: string
+  intent: string
+  lang: string
+  red_flag: boolean
+  links: { label: string; to: string }[]
+}
+export interface AssistantMessage {
+  id: number
+  role: string
+  body: string
+  intent?: string | null
+  red_flag?: boolean
+  lang?: string | null
+  created_at?: string | null
+}
+export interface TimelineItem {
+  kind: string
+  date?: string | null
+  title: string
+  detail?: string | null
+  status?: string | null
+  link?: string | null
+  member_name?: string | null
+}
+export interface Analytics {
+  requests_by_city: { city: string; total: number; fulfilled: number }[]
+  fulfilment: { total: number; fulfilled: number; median_hours?: number | null; measured: number }
+  monthly: { month: string; requests: number; fulfilled: number }[]
+  donors_by_group: { blood_group: string; count: number }[]
+  appointments_by_status: { status: string; count: number }[]
+  reminders_due: number
+  push: { subscriptions: number; users_with_push: number; web_push_enabled: number }
+}
+export interface PushStatus {
+  vapid_configured: boolean
+  public_key?: string | null
+  subscribed: boolean
+  subscriptions: number
+}
+export interface DonorBadges {
+  donation_count: number
+  badges: string[]
+  eligible: boolean
+  available_from?: string | null
+}
+export const intelApi = {
+  askAssistant: (message: string, lang?: string) =>
+    post<AssistantAnswer>('/api/intel/assistant/ask', { message, lang }),
+  assistantHistory: () => get<AssistantMessage[]>('/api/intel/assistant/history'),
+  timeline: (memberId?: number) =>
+    get<TimelineItem[]>(`/api/intel/timeline${memberId ? `?member_id=${memberId}` : ''}`),
+  analytics: () => get<Analytics>('/api/intel/admin/analytics'),
+  pushStatus: () => get<PushStatus>('/api/intel/push/status'),
+  pushSubscribe: (data: { endpoint: string; p256dh: string; auth: string }) =>
+    post<PushStatus>('/api/intel/push/subscribe', data),
+  pushUnsubscribe: (endpoint: string) => post<PushStatus>('/api/intel/push/unsubscribe', { endpoint }),
+  pushTest: () => post<{ sent: number; failed: number; reason: string }>('/api/intel/push/test', {}),
+  pushDispatchDue: () =>
+    post<{ checked: number; sent: number; failed: number; skipped: number }>('/api/intel/push/dispatch-due', {}),
+  privacyExport: () => get<Record<string, unknown>>('/api/intel/privacy/export'),
+  privacyConsents: () =>
+    get<{
+      audit: { action: string; entity_type?: string | null; created_at?: string | null; details?: unknown }[]
+      organ_consent?: { consent_status: string; donation_intent?: string | null } | null
+      emergency_profile?: { consent_given: boolean } | null
+    }>('/api/intel/privacy/consents'),
+  privacyDelete: (password: string) =>
+    post<{ ok: boolean; anonymized: boolean }>('/api/intel/privacy/delete', { password }),
+  myBadges: () => get<DonorBadges>('/api/intel/donors/me/badges'),
 }

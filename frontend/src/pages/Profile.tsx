@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useLang } from '../i18n'
-import { bloodApi, emergencyApi, formatDate, formatDateTime, healthLabApi, organApi, BloodRequest, EmergencyContact, EmergencyProfile, Screening, OrganConsent } from '../api'
+import { bloodApi, emergencyApi, formatDate, formatDateTime, healthLabApi, intelApi, organApi, BloodRequest, EmergencyContact, EmergencyProfile, Screening, OrganConsent } from '../api'
+import { getA11ySettings, saveA11ySettings, FontSize } from '../a11y'
 import EmptyState from '../components/EmptyState'
 import { StatusBadge } from '../components/Badge'
 
@@ -166,6 +167,99 @@ function EmergencyProfileSection() {
   )
 }
 
+// Phase 3: accessibility settings — text size + low-bandwidth mode.
+// Stored on this device only (localStorage), applied app-wide immediately.
+function AccessibilitySection() {
+  const { t } = useLang()
+  const [settings, setSettings] = useState(getA11ySettings())
+  const [saved, setSaved] = useState(false)
+
+  const update = (next: { fontSize?: FontSize; lowBandwidth?: boolean }) => {
+    const merged = { ...settings, ...next }
+    setSettings(merged)
+    saveA11ySettings(merged)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 3000)
+  }
+
+  return (
+    <div className="card mt-4">
+      <h2 className="font-semibold mb-1">{t('phase3.a11y.title')}</h2>
+      <p className="text-sm text-gray-500 mb-3">{t('phase3.a11y.sub')}</p>
+      <fieldset className="mb-3">
+        <legend className="text-sm font-medium text-gray-700 mb-1">{t('phase3.a11y.fontSize')}</legend>
+        <div className="flex gap-2 flex-wrap" role="radiogroup" aria-label={t('phase3.a11y.fontSize')}>
+          {(['normal', 'large', 'xlarge'] as const).map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={`btn btn-sm ${settings.fontSize === size ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => update({ fontSize: size })}
+              aria-pressed={settings.fontSize === size}
+            >
+              {t(`phase3.a11y.${size === 'normal' ? 'fontNormal' : size === 'large' ? 'fontLarge' : 'fontXLarge'}`)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={settings.lowBandwidth}
+          onChange={(e) => update({ lowBandwidth: e.target.checked })}
+          className="mt-1"
+        />
+        <span>
+          <span className="font-medium">{t('phase3.a11y.lowBandwidth')}</span>
+          <span className="block text-gray-500">{t('phase3.a11y.lowBandwidthDesc')}</span>
+        </span>
+      </label>
+      {saved && <p className="text-sm text-green-700 mt-2">{t('phase3.a11y.saved')}</p>}
+    </div>
+  )
+}
+
+// Phase 3: the user's own donation count + thank-you badges. Badges are
+// thank-you markers, never targets — the note says so, and the 90-day
+// safe gap is repeated here.
+function DonorBadgesSection() {
+  const { t } = useLang()
+  const [badges, setBadges] = useState<{ donation_count: number; badges: string[]; eligible: boolean; available_from?: string | null } | null>(null)
+
+  useEffect(() => {
+    intelApi.myBadges().then(setBadges).catch(() => setBadges(null))
+  }, [])
+
+  if (!badges) return null
+  return (
+    <div className="card mt-4">
+      <h2 className="font-semibold mb-1">{t('phase3.badges.title')}</h2>
+      {badges.donation_count === 0 ? (
+        <p className="text-sm text-gray-500">{t('phase3.badges.none')}</p>
+      ) : (
+        <>
+          <p className="text-sm text-gray-700 mb-2">{t('phase3.badges.count', { count: badges.donation_count })}</p>
+          <div className="flex flex-wrap gap-2 mb-2">
+            {badges.badges.map((b) => (
+              <span key={b} className="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">
+                {t(`phase3.badges.${b}`)}
+              </span>
+            ))}
+          </div>
+          <p className="text-sm text-gray-600">
+            {badges.eligible
+              ? t('phase3.badges.eligible')
+              : badges.available_from
+                ? t('phase3.badges.waiting', { date: formatDate(badges.available_from) })
+                : ''}
+          </p>
+        </>
+      )}
+      <p className="text-xs text-gray-500 mt-2">{t('phase3.badges.note')}</p>
+    </div>
+  )
+}
+
 export default function Profile() {
   const { user, loading: authLoading } = useAuth()
   const { t } = useLang()
@@ -226,6 +320,8 @@ export default function Profile() {
 
       <EmergencyContactsSection />
       <EmergencyProfileSection />
+      <AccessibilitySection />
+      <DonorBadgesSection />
 
       <h2 className="section-title mt-6 mb-3">{t('auth.myBloodRequests')}</h2>
       {loading ? (

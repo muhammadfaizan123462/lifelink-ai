@@ -50,6 +50,11 @@ import HelpRequests from './pages/HelpRequests'
 import BloodDrives from './pages/BloodDrives'
 import MaternalChild from './pages/MaternalChild'
 import ElderlyCare from './pages/ElderlyCare'
+// Phase 3 — intelligence
+import Assistant from './pages/Assistant'
+import Timeline from './pages/Timeline'
+import MentalHealth from './pages/MentalHealth'
+import Privacy from './pages/Privacy'
 
 function Protected({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth()
@@ -101,6 +106,12 @@ export default function App() {
         <Route path="/drives" element={<BloodDrives />} />
         <Route path="/maternal" element={<MaternalChild />} />
         <Route path="/elderly" element={<ElderlyCare />} />
+        {/* Phase 3 — intelligence: assistant + timeline + privacy need a
+            signed-in user; mental-health support is public information. */}
+        <Route path="/assistant" element={<Protected><Assistant /></Protected>} />
+        <Route path="/timeline" element={<Protected><Timeline /></Protected>} />
+        <Route path="/mental-health" element={<MentalHealth />} />
+        <Route path="/privacy" element={<Protected><Privacy /></Protected>} />
         <Route path="/admin/moderation" element={<Protected><ModerationDashboard /></Protected>} />
         {/* Extra routes */}
         <Route path="/health-lab" element={<HealthLab />} />

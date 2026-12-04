@@ -143,9 +143,14 @@ export default function MyHealth() {
       {msg && <div className="alert alert-success mb-3">{msg}</div>}
       {error && <div className="mb-3"><LoadError message={error} onRetry={load} /></div>}
 
-      <button className="btn btn-outline mb-4" onClick={() => window.print()}>
-        {t('phase2.myhealth.print')}
-      </button>
+      <div className="flex gap-2 flex-wrap mb-4">
+        <button className="btn btn-outline" onClick={() => window.print()}>
+          {t('phase2.myhealth.print')}
+        </button>
+        {/* Phase 3 — the full chronological view (screenings, vitals,
+            donations, requests, appointments) lives on the timeline page. */}
+        <Link to="/timeline" className="btn btn-outline">{t('phase3.timeline.title')}</Link>
+      </div>
       <p className="text-xs text-gray-500 mb-4">{t('phase2.myhealth.printDisclaimer')}</p>
 
       {loading ? (

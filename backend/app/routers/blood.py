@@ -30,13 +30,19 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.donor_rules import available_from, is_eligible, waiting_reason
+from app.donor_rules import (
+    available_from,
+    badges_for_count,
+    is_eligible,
+    waiting_reason,
+)
 from app.main import broadcast
 from app.models import (
     BloodDonationRequest,
     BloodDonorProfile,
     BloodDonorResponse,
     BloodRequestStatusHistory,
+    DonationLog,
     User,
 )
 from app.notify import log_audit, notify
@@ -339,6 +345,20 @@ def log_donation(
             status_code=400, detail="Donation date cannot be in the future"
         )
     profile.last_donation_date = _naive(when)
+    # Phase 3: one DonationLog row per donation, so the lifetime count
+    # (and the thank-you badges) can be computed. Same donor + same date
+    # twice = one row (a double-tap on "log donation" must not inflate
+    # the count).
+    already = (
+        db.query(DonationLog)
+        .filter(
+            DonationLog.donor_id == current_user.id,
+            DonationLog.donation_date == _naive(when),
+        )
+        .first()
+    )
+    if already is None:
+        db.add(DonationLog(donor_id=current_user.id, donation_date=_naive(when)))
     db.commit()
     db.refresh(profile)
     log_audit(
@@ -384,6 +404,15 @@ def search_donors(
         query = query.filter(BloodDonorProfile.blood_group == blood_group)
     if city:
         query = query.filter(BloodDonorProfile.city.ilike(f"%{city}%"))
+    # Phase 3 — donation counts for the public rows, one grouped query
+    # (not one query per donor). Badges are thank-you markers only.
+    from sqlalchemy import func as _func
+
+    _counts = dict(
+        db.query(DonationLog.donor_id, _func.count())
+        .group_by(DonationLog.donor_id)
+        .all()
+    )
     out: list[PublicDonorOut] = []
     for profile in query.all():
         if not is_eligible(profile):
@@ -392,6 +421,7 @@ def search_donors(
         if radius_km is not None and lat is not None and lng is not None:
             if distance is None or distance > radius_km:
                 continue
+        _count = _counts.get(profile.user_id, 0)
         out.append(
             PublicDonorOut(
                 id=profile.id,
@@ -401,6 +431,8 @@ def search_donors(
                 availability_status=profile.availability_status,
                 distance_km=distance,
                 available_from=available_from(profile),
+                donation_count=_count,
+                badges=badges_for_count(_count),
             )
         )
     out.sort(key=lambda d: (d.distance_km is None, d.distance_km or 0))

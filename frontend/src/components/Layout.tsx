@@ -20,6 +20,8 @@ const PRIMARY = [
 const HEALTH_NAV = [
   { to: '/health-lab', key: 'nav.healthLab' },
   { to: '/disease', key: 'nav.disease' },
+  // Phase 3 — AI navigation assistant (finds things, never diagnoses).
+  { to: '/assistant', key: 'nav.assistant' },
 ]
 // Phase 2 — Services dropdown: the hub plus the main ecosystem pages.
 // (Maternal + Elderly live on the hub; the full list is there too.)
@@ -38,6 +40,10 @@ const SERVICES_NAV = [
   { to: '/drives', key: 'phase2.services.drives' },
   { to: '/maternal', key: 'phase2.services.maternal' },
   { to: '/elderly', key: 'phase2.services.elderly' },
+  // Phase 3 — timeline, mental-health support, privacy centre.
+  { to: '/timeline', key: 'phase3.services.timeline' },
+  { to: '/mental-health', key: 'phase3.services.mentalHealth' },
+  { to: '/privacy', key: 'phase3.services.privacy' },
 ]
 // Everything else lives in the "More" dropdown. (Organ Donation is a top-level
 // nav item now, not here — blood and organ donation each have their own place.)
@@ -213,29 +219,27 @@ export default function Layout() {
     setHealthOpen(false)
   }
 
+  // Phase 3 — four languages (Urdu, English, Pashto, Roman Urdu). A
+  // native <select> keeps it compact and fully keyboard/screen-reader
+  // accessible; four buttons would not fit the header.
   const langSwitch = (
-    <div className="flex items-center rounded-lg border border-gray-300 overflow-hidden shrink-0" role="group" aria-label="Language">
-      <button
-        type="button"
-        className={`px-2.5 py-1.5 text-xs font-semibold ${lang === 'ur' ? 'bg-brand-600 text-white' : 'bg-white text-gray-700'}`}
-        onClick={() => setLang('ur')}
-        aria-pressed={lang === 'ur'}
-      >
-        اردو
-      </button>
-      <button
-        type="button"
-        className={`px-2.5 py-1.5 text-xs font-semibold ${lang === 'en' ? 'bg-brand-600 text-white' : 'bg-white text-gray-700'}`}
-        onClick={() => setLang('en')}
-        aria-pressed={lang === 'en'}
-      >
-        English
-      </button>
-    </div>
+    <select
+      className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-700 shrink-0 max-w-[7.5rem]"
+      value={lang}
+      onChange={(e) => setLang(e.target.value as typeof lang)}
+      aria-label={t('common.language')}
+    >
+      <option value="ur">اردو</option>
+      <option value="en">English</option>
+      <option value="ps">پښتو</option>
+      <option value="ur-roman">Roman Urdu</option>
+    </select>
   )
 
   return (
     <div className="min-h-screen flex flex-col pb-16 lg:pb-0">
+      {/* Skip link (Phase 3 accessibility): first Tab stop, jumps to content. */}
+      <a href="#main" className="skip-link">{t('common.skipToContent')}</a>
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-4 flex-nowrap">
           <Link to="/" className="shrink-0 flex items-center gap-2 whitespace-nowrap text-lg font-bold tracking-tight text-gray-900 no-underline hover:no-underline">
@@ -396,7 +400,7 @@ export default function Layout() {
         ))}
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main id="main" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <Outlet />
       </main>
 

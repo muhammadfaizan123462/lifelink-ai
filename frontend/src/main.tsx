@@ -4,8 +4,13 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth'
 import { LanguageProvider } from './i18n'
+import { applyA11ySettings, getA11ySettings } from './a11y'
 import './index.css'
 import 'leaflet/dist/leaflet.css'
+
+// Accessibility preferences (font size, low-bandwidth) apply before the
+// first paint, so the page never flashes the default size.
+applyA11ySettings(getA11ySettings())
 
 // PWA basics: register the service worker in production only, so dev
 // reloads never serve a stale cached shell. The worker caches the app

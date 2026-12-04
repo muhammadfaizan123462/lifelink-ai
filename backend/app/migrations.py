@@ -124,9 +124,66 @@ def _migrate_v1_phase2(conn) -> None:
         )
 
 
+# ---------------------------------------------------------------------------
+# v1_phase3 — Phase 3 (intelligence)
+# - notification_preferences gains web_push (opt-in browser notifications).
+# - health_reminders gains last_pushed_at (push dispatch de-duplication).
+# - Backfill donation_logs from BloodDonorProfile.last_donation_date:
+#   Phase 1's log-donation only stored the latest date, so a donor who
+#   logged a donation before Phase 3 gets exactly one log row (their count
+#   starts at 1, never inflated). Idempotent: only profiles with a date
+#   and no existing log row for that donor are backfilled.
+#   New Phase 3 tables (assistant_messages, push_subscriptions,
+#   donation_logs) come from create_all(); nothing else needs a column.
+# ---------------------------------------------------------------------------
+
+
+def _migrate_v1_phase3(conn) -> None:
+    _add_column_if_missing(conn, "notification_preferences", "web_push", "BOOLEAN")
+    _add_column_if_missing(conn, "health_reminders", "last_pushed_at", "DATETIME")
+
+    # Donation log backfill (only when the table already exists — on a
+    # fresh database create_all() makes it empty and there is nothing to
+    # backfill; on a pre-Phase 3 database the table was just created by
+    # create_all() in init_db() before run_migrations() runs).
+    tables = inspect(conn).get_table_names()
+    if "donation_logs" in tables and "blood_donor_profiles" in tables:
+        rows = conn.execute(
+            text(
+                "SELECT user_id, last_donation_date FROM blood_donor_profiles "
+                "WHERE last_donation_date IS NOT NULL"
+            )
+        ).fetchall()
+        for user_id, donation_date in rows:
+            existing = conn.execute(
+                text("SELECT COUNT(*) FROM donation_logs WHERE donor_id = :uid"),
+                {"uid": user_id},
+            ).scalar()
+            if not existing:
+                if isinstance(donation_date, str):
+                    try:
+                        donation_date = datetime.fromisoformat(donation_date)
+                    except ValueError:
+                        donation_date = datetime.now(timezone.utc).replace(tzinfo=None)
+                if isinstance(donation_date, datetime):
+                    donation_date = donation_date.replace(tzinfo=None)
+                conn.execute(
+                    text(
+                        "INSERT INTO donation_logs (donor_id, donation_date, created_at) "
+                        "VALUES (:uid, :d, :now)"
+                    ),
+                    {
+                        "uid": user_id,
+                        "d": donation_date,
+                        "now": datetime.now(timezone.utc).replace(tzinfo=None),
+                    },
+                )
+
+
 MIGRATIONS: list[tuple[str, callable]] = [
     ("v1_phase1", _migrate_v1_phase1),
     ("v1_phase2", _migrate_v1_phase2),
+    ("v1_phase3", _migrate_v1_phase3),
 ]
 
 

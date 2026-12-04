@@ -226,9 +226,21 @@ export default function FindDonors() {
                     <span className="font-semibold">{d.full_name || d.name || t('blood.find.donor')}</span>{' '}
                     <StatusBadge status={d.availability_status || 'available'} />
                     {d.is_demo && <Badge tone="gray">{t('common.demoData')}</Badge>}
+                    {/* Phase 3 — thank-you badges + donation count. Badges are
+                        thank-you markers, not targets; no contact info here. */}
+                    {d.badges && d.badges.length > 0 && (
+                      <span className="inline-flex gap-1 flex-wrap">
+                        {d.badges.map((b) => (
+                          <span key={b} className="inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">
+                            {t(`phase3.badges.${b}`)}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     <div className="text-sm text-gray-500 mt-1">
                       {d.city}
                       {d.distance_km !== undefined && d.distance_km !== null ? ` · ${t('blood.find.distance', { km: Number(d.distance_km).toFixed(1) })}` : ''}
+                      {d.donation_count !== undefined && d.donation_count > 0 ? ` · ${t('phase3.badges.count', { count: d.donation_count })}` : ''}
                     </div>
                     <p className="text-xs text-gray-500">{t('blood.find.contactPrivate')}</p>
                   </div>
@@ -237,6 +249,7 @@ export default function FindDonors() {
               ))}
             </div>
           )}
+          <p className="text-xs text-gray-500 mt-3">{t('phase3.badges.note')}</p>
         </>
       )}
       {/* Donor eligibility + donation tips — fills the empty area below the

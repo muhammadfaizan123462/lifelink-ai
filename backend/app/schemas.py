@@ -107,6 +107,12 @@ class PublicDonorOut(BaseModel):
     # this is normally None here; it is populated for the donor's own
     # profile and for admin views.
     available_from: Optional[datetime] = None
+    # Phase 3 — donor recognition: lifetime logged donations + thank-you
+    # badges (computed from DonationLog). Badges are markers of thanks,
+    # never targets: nothing here encourages donating before the 90-day
+    # safe interval.
+    donation_count: int = 0
+    badges: list[str] = []
 
 
 class BloodRequestCreate(BaseModel):
@@ -846,6 +852,8 @@ class NotificationPreferencesOut(_Out):
     verification_updates: bool = True
     community: bool = True
     reminders: bool = True
+    # Phase 3: browser (web push) notifications for reminders.
+    web_push: bool = False
 
 
 class NotificationPreferencesUpdate(BaseModel):
@@ -854,6 +862,7 @@ class NotificationPreferencesUpdate(BaseModel):
     verification_updates: Optional[bool] = None
     community: Optional[bool] = None
     reminders: Optional[bool] = None
+    web_push: Optional[bool] = None
 
 
 class EmergencyContactCreate(BaseModel):
@@ -1176,3 +1185,80 @@ class CaregiverOut(_Out):
     is_verified: bool = False
     is_demo: bool = False
     created_at: Optional[datetime] = None
+
+
+# ---------------------------------------------------------------- Phase 3
+# AI navigation assistant (rule-based), health timeline, admin analytics,
+# web push, privacy centre, donor recognition.
+
+
+class AssistantAsk(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    # The UI language the user is browsing in ('ur' / 'en' / 'ps' /
+    # 'ur-roman'). The assistant also detects the message's own language
+    # and answers in that when it is confident.
+    lang: Optional[str] = Field(default=None, max_length=20)
+
+
+class AssistantAnswer(BaseModel):
+    answer: str
+    intent: str
+    lang: str
+    # True when the message matched a red-flag (urgent symptom) pattern:
+    # the answer is ONLY the escalation card (call 1122 / 115 now).
+    red_flag: bool = False
+    # Suggested in-app pages for this intent, e.g. {"label": "...",
+    # "to": "/doctors"}. Labels are returned in the answer language.
+    links: list[dict] = []
+
+
+class AssistantMessageOut(_Out):
+    id: int
+    role: str
+    body: str
+    intent: Optional[str] = None
+    red_flag: bool = False
+    lang: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class TimelineItemOut(BaseModel):
+    kind: str
+    # screening / vital / reminder / appointment / blood_request /
+    # donation_response / donation
+    date: Optional[datetime] = None
+    title: str
+    detail: Optional[str] = None
+    status: Optional[str] = None
+    link: Optional[str] = None
+    member_name: Optional[str] = None
+
+
+class AnalyticsOut(BaseModel):
+    requests_by_city: list[dict] = []
+    fulfilment: dict = {}
+    monthly: list[dict] = []
+    donors_by_group: list[dict] = []
+    appointments_by_status: list[dict] = []
+    reminders_due: int = 0
+    push: dict = {}
+
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+    p256dh: str = Field(min_length=1, max_length=500)
+    auth: str = Field(min_length=1, max_length=500)
+
+
+class PushStatusOut(BaseModel):
+    vapid_configured: bool = False
+    public_key: Optional[str] = None
+    subscribed: bool = False
+    subscriptions: int = 0
+
+
+class DonorBadgesOut(BaseModel):
+    donation_count: int = 0
+    badges: list[str] = []
+    eligible: bool = False
+    available_from: Optional[datetime] = None

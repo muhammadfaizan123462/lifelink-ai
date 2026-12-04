@@ -65,3 +65,46 @@ def waiting_reason(profile, now: datetime | None = None) -> str | None:
         if ref < soonest:
             return f"last donation too recent (eligible from {soonest.date().isoformat()})"
     return None
+
+
+# ---------------------------------------------------------------------------
+# Donor recognition (Phase 3) — thank-you badges from the lifetime count
+# of logged donations. Badges are markers of thanks, never targets: the
+# thresholds are low and flat (1 / 3 / 5 / 10), and nothing here — in the
+# API or the UI — ever encourages donating before the 90-day safe
+# interval. A donor with 0 logged donations has no badges.
+# ---------------------------------------------------------------------------
+BADGE_THRESHOLDS = (
+    (1, "first_donation"),
+    (3, "regular_donor"),
+    (5, "lifesaver"),
+    (10, "champion"),
+)
+
+
+def badges_for_count(count: int) -> list[str]:
+    """Badge ids earned at this lifetime donation count."""
+    return [badge for threshold, badge in BADGE_THRESHOLDS if count >= threshold]
+
+
+def donor_badges(db, donor_user_id: int) -> dict:
+    """Donation count + badges for one donor (by user id), plus the
+    eligibility state from the same rules the search uses."""
+    from app.models import BloodDonorProfile, DonationLog
+
+    count = (
+        db.query(DonationLog)
+        .filter(DonationLog.donor_id == donor_user_id)
+        .count()
+    )
+    profile = (
+        db.query(BloodDonorProfile)
+        .filter(BloodDonorProfile.user_id == donor_user_id)
+        .first()
+    )
+    return {
+        "donation_count": count,
+        "badges": badges_for_count(count),
+        "eligible": bool(profile and is_eligible(profile)),
+        "available_from": available_from(profile) if profile else None,
+    }

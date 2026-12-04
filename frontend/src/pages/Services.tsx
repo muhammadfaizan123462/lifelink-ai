@@ -16,6 +16,11 @@ const CARDS: { to: string; titleKey: string; descKey: string }[] = [
   { to: '/drives', titleKey: 'phase2.services.drives', descKey: 'phase2.services.drivesDesc' },
   { to: '/maternal', titleKey: 'phase2.services.maternal', descKey: 'phase2.services.maternalDesc' },
   { to: '/elderly', titleKey: 'phase2.services.elderly', descKey: 'phase2.services.elderlyDesc' },
+  // Phase 3 — intelligence
+  { to: '/assistant', titleKey: 'phase3.services.assistant', descKey: 'phase3.services.assistantDesc' },
+  { to: '/timeline', titleKey: 'phase3.services.timeline', descKey: 'phase3.services.timelineDesc' },
+  { to: '/mental-health', titleKey: 'phase3.services.mentalHealth', descKey: 'phase3.services.mentalHealthDesc' },
+  { to: '/privacy', titleKey: 'phase3.services.privacy', descKey: 'phase3.services.privacyDesc' },
 ]
 
 export default function Services() {

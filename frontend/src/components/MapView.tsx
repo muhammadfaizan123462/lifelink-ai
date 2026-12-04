@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import { getA11ySettings } from '../a11y'
 
 export interface MapMarker {
   lat: number
@@ -37,11 +38,16 @@ function markerIcon(kind: 'donor' | 'place' | 'hospital') {
 }
 
 export default function MapView({ markers, center, zoom = 12, height = 360 }: { markers: MapMarker[]; center: [number, number]; zoom?: number; height?: number }) {
+  // Low-bandwidth mode (Profile → Accessibility): no map tiles, no Leaflet
+  // — just the same places as a plain list, with coordinates. Read once
+  // per render; the setting is applied on load and on save.
+  const lowBand = getA11ySettings().lowBandwidth
   const ref = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const [tilesLoaded, setTilesLoaded] = useState(false)
 
   useEffect(() => {
+    if (lowBand) return
     if (!ref.current || mapRef.current) return
     const map = L.map(ref.current).setView(center, zoom)
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -89,12 +95,29 @@ export default function MapView({ markers, center, zoom = 12, height = 360 }: { 
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl bg-gray-100" style={{ height, zIndex: 0 }}>
-      <div ref={ref} style={{ height: '100%', width: '100%', zIndex: 0 }} />
-      {!tilesLoaded && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gray-100 text-gray-500">
-          <span className="text-sm font-semibold">Loading map…</span>
-          <span className="text-xs">Map tiles are still arriving — markers appear once the map is ready.</span>
-        </div>
+      {lowBand ? (
+        // Plain list instead of the map — same places, no tiles to load.
+        <ul className="absolute inset-0 overflow-auto bg-white p-3 space-y-2 text-sm">
+          {markers.length === 0 && <li className="text-gray-500">No places to show.</li>}
+          {markers.map((m, i) => (
+            <li key={i} className="border-b border-gray-100 pb-2 last:border-0">
+              <span className="font-semibold text-gray-900">{m.label}</span>{' '}
+              <span className="text-gray-500 font-latin">
+                {m.lat.toFixed(4)}, {m.lng.toFixed(4)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <div ref={ref} style={{ height: '100%', width: '100%', zIndex: 0 }} />
+          {!tilesLoaded && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gray-100 text-gray-500">
+              <span className="text-sm font-semibold">Loading map…</span>
+              <span className="text-xs">Map tiles are still arriving — markers appear once the map is ready.</span>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

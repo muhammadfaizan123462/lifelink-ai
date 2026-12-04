@@ -306,6 +306,10 @@ class NotificationPreference(Base):
     verification_updates = Column(Boolean, default=True)
     community = Column(Boolean, default=True)
     reminders = Column(Boolean, default=True)
+    # Phase 3: web push (browser notifications) for reminders. Off by
+    # default; the user enables it from Notifications, and only works once
+    # the server has VAPID keys configured (see app/push.py).
+    web_push = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_utcnow)
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
 
@@ -1081,6 +1085,9 @@ class HealthReminder(Base):
     repeat = Column(String(20), nullable=False, default="once")
     # once / daily / weekly
     is_done = Column(Boolean, default=False)
+    # Phase 3: when a web push was last sent for this reminder, so the
+    # dispatch sweep never spams the same reminder twice in one day.
+    last_pushed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=_utcnow)
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
 
@@ -1194,3 +1201,67 @@ class VolunteerRegistration(Base):
 
     campaign = relationship("VolunteerCampaign", back_populates="registrations")
     user = relationship("User")
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 (Dec 2026) — intelligence: AI navigation assistant (rule-based,
+# never clinical), web push subscriptions, donation log (donor recognition).
+# ---------------------------------------------------------------------------
+
+
+class AssistantMessage(Base):
+    """One turn of the AI navigation assistant, stored per user so they can
+    re-read past answers. The assistant is rule-based (keyword intents over
+    the app's own verified content) — it never gives clinical answers, and
+    red-flag messages are answered with an escalation card only."""
+
+    __tablename__ = "assistant_messages"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    role = Column(String(20), nullable=False)  # user / assistant
+    body = Column(Text, nullable=False)
+    intent = Column(String(100), nullable=True)  # assistant turns only
+    red_flag = Column(Boolean, default=False)
+    lang = Column(String(20), nullable=True)  # detected reply language
+    created_at = Column(DateTime, default=_utcnow)
+
+    user = relationship("User")
+
+
+class PushSubscription(Base):
+    """A browser Web Push subscription (one row per browser/device). The
+    endpoint + keys come from the browser's Push API and are only usable
+    with this server's VAPID keys — they are not secrets, but they are
+    per-user data and are never exposed to other users."""
+
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    endpoint = Column(Text, nullable=False)
+    p256dh = Column(String(255), nullable=False)
+    auth = Column(String(255), nullable=False)
+    user_agent = Column(String(500), nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
+
+    user = relationship("User")
+
+
+class DonationLog(Base):
+    """One logged blood donation (Phase 1's log-donation only stored the
+    latest date on the donor profile, so a count was impossible). One row
+    per donation; the profile's last_donation_date is still updated too.
+    Badges are computed from the count — thank-you markers, never targets:
+    nothing here pressures anyone to donate before the 90-day safe
+    interval (see donor_rules.SAFE_DONATION_INTERVAL_DAYS)."""
+
+    __tablename__ = "donation_logs"
+
+    id = Column(Integer, primary_key=True)
+    donor_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    donation_date = Column(DateTime, nullable=False, default=_utcnow)
+    created_at = Column(DateTime, default=_utcnow)
+
+    donor = relationship("User")

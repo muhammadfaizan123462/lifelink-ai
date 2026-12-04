@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { adminApi, bloodApi, emergencyApi, formatDateTime, AdminStats, BloodRequest, EmergencyRequest } from '../api'
+import { adminApi, bloodApi, emergencyApi, formatDateTime, intelApi, AdminStats, Analytics, BloodRequest, EmergencyRequest } from '../api'
 import { useAuth } from '../auth'
 import StatCard from '../components/StatCard'
 import EmptyState from '../components/EmptyState'
@@ -8,9 +8,10 @@ import { StatusBadge } from '../components/Badge'
 
 // Admin dashboard — English-first by design (admin pages do not use t()).
 // Server-side role enforcement (/admin, JWT + RBAC) is untouched; this page
-// only renders what the admin endpoints return. No time-series data exists:
-// adminApi.stats() returns totals only, so the analytics section shows the
-// verification-status breakdown and engagement totals instead of charts.
+// only renders what the admin endpoints return. Phase 3: the analytics
+// section now shows real counts and trends from /api/intel/admin/analytics
+// (requests by city, fulfilment median, monthly series, donors by group,
+// appointments by status, push counts). Counts only — no personal data.
 
 const STAT_LABELS: Record<string, string> = {
   users: 'Users',
@@ -61,6 +62,8 @@ export default function Admin() {
   const [emergencies, setEmergencies] = useState<EmergencyRequest[]>([])
   const [trustReports, setTrustReports] = useState<TrustReportRow[]>([])
   const [verificationRequests, setVerificationRequests] = useState<VerificationRequestRow[]>([])
+  // Phase 3 — analytics from /api/intel/admin/analytics (counts only).
+  const [analytics, setAnalytics] = useState<Analytics | null>(null)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(true)
@@ -69,7 +72,7 @@ export default function Admin() {
     if (!user) return
     setLoading(true)
     setError('')
-    const [s, v, r, u, a, inv, req, em, tr, vr] = await Promise.allSettled([
+    const [s, v, r, u, a, inv, req, em, tr, vr, an] = await Promise.allSettled([
       adminApi.stats(),
       adminApi.verifications({}),
       adminApi.reports(),
@@ -80,6 +83,7 @@ export default function Admin() {
       emergencyApi.list({}),
       adminApi.trustReports({ status: 'open' }),
       adminApi.verificationRequests({ status: 'pending' }),
+      intelApi.analytics(),
     ])
     if (s.status === 'fulfilled') setStats(s.value)
     else setError(s.reason instanceof Error ? s.reason.message : 'Failed to load stats')
@@ -92,6 +96,7 @@ export default function Admin() {
     if (em.status === 'fulfilled') setEmergencies(byNewest(em.value).slice(0, 5))
     if (tr.status === 'fulfilled') setTrustReports(tr.value as TrustReportRow[])
     if (vr.status === 'fulfilled') setVerificationRequests(vr.value as VerificationRequestRow[])
+    if (an.status === 'fulfilled') setAnalytics(an.value as Analytics)
     setLoading(false)
   }
   useEffect(() => { load() }, [user])
@@ -207,14 +212,146 @@ export default function Admin() {
           </div>
         </section>
 
-        {/* Middle: analytics — what the API actually provides. */}
+        {/* Middle: analytics — real counts and trends from the intelligence
+            API (Phase 3). Counts only, no personal data. */}
         <section aria-label="Analytics" className="mb-6">
           <h2 className="section-title mb-3">Analytics</h2>
           <p className="text-sm text-gray-500 mb-3">
-            No time-series data is available: the admin API returns totals only, so blood requests over time and
-            registrations over time cannot be charted. Shown instead: the verification-status breakdown and
-            engagement totals from the data the API does return.
+            Blood requests by city, fulfilment, monthly trend, donors by blood group, appointments by status and web
+            push — counts only, no personal data. The verification-status breakdown and engagement totals are below.
           </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="card">
+              <h3 className="font-semibold mb-2">Blood requests by city</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics || analytics.requests_by_city.length === 0 ? (
+                <p className="text-sm text-gray-500">No blood requests yet.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  {analytics.requests_by_city.map((c) => (
+                    <div key={c.city} className="flex justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                      <dt className="text-gray-600">{c.city}</dt>
+                      <dd className="font-bold">{c.total} <span className="font-normal text-gray-500">({c.fulfilled} fulfilled)</span></dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Fulfilment</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics ? (
+                <p className="text-sm text-gray-500">No analytics data.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-600">Requests (total)</dt>
+                    <dd className="font-bold">{analytics.fulfilment.total}</dd>
+                  </div>
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-600">Fulfilled</dt>
+                    <dd className="font-bold">{analytics.fulfilment.fulfilled}</dd>
+                  </div>
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-600">Median time to fulfil</dt>
+                    <dd className="font-bold">
+                      {analytics.fulfilment.median_hours != null
+                        ? `${analytics.fulfilment.median_hours} h`
+                        : '— (not measured yet)'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-600">Reminders due now</dt>
+                    <dd className="font-bold">{analytics.reminders_due}</dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Requests per month (last 6 months)</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics || analytics.monthly.length === 0 ? (
+                <p className="text-sm text-gray-500">No monthly data.</p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {analytics.monthly.map((m) => {
+                    const max = Math.max(1, ...analytics.monthly.map((x) => x.requests))
+                    return (
+                      <li key={m.month}>
+                        <div className="flex justify-between mb-0.5">
+                          <span className="text-gray-600">{m.month}</span>
+                          <span className="font-bold">{m.requests} <span className="font-normal text-gray-500">({m.fulfilled} fulfilled)</span></span>
+                        </div>
+                        <div className="h-2 bg-gray-100 rounded-full overflow-hidden" aria-hidden="true">
+                          <div className="h-full bg-brand-600 rounded-full" style={{ width: `${(m.requests / max) * 100}%` }} />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Donors by blood group</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics || analytics.donors_by_group.length === 0 ? (
+                <p className="text-sm text-gray-500">No donors yet.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  {analytics.donors_by_group.map((d) => (
+                    <div key={d.blood_group} className="flex justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                      <dt className="text-gray-600 font-latin">{d.blood_group}</dt>
+                      <dd className="font-bold">{d.count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Appointments by status</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics || analytics.appointments_by_status.length === 0 ? (
+                <p className="text-sm text-gray-500">No appointments yet.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  {analytics.appointments_by_status.map((a) => (
+                    <div key={a.status} className="flex justify-between border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                      <dt className="text-gray-600 capitalize">{a.status}</dt>
+                      <dd className="font-bold">{a.count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="font-semibold mb-2">Web push</h3>
+              {loading ? (
+                <div className="skeleton h-16" role="status" aria-label="Loading" />
+              ) : !analytics ? (
+                <p className="text-sm text-gray-500">No analytics data.</p>
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-600">Browser subscriptions</dt>
+                    <dd className="font-bold">{analytics.push.subscriptions}</dd>
+                  </div>
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-600">Users with a subscription</dt>
+                    <dd className="font-bold">{analytics.push.users_with_push}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-600">Users with web push on</dt>
+                    <dd className="font-bold">{analytics.push.web_push_enabled}</dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="card">
               <h3 className="font-semibold mb-2">Verification status</h3>

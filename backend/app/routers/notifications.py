@@ -82,6 +82,7 @@ def _prefs_out(p: NotificationPreference) -> NotificationPreferencesOut:
         verification_updates=p.verification_updates,
         community=p.community,
         reminders=p.reminders,
+        web_push=bool(getattr(p, "web_push", False)),
     )
 
 
@@ -125,6 +126,7 @@ def update_preferences(
         "verification_updates",
         "community",
         "reminders",
+        "web_push",
     ):
         value = getattr(payload, field)
         if value is not None:

@@ -87,6 +87,31 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 2px;
 }
 
+/* ---------- Accessibility settings (Phase 3) ---------- */
+/* Font size is a user preference (Profile → Accessibility): larger text
+ * scales the whole app because the type scale is rem-based. */
+html[data-fontsize='large'] { font-size: 112.5%; }
+html[data-fontsize='xlarge'] { font-size: 125%; }
+/* Low-bandwidth mode: no animation or transition anywhere, so the app
+ * stays usable on slow connections and for users who prefer no motion. */
+html[data-lowband='1'] *, html[data-lowband='1'] *::before, html[data-lowband='1'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+/* Skip link (Layout): hidden until keyboard focus, then clearly visible. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  background: #991b1b;
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.skip-link:focus { top: 1rem; color: #fff; }
+
 /* ---------- Typography ---------- */
 .page-title {
   font-size: 1.5rem;
