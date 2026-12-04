@@ -1,10 +1,14 @@
 """Intelligence (Phase 3): AI navigation assistant, personal health
 timeline, admin analytics, web push, privacy centre, donor recognition.
 
-The assistant is RULE-BASED (see app/assistant_kb.py): keyword intents
-over the app's own verified content, red-flag escalation to 1122/115,
-and a hard refusal for anything clinical (diagnosis, medicine, dose).
-It never calls an LLM and never gives medical advice.
+The assistant is RULE-BASED first (see app/assistant_kb.py): keyword
+intents over the app's own verified content, red-flag escalation to
+1122/115, and a hard refusal for anything clinical (diagnosis, medicine,
+dose). Those two safety paths never call an LLM. Only when the KB has
+no matching intent — the message would otherwise get the generic
+fallback — does match_assistant() call Gemini (see app/llm.py) as a
+last-resort navigation helper, with a dose post-filter and a safe
+fallback on any failure. It never gives medical advice.
 """
 import re
 import unicodedata
@@ -17,6 +21,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import push as push_mod
+from app.llm import ask_gemini, contains_dose
 from app.assistant_kb import (
     CLINICAL_ANSWERS,
     CLINICAL_KEYWORDS,
@@ -138,28 +143,33 @@ def _hits(normalised: str, phrases: list[str]) -> int:
 
 def match_assistant(message: str, ui_lang: str = "en") -> AssistantAnswer:
     """Match one message. Red flags first, then clinical refusal, then
-    the best intent by keyword hits, then the fallback."""
+    the best intent by keyword hits. Only when no KB intent matches
+    does it call Gemini (app/llm.py) as a last resort; any Gemini
+    failure — or a dose slipping into its reply — falls back to the
+    honest KB fallback text. The safety paths never reach Gemini."""
     lang = detect_lang(message, ui_lang)
     norm = _normalise(message)
 
-    # 1. Red flags — checked in every language, always win.
+    # 1. Red flags — checked in every language, always win. Never Gemini.
     for kb_lang, phrases in RED_FLAGS.items():
         if _hits(norm, phrases) > 0:
             return AssistantAnswer(
                 answer=RED_FLAG_ANSWERS[lang],
                 intent="red_flag",
                 lang=lang,
+                source="kb",
                 red_flag=True,
                 links=[{"label": "Rescue 1122 — call now", "to": "/emergency"}],
             )
 
-    # 2. Clinical requests — refused, never answered.
+    # 2. Clinical requests — refused, never answered. Never Gemini.
     for kb_lang, phrases in CLINICAL_KEYWORDS.items():
         if _hits(norm, phrases) > 0:
             return AssistantAnswer(
                 answer=CLINICAL_ANSWERS[lang],
                 intent="clinical_refusal",
                 lang=lang,
+                source="kb",
                 links=[
                     {"label": "Find a Doctor", "to": "/doctors"},
                     {"label": "First Aid Guides", "to": "/first-aid"},
@@ -186,15 +196,38 @@ def match_assistant(message: str, ui_lang: str = "en") -> AssistantAnswer:
             answer=best["answers"][lang],
             intent=best["id"],
             lang=lang,
+            source="kb",
             links=links,
         )
 
-    # 4. Fallback — honest about what the assistant can do.
+    # 4. No KB intent matched — ask Gemini as a last resort. It answers
+    # navigation/app-help only (see the system prompt in app/llm.py).
+    # Any failure (no key, timeout, error, empty/blocked reply) returns
+    # None, and a reply that states a dose is discarded — both land on
+    # the honest KB fallback text, never an exception. The call is also
+    # wrapped so that even an unexpected error in the LLM path can
+    # never bubble up to the endpoint as a 500.
+    fallback_links = [
+        {"label": labels[lang], "to": to} for labels, to in FALLBACK_LINKS
+    ]
+    try:
+        gemini_text = ask_gemini(message, lang)
+    except Exception:
+        gemini_text = None
+    if gemini_text and not contains_dose(gemini_text):
+        return AssistantAnswer(
+            answer=gemini_text,
+            intent="llm",
+            lang=lang,
+            source="gemini",
+            links=fallback_links,
+        )
     return AssistantAnswer(
         answer=FALLBACK_ANSWERS[lang],
         intent="fallback",
         lang=lang,
-        links=[{"label": labels[lang], "to": to} for labels, to in FALLBACK_LINKS],
+        source="fallback",
+        links=fallback_links,
     )
 
 

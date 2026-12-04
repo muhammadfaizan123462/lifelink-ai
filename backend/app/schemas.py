@@ -1204,6 +1204,12 @@ class AssistantAnswer(BaseModel):
     answer: str
     intent: str
     lang: str
+    # Where the answer came from: "kb" (rule-based knowledge base —
+    # red-flag, clinical refusal, or a matched intent), "gemini" (the
+    # LLM fallback answered), or "fallback" (Gemini was unavailable or
+    # its reply failed the dose post-filter, so the KB fallback text
+    # was returned instead).
+    source: str = "kb"
     # True when the message matched a red-flag (urgent symptom) pattern:
     # the answer is ONLY the escalation card (call 1122 / 115 now).
     red_flag: bool = False

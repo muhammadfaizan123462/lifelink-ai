@@ -94,6 +94,14 @@ def env():
         pass
 
 
+@pytest.fixture(autouse=True)
+def no_gemini_key(monkeypatch):
+    """Keep the assistant tests deterministic: the Gemini fallback must
+    not fire live here (no key -> the KB fallback path is exercised).
+    The LLM fallback itself is covered in test_assistant_llm.py."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
 def login(client, email, password=PASSWORD):
     resp = client.post("/api/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, f"login failed for {email}: {resp.text}"
