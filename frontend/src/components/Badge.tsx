@@ -1,3 +1,5 @@
+import { useLang } from '../i18n'
+
 export default function Badge({ children, tone = 'gray' }: { children: React.ReactNode; tone?: 'gray' | 'red' | 'amber' | 'green' }) {
   const tones: Record<string, string> = {
     gray: 'bg-gray-100 text-gray-700 border-gray-200',
@@ -11,8 +13,24 @@ export default function Badge({ children, tone = 'gray' }: { children: React.Rea
 }
 
 
+// Blood-request lifecycle statuses have translations (blood.status.*);
+// every other status renders as-is. The badge used to show raw English
+// ("fulfilled", "matching", "contacted") inside Urdu/Pashto UI.
+const BLOOD_STATUS_KEYS: Record<string, string> = {
+  pending: 'blood.status.pending',
+  matching: 'blood.status.matching',
+  contacted: 'blood.status.contacted',
+  fulfilled: 'blood.status.fulfilled',
+  cancelled: 'blood.status.cancelled',
+  expired: 'blood.status.expired',
+  open: 'blood.status.open',
+}
+
 export function StatusBadge({ status }: { status?: string }) {
+  const { t } = useLang()
   const s = (status || '').toLowerCase()
+  const key = BLOOD_STATUS_KEYS[s]
+  const label = key ? t(key) : status
   const tone =
     s === 'available' || s === 'verified' || s === 'fulfilled' || s === 'completed' || s === 'active' || s === 'matched'
       ? 'green'
@@ -23,5 +41,5 @@ export function StatusBadge({ status }: { status?: string }) {
           : s === 'medium' || s === 'moderate' || s === 'pending' || s === 'under_review' || s === 'unconfirmed' || s === 'matching' || s === 'contacted'
             ? 'amber'
             : 'gray'
-  return <Badge tone={tone as never}>{status}</Badge>
+  return <Badge tone={tone as never}>{label}</Badge>
 }

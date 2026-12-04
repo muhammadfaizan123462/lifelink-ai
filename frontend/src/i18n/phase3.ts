@@ -58,6 +58,7 @@ export const phase3En: Record<string, string> = {
   'phase3.timeline.loginBody': 'Your timeline is your private health record. Sign in to see it.',
   'phase3.timeline.login': 'Sign in',
   'phase3.timeline.print': 'Print summary',
+  'phase3.timeline.viewDetails': 'View details',
 
   // Mental health page
   'phase3.mental.title': 'Mental Health Support',
@@ -68,7 +69,7 @@ export const phase3En: Record<string, string> = {
   'phase3.mental.umangDesc': 'Free, confidential support from trained listeners. 24 hours, 7 days.',
   'phase3.mental.rozan': 'Rozan Counselling Helpline',
   'phase3.mental.rozanDesc': 'Emotional support, including for women and young people. Monday to Friday, 9am to 5pm.',
-  'phase3.mental.rozanTollFree': 'Toll-free: 0800-22444',
+  'phase3.mental.rozanTollFree': 'Toll-free:',
   'phase3.mental.taskeen': 'Taskeen Health Initiative',
   'phase3.mental.taskeenDesc': 'Free telephone support from clinical psychologists. Monday to Saturday, 11am to 11pm.',
   'phase3.mental.punjab': 'Punjab Safe City — press 7',
@@ -196,6 +197,7 @@ export const phase3Ur: Record<string, string> = {
   'phase3.timeline.loginBody': 'آپ کی ٹائم لائن آپ کا نجی صحت کا ریکارڈ ہے۔ دیکھنے کے لیے سائن ان کریں۔',
   'phase3.timeline.login': 'سائن ان کریں',
   'phase3.timeline.print': 'خلاصہ پرنٹ کریں',
+  'phase3.timeline.viewDetails': 'تفصیل دیکھیں',
 
   'phase3.mental.title': 'ذہنی صحت کی مدد',
   'phase3.mental.sub': 'پاکستان میں مفت، خفیہ مدد۔ یہ ایپ مشاورت نہیں دیتی — یہ ہیلپ لائنز دیتی ہیں۔',
@@ -205,7 +207,7 @@ export const phase3Ur: Record<string, string> = {
   'phase3.mental.umangDesc': 'تربیت یافتہ سننے والوں سے مفت، خفیہ مدد۔ 24 گھنٹے، 7 دن۔',
   'phase3.mental.rozan': 'روزن مشاورتی ہیلپ لائن',
   'phase3.mental.rozanDesc': 'جذباتی مدد، خواتین اور نوجوانوں سمیت۔ پیر تا جمعہ، صبح 9 تا شام 5۔',
-  'phase3.mental.rozanTollFree': 'ٹول فری: 0800-22444',
+  'phase3.mental.rozanTollFree': 'ٹول فری:',
   'phase3.mental.taskeen': 'تسکین ہیلتھ انیشی ایٹو',
   'phase3.mental.taskeenDesc': 'کلینکل ماہرین نفسیات سے مفت ٹیلی فون مدد۔ پیر تا ہفتہ، صبح 11 تا رات 11۔',
   'phase3.mental.punjab': 'پنجاب سیف سٹی — 7 دبائیں',
@@ -329,6 +331,7 @@ export const phase3Ps: Record<string, string> = {
   'phase3.timeline.loginBody': 'ستاسو مهال وېش ستاسو شخصي روغتیا ریکارډ دی. د لیدلو لپاره ننوتل وکړئ.',
   'phase3.timeline.login': 'ننوتل',
   'phase3.timeline.print': 'لنډیز چاپ کړئ',
+  'phase3.timeline.viewDetails': 'تفصیل وګورئ',
 
   'phase3.mental.title': 'رواني روغتیا مرسته',
   'phase3.mental.sub': 'په پاکستان کې وړیا، محرم مرسته. دا اپ مشوره نه ورکوي — دا مرستې شمېرې یې ورکوي.',
@@ -338,7 +341,7 @@ export const phase3Ps: Record<string, string> = {
   'phase3.mental.umangDesc': 'د روزل شویو اورېدونکو څخه وړیا، محرم مرسته. ۲۴ ساعته، ۷ ورځې.',
   'phase3.mental.rozan': 'روزن مشورې مرستې شمېره',
   'phase3.mental.rozanDesc': 'احساساتي ملاتړ، د ښځو او ځوانانو په ګډون. دوشنبه تر جمعه، سهار ۹ تر ماښام ۵.',
-  'phase3.mental.rozanTollFree': 'وړیا شمېره: 0800-22444',
+  'phase3.mental.rozanTollFree': 'وړیا شمېره:',
   'phase3.mental.taskeen': 'تسکین روغتیا نوښت',
   'phase3.mental.taskeenDesc': 'د کلینیکي ارواپوهانو څخه وړیا ټیلیفوني مرسته. دوشنبه تر شنبه، سهار ۱۱ تر شپې ۱۱.',
   'phase3.mental.punjab': 'پنجاب خوندي ښار — ۷ کېکاږئ',
@@ -462,6 +465,7 @@ export const phase3UrRoman: Record<string, string> = {
   'phase3.timeline.loginBody': 'Aap ki timeline aap ka niji sehat ka record hai. Dekhne ke liye sign in karein.',
   'phase3.timeline.login': 'Sign in karein',
   'phase3.timeline.print': 'Khulasa print karein',
+  'phase3.timeline.viewDetails': 'Tafseel dekhein',
 
   'phase3.mental.title': 'Zehni sehat ki madad',
   'phase3.mental.sub': 'Pakistan mein muft, khufiya madad. Ye app counselling nahi deti — ye helplines deti hain.',
@@ -471,7 +475,7 @@ export const phase3UrRoman: Record<string, string> = {
   'phase3.mental.umangDesc': 'Tarbiyat yafta sunne walon se muft, khufiya madad. 24 ghante, 7 din.',
   'phase3.mental.rozan': 'Rozan counselling helpline',
   'phase3.mental.rozanDesc': 'Jazbati madad, khawateen aur naujawanon sameit. Peer ta Juma, subah 9 ta shaam 5.',
-  'phase3.mental.rozanTollFree': 'Toll-free: 0800-22444',
+  'phase3.mental.rozanTollFree': 'Toll-free:',
   'phase3.mental.taskeen': 'Taskeen Health Initiative',
   'phase3.mental.taskeenDesc': 'Clinical mahireen-e-nafsiyat se muft telephone madad. Peer ta Hafta, subah 11 ta raat 11.',
   'phase3.mental.punjab': 'Punjab Safe City — 7 dabayein',

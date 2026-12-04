@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDateTime, intelApi, TimelineItem } from '../api'
 import { useAuth } from '../auth'
+import { StatusBadge } from '../components/Badge'
 import { useLang } from '../i18n'
 
 const KIND_KEYS: Record<string, string> = {
@@ -101,10 +102,10 @@ export default function Timeline() {
               </div>
               <div className="font-semibold text-gray-900 text-sm">{item.title}</div>
               {item.detail && <div className="text-sm text-gray-600 mt-0.5">{item.detail}</div>}
-              {item.status && <div className="text-xs text-gray-500 mt-1">{item.status}</div>}
+              {item.status && <div className="mt-1"><StatusBadge status={item.status} /></div>}
               {item.link && (
                 <Link to={item.link} className="text-sm">
-                  {item.link}
+                  {t('phase3.timeline.viewDetails')}
                 </Link>
               )}
             </li>

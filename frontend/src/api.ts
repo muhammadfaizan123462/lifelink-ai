@@ -500,6 +500,15 @@ export interface AdminStats { [key: string]: unknown }
 // current UI language: ur-PK in Urdu, en-GB in English and Roman Urdu
 // (Latin script, so Urdu-script month names would be unreadable there),
 // ps-AF in Pashto.
+// Pashto has no month names in Intl/CLDR, so toLocaleDateString('ps-AF')
+// falls back to English ("Dec 14, 2026") — the campaign dates showed
+// English in Pashto mode while Urdu showed localised months. Use the
+// standard Pashto Gregorian month names instead (agent-written — needs a
+// native-speaker check, like the other Pashto strings).
+const PS_MONTHS = ['جنوري', 'فبروري', 'مارچ', 'اپریل', 'مې', 'جون', 'جولای', 'اګست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر']
+function formatDatePashto(d: Date): string {
+  return `${d.getDate()} ${PS_MONTHS[d.getMonth()]}، ${d.getFullYear()}`
+}
 function dateLocale(): string {
   // Read the language from localStorage, NOT from <html lang>: setLang writes
   // localStorage synchronously before React re-renders, while <html lang> is
@@ -523,6 +532,7 @@ export function formatDate(value?: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
+  if (dateLocale() === 'ps-AF') return formatDatePashto(d)
   return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export function formatDateTime(value?: string | null): string {
@@ -532,6 +542,9 @@ export function formatDateTime(value?: string | null): string {
   // hour12: true in BOTH languages — en-GB defaults to 24-hour ("19:27")
   // while ur-PK defaults to 12-hour ("07:27 PM"), so times looked
   // inconsistent after a language switch.
+  if (dateLocale() === 'ps-AF') {
+    return `${formatDatePashto(d)}، ${d.toLocaleTimeString('ps-AF', { hour: '2-digit', minute: '2-digit', hour12: true })}`
+  }
   return d.toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
 }
 export function plural(count: number, singular: string, pluralForm?: string): string {

@@ -400,7 +400,10 @@ def timeline(
                 kind="donation_response",
                 date=resp.responded_at,
                 title=f"Donor response — request #{resp.request_id}",
-                detail=resp.status,
+                # detail stays None: the status is shown once via the status
+                # field — putting resp.status here too rendered "accepted"
+                # twice on the timeline card.
+                detail=None,
                 status=resp.status,
                 link=f"/blood/requests/{resp.request_id}",
             )
@@ -485,11 +488,13 @@ def admin_analytics(
     monthly: dict[str, dict] = {}
     for i in range(5, -1, -1):
         month = _month_key(now, i)
-        monthly[month] = {"month": month, "requests": 0, "users": 0, "screenings": 0}
+        monthly[month] = {"month": month, "requests": 0, "fulfilled": 0, "users": 0, "screenings": 0}
     for r in db.query(BloodDonationRequest).all():
         key = _month_key_from_dt(r.created_at)
         if key in monthly:
             monthly[key]["requests"] += 1
+            if r.status == "fulfilled":
+                monthly[key]["fulfilled"] += 1
     for u in db.query(User).all():
         key = _month_key_from_dt(u.created_at)
         if key in monthly:
@@ -520,6 +525,7 @@ def admin_analytics(
     return AnalyticsOut(
         requests_by_city=sorted(by_city.values(), key=lambda x: -x["total"]),
         fulfilment={
+            "total": sum(row["total"] for row in by_city.values()),
             "median_hours": round(median(hours), 1) if hours else None,
             "fulfilled": fulfilled_count,
             "closed": closed_count,
@@ -532,6 +538,12 @@ def admin_analytics(
         push={
             "subscribers": db.query(PushSubscription.user_id).distinct().count(),
             "subscriptions": db.query(PushSubscription).count(),
+            # The admin page reads these two keys; they were missing, so
+            # both rows rendered blank.
+            "users_with_push": db.query(PushSubscription.user_id).distinct().count(),
+            "web_push_enabled": db.query(NotificationPreference)
+            .filter(NotificationPreference.web_push.is_(True))
+            .count(),
             "vapid_configured": push_mod.vapid_configured(),
         },
     )

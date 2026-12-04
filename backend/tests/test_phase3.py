@@ -353,6 +353,12 @@ def test_analytics_counts(env):
     assert peshawar is not None and peshawar["total"] == 3, body["requests_by_city"]
     assert peshawar["fulfilled"] == 1
     assert body["fulfilment"]["fulfilled"] == 1
+    # Visual-pass-1 fixes: the fulfilment total, the web-push rows and the
+    # monthly fulfilled count were missing/blank on /admin.
+    assert body["fulfilment"]["total"] == 3
+    assert body["push"]["users_with_push"] == body["push"]["subscribers"]
+    assert "web_push_enabled" in body["push"]
+    assert body["monthly"][-1]["fulfilled"] == 1
     # No personal data in the payload.
     assert "patient" not in json.dumps(body).lower() or "PAT-" not in json.dumps(body)
     assert not any("@" in str(v) for v in body["requests_by_city"])

@@ -283,7 +283,7 @@ export default function Admin() {
                       <li key={m.month}>
                         <div className="flex justify-between mb-0.5">
                           <span className="text-gray-600">{m.month}</span>
-                          <span className="font-bold">{m.requests} <span className="font-normal text-gray-500">({m.fulfilled} fulfilled)</span></span>
+                          <span className="font-bold">{m.requests} requests · <span className="font-normal text-gray-500">{m.fulfilled} fulfilled</span></span>
                         </div>
                         <div className="h-2 bg-gray-100 rounded-full overflow-hidden" aria-hidden="true">
                           <div className="h-full bg-brand-600 rounded-full" style={{ width: `${(m.requests / max) * 100}%` }} />
