@@ -24,6 +24,14 @@ const BLOOD_STATUS_KEYS: Record<string, string> = {
   cancelled: 'blood.status.cancelled',
   expired: 'blood.status.expired',
   open: 'blood.status.open',
+  // Donor-response statuses (timeline) and verification statuses (admin)
+  // render through the same badge — they used to show raw English.
+  accepted: 'blood.status.accepted',
+  declined: 'blood.status.declined',
+  completed: 'blood.status.completed',
+  verified: 'blood.status.verified',
+  rejected: 'blood.status.rejected',
+  suspended: 'blood.status.suspended',
 }
 
 export function StatusBadge({ status }: { status?: string }) {

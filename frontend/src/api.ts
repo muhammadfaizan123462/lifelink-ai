@@ -505,7 +505,7 @@ export interface AdminStats { [key: string]: unknown }
 // English in Pashto mode while Urdu showed localised months. Use the
 // standard Pashto Gregorian month names instead (agent-written — needs a
 // native-speaker check, like the other Pashto strings).
-const PS_MONTHS = ['جنوري', 'فبروري', 'مارچ', 'اپریل', 'مې', 'جون', 'جولای', 'اګست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر']
+const PS_MONTHS = ['جنوري', 'فبروري', 'مارچ', 'اپریل', 'مې', 'جون', 'جولای', 'اګست', 'ستمبر', 'اکتوبر', 'نومبر', 'ډسمبر']
 function formatDatePashto(d: Date): string {
   return `${d.getDate()} ${PS_MONTHS[d.getMonth()]}، ${d.getFullYear()}`
 }

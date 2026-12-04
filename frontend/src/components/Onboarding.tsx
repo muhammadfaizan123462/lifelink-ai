@@ -39,9 +39,14 @@ export default function Onboarding() {
   const last = step === STEPS.length - 1
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" role="dialog" aria-label={t('onboarding.step1.title')}>
+    // Centered on every viewport (like Modal): the old `items-end` docked
+    // the card to the bottom on phones, where the mobile browser's own
+    // bottom toolbar / the toast stack could cover the Skip + Next buttons.
+    // The card scrolls internally on short screens so the buttons are
+    // always reachable.
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-label={t('onboarding.step1.title')}>
       <div className="absolute inset-0 bg-gray-900/40" aria-hidden="true" onClick={dismiss} />
-      <div className="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+      <div className="relative bg-white rounded-2xl shadow-xl max-w-md w-full p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="step-dots mb-4" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length} aria-label={t('onboarding.stepOf', { n: step + 1 })}>
           {STEPS.map((_, i) => (
             <span key={i} className={`step-dot ${i < step ? 'step-dot-done' : i === step ? 'step-dot-current' : ''}`} />
